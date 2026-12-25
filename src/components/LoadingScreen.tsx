@@ -10,41 +10,43 @@ export default function LoadingScreen() {
   const setScreen = useGameStore((s) => s.setScreen);
 
   useEffect(() => {
-    const start = performance.now();
+    const startedAt = performance.now();
+    let transitionStarted = false;
+    let transitionTimer: number | undefined;
+
     const tipTimer = window.setInterval(() => {
-      setTipIdx((i) => (i + 1) % LOADING_TIPS.length);
+      setTipIdx((index) => (index + 1) % LOADING_TIPS.length);
     }, 2600);
 
-    const check = window.setInterval(() => {
-      const elapsed = performance.now() - start;
-      const fontReady = typeof document !== 'undefined' && document.fonts?.status === 'loaded';
-      const target = playerBus.sceneReady
-        ? 100
-        : Math.min(88, 22 + (fontReady ? 24 : 0) + elapsed * 0.04);
-      setProgress((p) => {
-        const next = Math.max(p, Math.min(100, Math.round(target)));
-        if (next >= 100 && playerBus.sceneReady && !fading) {
-          setFading(true);
-          window.setTimeout(() => setScreen('menu'), 420);
-        }
-        return next;
-      });
+    // Progress is intentionally cosmetic until the renderer reports readiness.
+    // Never mark the scene ready just because a timeout elapsed: that can hide a
+    // failed WebGL initialization behind a menu over an uninitialized world.
+    const progressTimer = window.setInterval(() => {
+      const elapsed = performance.now() - startedAt;
+      const fontsReady = typeof document !== 'undefined' && document.fonts?.status === 'loaded';
+
+      if (!playerBus.sceneReady) {
+        const target = Math.min(88, 22 + (fontsReady ? 24 : 0) + elapsed * 0.04);
+        setProgress((current) => Math.max(current, Math.min(88, Math.round(target))));
+        return;
+      }
+
+      setProgress(100);
+      if (!transitionStarted) {
+        transitionStarted = true;
+        setFading(true);
+        transitionTimer = window.setTimeout(() => {
+          setScreen('menu');
+        }, 420);
+      }
     }, 60);
 
-    // Safety ceiling so loading never stalls on software WebGL
-    const safety = window.setTimeout(() => {
-      playerBus.sceneReady = true;
-      setProgress(100);
-      setFading(true);
-      window.setTimeout(() => setScreen('menu'), 380);
-    }, 4500);
-
     return () => {
-      clearInterval(tipTimer);
-      clearInterval(check);
-      clearTimeout(safety);
+      window.clearInterval(tipTimer);
+      window.clearInterval(progressTimer);
+      if (transitionTimer !== undefined) window.clearTimeout(transitionTimer);
     };
-  }, [fading, setScreen]);
+  }, [setScreen]);
 
   return (
     <div className={`loading-screen ${fading ? 'is-fading' : ''}`} role="status" aria-live="polite">
