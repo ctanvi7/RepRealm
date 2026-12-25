@@ -46,3 +46,17 @@ class ApiTests(unittest.TestCase):
         for activity in ["ACT-001","ACT-004","ACT-012","unknown"]:
             for adult, known in [(True,True),(False,True),(True,False)]:
                 self.assertFalse(eligible(activity, adult, known))
+
+    def test_guest_endpoints_and_rate_limit(self):
+        health = self.client.get("/health").json()
+        self.assertEqual(health["status"], "ok")
+        self.assertIn("guest_access", health)
+        body = {"text": "open map", "language": "en-IN", "phase": "playing", "objective": "Wake the beacon"}
+        # Missing Sarvam key returns honest 503 on guest route (no auth token required)
+        self.assertEqual(self.client.post("/guest/voice/command", json=body).status_code, 503)
+        import json
+        for tool, expected in [("open_map", 200), ("open_inventory", 200), ("explain_realm", 200), ("hack_game", 502)]:
+            response = {"choices": [{"message": {"content": json.dumps({"tool": tool})}}]}
+            with patch("backend.app.provider", new=AsyncMock(return_value=response)):
+                self.assertEqual(self.client.post("/guest/voice/command", json=body).status_code, expected)
+

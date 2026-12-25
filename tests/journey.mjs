@@ -1,31 +1,68 @@
-import {chromium} from 'playwright';
+import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import {mkdir,writeFile} from 'node:fs/promises';
-const dir='artifacts';
-await mkdir(dir,{recursive:true});
-const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+import { mkdir, writeFile } from 'node:fs/promises';
+
+const dir = 'artifacts';
+await mkdir(dir, { recursive: true });
+
+const browser = await chromium.launch({
+  channel: 'chrome',
+  args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
+});
+
 try {
- const page=await browser.newPage({viewport:{width:1440,height:900}});
- const errors=[];page.on('pageerror',error=>errors.push(error.message));
- const click=name=>page.getByRole('button',{name,exact:true}).click();
- await page.goto('http://127.0.0.1:5173');
- await page.locator('canvas').first().waitFor();
- await page.screenshot({path:dir+'/landing.png'});
- console.log('Landing verified');
- await click('Create your explorer');await page.getByLabel('Explorer name').fill('Skylark');
- await page.getByRole('checkbox').check();await click('Enter the realm');await click('Enter campaign');await click('Begin mission');
- await click('Wake the beacon · Space');await click('Pause');await page.reload();
- await click('Continue your journey');await click('Resume');await click('Restore the bridge · Space');
- await page.screenshot({path:dir+'/bridge.png'});
- const thumbnail=await page.screenshot({type:'jpeg',quality:34});
- console.log('REALM_SCREEN '+thumbnail.toString('base64'));
- await click('Retrieve the sky crystal · Space');await click('Light the settlement · Space');
- await click('Inventory');await page.getByText('◇ Sky crystal').waitFor();await click('Map');
- const before=await page.evaluate(()=>localStorage.getItem('reprealm.world.v1'));
- await page.getByRole('button',{name:'Judge preview'}).last().click();await click('Begin mission');await click('Open the city gates · Space');await click('Leave preview');
- assert.equal(await page.evaluate(()=>localStorage.getItem('reprealm.world.v1')),before);
- await page.setViewportSize({width:390,height:844});await click('Research');await page.getByLabel('Find an activity').fill('march');
- assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
- await page.screenshot({path:dir+'/mobile-research.png',fullPage:true});
- assert.deepEqual(errors,[]);await writeFile(dir+'/result.txt','Passed desktop campaign, reload, preview isolation and mobile research width checks. No camera, microphone or live provider exercised.\n');
-} finally {await browser.close()}
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+
+  await page.goto(process.env.APP_URL || 'http://127.0.0.1:5173');
+  await page.locator('canvas').first().waitFor();
+
+  // Wait for loading screen to transition into Main Menu
+  await page.getByRole('button', { name: /Enter Dawn Atoll|Continue Adventure/i }).waitFor({ timeout: 10000 });
+  await page.screenshot({ path: `${dir}/main-menu.png` });
+
+  // Enter gameplay seamlessly
+  await page.getByRole('button', { name: /Enter Dawn Atoll|Continue Adventure/i }).click();
+  await page.getByRole('button', { name: /Mission/i }).waitFor();
+  await page.screenshot({ path: `${dir}/gameplay.png` });
+
+  // Step 0 -> Step 1 -> Step 2 (Bridge restored)
+  for (let i = 0; i < 2; i++) {
+    await page.getByRole('button', { name: /Mission/i }).click();
+    await page.getByRole('button', { name: /Confirm Complete & Channel Energy/i }).click();
+  }
+  await page.waitForTimeout(1600);
+  await page.screenshot({ path: `${dir}/bridge-restored.png` });
+
+  // Step 2 -> Step 3 -> Celebration
+  for (let i = 0; i < 2; i++) {
+    await page.getByRole('button', { name: /Mission/i }).click();
+    await page.getByRole('button', { name: /Confirm Complete & Channel Energy/i }).click();
+  }
+  await page.getByText(/Dawn Atoll Restored/i).waitFor();
+  await page.screenshot({ path: `${dir}/celebration.png` });
+  await page.getByRole('button', { name: /Admire Dawn Atoll/i }).click();
+
+  // Verify persistence across reload
+  await page.reload();
+  await page.getByRole('button', { name: /Continue Adventure/i }).waitFor({ timeout: 10000 });
+  const saved = await page.evaluate(() => localStorage.getItem('reprealm.world.v1'));
+  assert.ok(saved && saved.includes('Sky crystal'));
+
+  // Mobile layout width check
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: /Continue Adventure/i }).click();
+  await page.waitForTimeout(400);
+  const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  assert.equal(noOverflow, true);
+  await page.screenshot({ path: `${dir}/mobile-gameplay.png` });
+
+  assert.deepEqual(errors, []);
+  await writeFile(
+    `${dir}/result.txt`,
+    'Passed V2 full-screen game journey, bridge restoration, beacon celebration, reload persistence, and mobile viewport check.\n',
+  );
+} finally {
+  await browser.close();
+}

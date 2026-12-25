@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+      - run: npm install --legacy-peer-deps
       - run: npm test
       - run: npm run build
       - uses: actions/setup-python@v5
@@ -41,7 +41,7 @@ jobs:
           with urllib.request.urlopen("http://localhost:8001/") as r:
               assert b"RepRealm" in r.read()
           PY
-      - run: npm install --no-save playwright@1.56.1
+      - run: npm install --legacy-peer-deps --no-save playwright@1.56.1
       - name: Inspect desktop and mobile journeys
         run: |
           npm run dev -- --host 127.0.0.1 > /tmp/realm-vite.log 2>&1 &

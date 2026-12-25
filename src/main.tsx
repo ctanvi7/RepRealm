@@ -1,43 +1,102 @@
-import React,{useEffect,useState} from 'react';
-import {createRoot} from 'react-dom/client';
-import {create} from 'zustand';
-import Realm from './Realm';
-import {routes} from './forge';
-import Guide from './Guide';
-import Checkpoint from './Checkpoint';
-import Camera from './Camera';
-import Voice from './Voice';
-import {chapters,fresh,advance,objective} from './campaign.mjs';
-import library from '../research/raw/exercise_library.json';
-import sources from '../research/raw/research_sources.json';
+import React, { useEffect } from 'react';
+import { createRoot } from 'react-dom/client';
+import GameHUD from './components/GameHUD';
+import LoadingScreen from './components/LoadingScreen';
+import MainMenu from './components/MainMenu';
+import NovaPanel from './components/NovaPanel';
+import {
+  AchievementsOverlay,
+  CelebrationOverlay,
+  HowToPlayOverlay,
+  InventoryOverlay,
+  ProfileOverlay,
+  RealmAtlasOverlay,
+  ResearchOverlay,
+  SettingsOverlay,
+} from './components/Overlays';
+import WorkoutOverlay from './components/WorkoutOverlay';
+import { soundEngine } from './game/audio';
+import { getApiBase } from './game/apiBase';
+import WorldScene from './scene/WorldScene';
+import { useGameStore } from './state/gameStore';
 import './style.css';
 
-const key='reprealm.world.v1', months=[1,3,6,9,12];
-function restore(){try{const saved=JSON.parse(localStorage.getItem(key)||'null'),s=saved?.world;
- if(saved?.profile?.adult && Number.isInteger(s?.chapter)&&chapters[s.chapter]&&Number.isInteger(s.step)&&s.step>=0&&s.step<=4&&['ready','paused','playing','complete'].includes(s.phase)&&Array.isArray(s.inventory)&&Array.isArray(s.history))return {...saved,world:{...s,phase:s.phase==='playing'?'paused':s.phase}};
- }catch{}return {profile:null,world:fresh()}}
-const useWorld=create<any>(set=>({...restore(),change:(data:any)=>set(data)}));
-class SceneBoundary extends React.Component<any,any>{state={failed:false};static getDerivedStateFromError(){return {failed:true}}render(){return this.state.failed?<p className="notice">3D rendering is unavailable on this device. Mission controls remain available.</p>:this.props.children}}
-function App(){
- const {profile,world,change}=useWorld(),[page,setPage]=useState('Welcome'),[preview,setPreview]=useState<any>(null),[mode,setMode]=useState('keyboard'),[language,setLang]=useState('en-IN'),[token,setToken]=useState(''),[notice,say]=useState(''),[query,setQuery]=useState('');
- const s=preview||world,chapter=chapters[s.chapter],goal=(preview?.variation && routes[preview.variation.route]?.[s.step])||objective(s);
- async function forge(){try{const response=await fetch((import.meta.env.VITE_API_URL||'http://localhost:8000')+'/atlas',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({chapter:s.chapter,theme:'exploration'})});const data=await response.json();if(!response.ok)throw Error(typeof data.detail==='string'?data.detail:'Mission generation failed');if(!routes[data.route]||data.chapter!==s.chapter)throw Error('Unsupported mission');setPreview({...fresh(),chapter:s.chapter,variation:data});setPage('Mission');say('ATLAS variation ready in judge preview.')}catch(e){say(String(e))}}
- function act(action:string){const next=advance(s,action);if(next===s)return 'Action unavailable while '+s.phase;if(preview)setPreview(next);else change({world:next});return next.phase+' · '+objective(next)}
- function leave(dest:string){if(s.phase==='playing')act('pause');setPage(dest);say('')}
- function save(){try{localStorage.setItem(key,JSON.stringify({world,profile}));return 'Campaign saved on this device.'}catch{return 'Device storage is unavailable.'}}
- useEffect(()=>{if(profile){const result=save();if(result.includes('unavailable'))say(result)}},[world,profile]);
- useEffect(()=>{function press(e:KeyboardEvent){if(e.code==='Space'&&!e.repeat&&page==='Mission'&&mode==='keyboard'&&!(e.target as HTMLElement).closest('input,button,textarea,select,summary')){e.preventDefault();act('interact')}}window.addEventListener('keydown',press);return()=>window.removeEventListener('keydown',press)},[s,page,mode]);
- function control(value:string){if(!['keyboard','camera'].includes(value))return 'Unsupported control';act('pause');setMode(value);return 'Controls: '+value}
- function execute(d:any){switch(d.tool){case 'start_mission':return act('start');case 'pause_game':return act('pause');case 'resume_game':return act('resume');case 'stop_game':return act('stop');case 'get_current_objectives':return goal;case 'request_hint':return 'Focus on the current landmark: '+goal+'. Use the action button or your selected control.';case 'change_language':if(!['en-IN','hi-IN','te-IN','kn-IN'].includes(d.value))return 'Choose an available language.';setLang(d.value);return 'Language: '+d.value;case 'change_control_mode':return control(d.value);case 'request_activity_alternative':return control('keyboard');case 'show_research_evidence':leave('Research');return 'Research centre opened.';case 'generate_mission':void forge();return 'Request sent to ATLAS.';case 'save_progress':return preview?'Preview is temporary.':save();case 'get_campaign_progress':return s.inventory.length+' of 5 settlements restored.';default:return 'Unknown tool.'}}
- const button=(label:string,fn:()=>void,primary=false)=><button className={primary?'primary':''} onClick={fn}>{label}</button>;
- return <main><header><span className="brand">◇ RepRealm</span><nav aria-label="Main navigation">{(profile?['Map','Mission','Inventory','Research','Settings']:['Welcome','Research']).map(v=><button key={v} aria-current={page===v?'page':undefined} onClick={()=>leave(v)}>{v}</button>)}</nav></header><div className="layout"><section className="world" aria-label="Floating island world"><SceneBoundary><Realm step={s.step} chapter={s.chapter} avatar={profile?.color} variation={preview?.variation}/></SceneBoundary><div className="caption"><span className="eyebrow">Realm atlas · {String(s.chapter+1).padStart(2,'0')}</span><h2>{chapter[1]}</h2></div></section><section className="panel">
- {page==='Welcome'&&<><span className="eyebrow">An adventure above the clouds</span><h1>Bring the islands back to life.</h1><p>A beacon has gone dark on Dawn Atoll. Join NOVA, cross the broken causeway and carry the sky crystal home.</p>{button(profile?'Continue your journey':'Create your explorer',()=>leave(profile?'Mission':'Explorer'),true)}</>}
- {page==='Explorer'&&<><h2>Your explorer</h2><form onSubmit={e=>{e.preventDefault();let data=Object.fromEntries(new FormData(e.currentTarget));change({profile:{...data,adult:true}});leave('Map')}}><label>Explorer name<input name="name" required maxLength={32}/></label><label>Cloak colour<input type="color" name="color" defaultValue="#ddae69"/></label>{Object.entries({age:['18–34','35–64','65+'],experience:['New to movement games','Occasional player','Experienced'],position:['Seated','Standing','Either'],space:['At a desk','Open space'],equipment:['None','Chair'],duration:['5 minutes','10 minutes','At my own pace']}).map(([k,vals])=><label key={k}>{k}<select name={k}>{vals.map(v=><option key={v}>{v}</option>)}</select></label>)}<label>Gender (optional)<input name="gender" maxLength={40}/></label><label>Accessibility preferences or limitations (optional, stored on this device)<input name="access" maxLength={180}/></label><label><span><input required type="checkbox"/> I am 18 or older.</span></label><button className="primary">Enter the realm</button></form></>}
- {page==='Map'&&<><span className="eyebrow">Campaign atlas</span><h1>Five horizons</h1>{button('Generate ATLAS preview',forge)}<p>Travel at your own pace. Each restored settlement opens the next chapter.</p>{chapters.map((c,i)=><article key={c[0]}><small>MONTH {months[i]} · {c[1]}</small><h3>{c[0]}</h3>{button(i===world.chapter?'Enter campaign':'Judge preview',()=>{setPreview(i===world.chapter?null:{...fresh(),chapter:i});setPage('Mission')},i===world.chapter)}</article>)}</>}
- {page==='Mission'&&profile&&<><span className="eyebrow">{preview?'Judge preview · temporary':'Campaign · month '+months[s.chapter]}</span><h1>{chapter[0]}</h1><p>NOVA · {s.phase==='complete'?'The settlement is glowing again.':goal}</p><progress value={s.step} max={4}/><p>{s.step}/4 landmarks · {s.phase} · {mode}</p><div className="row">{s.phase==='ready'&&button('Begin mission',()=>act('start'),true)}{s.phase==='paused'&&button('Resume',()=>act('resume'),true)}{s.phase==='playing'&&<>{mode==='keyboard'&&button(goal+' · Space',()=>act('interact'),true)}{button('Pause',()=>act('pause'))}</>}{['paused','playing'].includes(s.phase)&&button('Stop',()=>act('stop'))}{s.phase==='complete'&&s.chapter<4&&!preview&&button('Unlock next chapter',()=>{act('next');setPage('Map')},true)}{preview&&button('Leave preview',()=>{setPreview(null);setPage('Map')})}</div><label>Input<select value={mode} onChange={e=>control(e.target.value)}><option value="keyboard">Keyboard / button</option><option value="camera">Local camera pointer</option></select></label>{mode==='camera'&&<Camera activate={()=>act('interact')} pause={()=>act('pause')}/>}<Voice token={token} language={language} state={s} objective={goal} execute={execute}/></>}
- {page==='Inventory'&&<><span className="eyebrow">Saved campaign · {profile.name}</span><h1>Reliquary</h1><p>{world.inventory.length}/5 settlements restored.</p>{world.inventory.map((x:string)=><article key={x}>◇ {x}</article>)}{!world.inventory.length&&<p>The first sky crystal waits on Dawn Atoll.</p>}<Checkpoint token={token} world={world} restore={(w:any)=>change({world:w})}/><h3>Expedition journal</h3>{world.history.map((i:number)=><p key={i}>{chapters[i][1]} restored</p>)}{button('Resume campaign',()=>{setPreview(null);setPage('Mission')})}</>}
- {page==='Research'&&<><span className="eyebrow">ATHENA · Research preview</span><h1>Field library</h1>{profile&&<Guide token={token} onSelect={(v:string)=>{if(v==='rest'){say('Campaign paused. Browse the field library at your own pace.');return}control(v);leave('Mission')}}/>}<p>32 candidate activities. Claim-level review is pending. No activity is eligible for recommendation. The game uses a selection gesture or keyboard.</p><label>Find an activity<input value={query} onChange={e=>setQuery(e.target.value)}/></label>{library.activities.filter(a=>a.name.toLowerCase().includes(query.toLowerCase())).map(a=><details key={a.activity_id}><summary>{a.name}</summary><p>{a.activity_id} · {['ACT-004','ACT-012'].includes(a.activity_id)?'Professional review required':'Pending review'}</p>{a.source_ids.map(id=>{const source=sources.sources.find(x=>x.source_id===id);return source&&<p key={id}><a href={source.url} target="_blank" rel="noreferrer">{id} · {source.short_citation}</a></p>})}</details>)}</>}
- {page==='Settings'&&<><h1>Settings</h1><label>Narration language<select value={language} onChange={e=>setLang(e.target.value)}>{['en-IN','hi-IN','te-IN','kn-IN'].map(v=><option key={v}>{v}</option>)}</select></label><label>Server access token (session only)<input type="password" autoComplete="off" value={token} onChange={e=>setToken(e.target.value)}/></label><p>Camera frames stay on this device. Microphone recording is optional. Your profile and campaign are saved in this browser.</p>{button('Erase local campaign',()=>{if(window.confirm('Erase the explorer and saved campaign on this device?')){localStorage.removeItem(key);localStorage.removeItem('reprealm.owner');localStorage.removeItem('reprealm.version');change({profile:null,world:fresh()});setPreview(null);setToken('');setMode('keyboard');setPage('Welcome')}})}</>}
- </section></div>{notice&&<div className="notice" role="status">{notice}</div>}<footer>RepRealm · Floating kingdoms expedition</footer></main>
+function App() {
+  const screen = useGameStore((s) => s.screen);
+  const overlay = useGameStore((s) => s.overlay);
+  const toast = useGameStore((s) => s.toast);
+  const setSarvamAvailable = useGameStore((s) => s.setSarvamAvailable);
+
+  // Check backend health once on startup (public guest access ready)
+  useEffect(() => {
+    const apiBase = getApiBase();
+    fetch(`${apiBase}/health`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && typeof d.sarvam_configured === 'boolean') setSarvamAvailable(d.sarvam_configured);
+      })
+      .catch(() => setSarvamAvailable(false));
+  }, [setSarvamAvailable]);
+
+  // Global Escape handler: close overlay or toggle main menu
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code === 'Escape') {
+        const s = useGameStore.getState();
+        if (s.overlay) {
+          s.setOverlay(null);
+        } else if (s.screen === 'playing') {
+          s.openMainMenu();
+        } else if (s.screen === 'menu') {
+          s.enterGameplay();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // Unlock Web Audio cleanly on first interaction
+  useEffect(() => {
+    const unlock = () => soundEngine.ensureStarted();
+    window.addEventListener('pointerdown', unlock, { once: true });
+    return () => window.removeEventListener('pointerdown', unlock);
+  }, []);
+
+  return (
+    <div className="game-viewport">
+      {/* Persistent Full-Screen 3D World — NEVER reloads between menu and gameplay */}
+      <WorldScene />
+
+      {/* Stage 1: Cinematic Loading Screen */}
+      {screen === 'loading' && <LoadingScreen />}
+
+      {/* Stage 2: Translucent Frosted Glass Main Menu */}
+      {screen === 'menu' && <MainMenu />}
+
+      {/* Stage 3: Game-Native Minimal HUD */}
+      {screen === 'playing' && <GameHUD />}
+
+      {/* Floating Game Overlays */}
+      {overlay === 'workout' && <WorkoutOverlay />}
+      {overlay === 'nova' && <NovaPanel />}
+      {overlay === 'atlas' && <RealmAtlasOverlay />}
+      {overlay === 'profile' && <ProfileOverlay />}
+      {overlay === 'research' && <ResearchOverlay />}
+      {overlay === 'inventory' && <InventoryOverlay />}
+      {overlay === 'achievements' && <AchievementsOverlay />}
+      {overlay === 'settings' && <SettingsOverlay />}
+      {overlay === 'howto' && <HowToPlayOverlay />}
+      {overlay === 'celebration' && <CelebrationOverlay />}
+
+      {/* Transient Reward / Status Toast */}
+      {toast && (
+        <div className={`game-toast is-${toast.kind || 'info'}`} role="status" aria-live="polite">
+          {toast.text}
+        </div>
+      )}
+    </div>
+  );
 }
-createRoot(document.getElementById('root')!).render(<App/>);
+
+createRoot(document.getElementById('root')!).render(<App />);

@@ -4,7 +4,7 @@ COPY package.json index.html ./
 COPY src ./src
 COPY research/raw ./research/raw
 ENV VITE_API_URL=/api
-RUN npm install && npm run build
+RUN npm install --legacy-peer-deps && npm run build
 
 FROM python:3.12-slim
 WORKDIR /srv
