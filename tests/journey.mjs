@@ -40,7 +40,7 @@ try {
     await page.getByRole('button', { name: /Mission/i }).click();
     await page.getByRole('button', { name: /Confirm Complete & Channel Energy/i }).click();
   }
-  await page.getByText(/Dawn Atoll Restored/i).waitFor();
+  await page.getByRole('heading', { name: /Dawn Atoll Restored/i }).waitFor();
   await page.screenshot({ path: `${dir}/celebration.png` });
   await page.getByRole('button', { name: /Admire Dawn Atoll/i }).click();
 
