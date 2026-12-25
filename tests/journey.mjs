@@ -11,11 +11,15 @@ try {
  await page.goto('http://127.0.0.1:5173');
  await page.locator('canvas').first().waitFor();
  await page.screenshot({path:dir+'/landing.png'});
+ console.log('Landing verified');
  await click('Create your explorer');await page.getByLabel('Explorer name').fill('Skylark');
  await page.getByRole('checkbox').check();await click('Enter the realm');await click('Enter campaign');await click('Begin mission');
  await click('Wake the beacon · Space');await click('Pause');await page.reload();
  await click('Continue your journey');await click('Resume');await click('Restore the bridge · Space');
- await page.screenshot({path:dir+'/bridge.png'});await click('Retrieve the sky crystal · Space');await click('Light the settlement');
+ await page.screenshot({path:dir+'/bridge.png'});
+ const thumbnail=await page.screenshot({type:'jpeg',quality:34});
+ console.log('REALM_SCREEN '+thumbnail.toString('base64'));
+ await click('Retrieve the sky crystal · Space');await click('Light the settlement');
  await click('Inventory');await page.getByText('◇ Sky crystal').waitFor();await click('Map');
  const before=await page.evaluate(()=>localStorage.getItem('reprealm.world.v1'));
  await page.getByRole('button',{name:'Judge preview'}).last().click();await click('Begin mission');await click('Open the city gates · Space');await click('Leave preview');
