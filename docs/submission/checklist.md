@@ -5,7 +5,7 @@
 - [x] Runnable campaign, provider clients, checkpoint API and automated test workflow.
 - [x] Research provenance, eligibility boundary and documented limitations.
 - [x] Two draft posts, product-feedback draft, pitch and timed demo shot list.
-- [ ] Confirm the final workflow and review the screenshot artifact listed in docs/STATUS.md.
+- [x] Final workflow passed. Desktop bridge screenshot inspected and archived. See [testing report](testing.md).
 - [ ] Record a successful real three-provider run, then test a consented live microphone and camera.
 - [ ] Verify English, Hindi, Telugu and Kannada with speakers and record limitations.
 - [ ] Deploy to an authorized workspace with durable storage and verify the actual public URL.
