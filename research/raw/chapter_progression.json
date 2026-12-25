@@ -1,0 +1,192 @@
+{
+  "schema_version": "1.0.0",
+  "core_principle": "Progression NEVER automatically increases exercise intensity based solely on elapsed calendar time. Advancement is optional, player-paced, and adaptable to capacity, RPE, and preferences (aligned with Lally et al. 2010 and SDT).",
+  "habit_science_basis": {
+    "lally_2010_median_days": 66,
+    "lally_2010_range_days": "18-254",
+    "singh_2024_median_days_range": "59-66",
+    "missed_day_rule": "Missing one session does not materially disrupt habit formation; therefore zero punitive streak resets.",
+    "source_ids": [
+      "SRC-024",
+      "SRC-025",
+      "SRC-022",
+      "SRC-023",
+      "SRC-026"
+    ]
+  },
+  "chapters": [
+    {
+      "chapter_id": "CH-01",
+      "milestone_month": 1,
+      "title": "The Awakening",
+      "habit_development_objective": "Establish low-friction onboarding, familiar camera calibration, and enjoyable 5–10 min baseline sessions (~2–3x/week optional rhythm).",
+      "relevant_movement_categories": [
+        "aerobic",
+        "mobility_flexibility",
+        "muscular_strength"
+      ],
+      "representative_activity_ids": [
+        "ACT-001",
+        "ACT-005",
+        "ACT-006",
+        "ACT-009",
+        "ACT-017",
+        "ACT-020",
+        "ACT-026"
+      ],
+      "new_skills_or_variations": "Introduces standing/seated baseline calibration, pause/swap controls, and simple Talk Test check-ins.",
+      "engagement_motivation_strategies": "Autonomy-supportive choice of starting avatar/mode, early narrative curiosity, gentle competence wins with zero failure penalty.",
+      "gameplay_objectives": "Reactivate the Outpost Beacon, calibrate movement sensors, complete 3 short discovery expeditions.",
+      "progress_measures": "Sessions completed, subjective enjoyment rating, self-selected comfort score (no calorie or weight targets).",
+      "recovery_and_rest_considerations": "Built-in active recovery sanctuary days; explicit messaging that rest days earn lore logs, not lost streaks.",
+      "optional_progression_gate": "Player voluntarily chooses to unlock CH-02 whenever comfortable (no hard calendar lock).",
+      "evidence_tag": "proposed_design_decision",
+      "source_ids": [
+        "SRC-001",
+        "SRC-022",
+        "SRC-023",
+        "SRC-024"
+      ]
+    },
+    {
+      "chapter_id": "CH-02",
+      "milestone_month": 3,
+      "title": "The Lost Frontier",
+      "habit_development_objective": "Transition from novelty (~weeks 1–4) into consistent weekly routine approaching the 59–66 day median habit window (Lally et al., 2010; Singh et al., 2024).",
+      "relevant_movement_categories": [
+        "aerobic",
+        "muscular_strength",
+        "balance_coordination",
+        "mobility_flexibility"
+      ],
+      "representative_activity_ids": [
+        "ACT-002",
+        "ACT-007",
+        "ACT-010",
+        "ACT-015",
+        "ACT-018",
+        "ACT-027",
+        "ACT-031"
+      ],
+      "new_skills_or_variations": "Introduces lateral movement mechanics, dual-task coordination (ACT-031/ACT-032), and optional chair-supported balance.",
+      "engagement_motivation_strategies": "Narrative cliffhangers addressing post-week-4 novelty decay (Mazeas et al., 2022); Sarvam multilingual voice companion stories; optional cooperative party goals.",
+      "gameplay_objectives": "Map 3 frontier biomes, stabilize floating wind-bridges, collect expedition relics using varied movement inputs.",
+      "progress_measures": "Variety of movement categories explored, personal consistency trend over rolling 4 weeks (flexible non-punitive window), perceived competence.",
+      "recovery_and_rest_considerations": "Respect >=48h spacing between muscle-strengthening quests targeting same muscle group; offer gentle mobility quests (ACT-019, ACT-021) on recovery days.",
+      "optional_progression_gate": "Player decides to explore CH-03 or replay favorite CH-01/CH-02 quests at preferred comfort level.",
+      "evidence_tag": "proposed_design_decision",
+      "source_ids": [
+        "SRC-024",
+        "SRC-025",
+        "SRC-026",
+        "SRC-006"
+      ]
+    },
+    {
+      "chapter_id": "CH-03",
+      "milestone_month": 6,
+      "title": "The Shattered Kingdoms",
+      "habit_development_objective": "Support durable intrinsic motivation and self-directed weekly balancing across aerobic, strength, mobility, and balance categories.",
+      "relevant_movement_categories": [
+        "aerobic",
+        "muscular_strength",
+        "balance_coordination",
+        "mobility_flexibility"
+      ],
+      "representative_activity_ids": [
+        "ACT-003",
+        "ACT-008",
+        "ACT-013",
+        "ACT-014",
+        "ACT-016",
+        "ACT-022",
+        "ACT-028",
+        "ACT-030"
+      ],
+      "new_skills_or_variations": "Optional multi-move quest chains (combining 2–3 familiar moves), customizable resistance-band add-ons (where owned), optional longer 15–20 min chapters.",
+      "engagement_motivation_strategies": "Meaningful narrative branching driven by player choice; reflective 'Journey Map' visualizing personal milestones rather than external leaderboards.",
+      "gameplay_objectives": "Rebuild 3 fractured guild strongholds using combined strength-and-coordination puzzles; optional co-op rescue missions.",
+      "progress_measures": "Self-reported stamina/ease on familiar quests (qualitative), optional RPE trend check, breadth of accessible modes mastered.",
+      "recovery_and_rest_considerations": "Explicit 'Rebuilding Week' (lighter mobility & recovery focus) offered optionally every 4–6 weeks to prevent overexertion.",
+      "optional_progression_gate": "Player can stay in CH-03 indefinitely, mix shorter/longer sessions, or step down intensity anytime.",
+      "evidence_tag": "proposed_design_decision",
+      "source_ids": [
+        "SRC-001",
+        "SRC-023",
+        "SRC-026",
+        "SRC-029"
+      ]
+    },
+    {
+      "chapter_id": "CH-04",
+      "milestone_month": 9,
+      "title": "Ascension",
+      "habit_development_objective": "Reinforce integrated identity as an active mover capable of adapting exercise to travel, fatigue, or busy schedules.",
+      "relevant_movement_categories": [
+        "aerobic",
+        "muscular_strength",
+        "balance_coordination",
+        "mobility_flexibility"
+      ],
+      "representative_activity_ids": [
+        "ACT-004",
+        "ACT-008",
+        "ACT-012",
+        "ACT-013",
+        "ACT-017",
+        "ACT-025",
+        "ACT-029",
+        "ACT-032"
+      ],
+      "new_skills_or_variations": "Optional player-built 'Custom Expedition' playlists and optional vigorous tiers (ACT-004) strictly gated by user opt-in and activity profile.",
+      "engagement_motivation_strategies": "Player authorship (designing and sharing quest sequences), mastery badges tied to consistency/variety rather than volume or max reps.",
+      "gameplay_objectives": "Scale the Citadel spires, synchronize ancient relays across multi-category challenges, unlock customizable sanctuary cosmetics.",
+      "progress_measures": "Self-directed mission creation count, voluntary return rate after breaks, balanced weekly movement-category coverage.",
+      "recovery_and_rest_considerations": "Auto-suggest lighter recovery/breathwork missions (ACT-024, ACT-026) when user self-reports high fatigue or poor sleep.",
+      "optional_progression_gate": "Optional graduation path to CH-05; full freedom to toggle seated/low-impact mode without penalty.",
+      "evidence_tag": "proposed_design_decision",
+      "source_ids": [
+        "SRC-006",
+        "SRC-022",
+        "SRC-023",
+        "SRC-027"
+      ]
+    },
+    {
+      "chapter_id": "CH-05",
+      "milestone_month": 12,
+      "title": "Legacy",
+      "habit_development_objective": "Sustain lifelong, autonomous physical activity beyond the structured campaign using internal motivation and flexible maintenance habits.",
+      "relevant_movement_categories": [
+        "aerobic",
+        "muscular_strength",
+        "balance_coordination",
+        "mobility_flexibility"
+      ],
+      "representative_activity_ids": [
+        "ACT-001",
+        "ACT-005",
+        "ACT-009",
+        "ACT-015",
+        "ACT-021",
+        "ACT-026",
+        "ACT-027",
+        "ACT-031",
+        "ACT-032"
+      ],
+      "new_skills_or_variations": "Sandbox Endless Expeditions, seasonal AI-generated story arcs, and mentorship/cooperative shared quests.",
+      "engagement_motivation_strategies": "Celebration of 1-year personal journey story (no body-transformation claims); option to export personal movement preferences for real-world gyms/parks.",
+      "gameplay_objectives": "Complete the Chronicle of the Realm, author a Legacy Expedition, continue freely in open-ended wellness mode.",
+      "progress_measures": "Long-term self-reported wellbeing, autonomy/enjoyment reflection, sustainable weekly rhythm without app dependency.",
+      "recovery_and_rest_considerations": "Emphasize balanced lifelong rhythm including planned rest, seasonal variety, and periodic self-check-ins.",
+      "optional_progression_gate": "Open-ended maintenance; user controls cadence, duration, and active/rest ratio.",
+      "evidence_tag": "proposed_design_decision",
+      "source_ids": [
+        "SRC-001",
+        "SRC-023",
+        "SRC-024",
+        "SRC-025"
+      ]
+    }
+  ]
+}
