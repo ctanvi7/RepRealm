@@ -877,7 +877,9 @@ function WorldDirector() {
     // Report readiness only after R3F has entered its frame loop. This proves
     // the WebGL renderer mounted and produced a frame, unlike a mount-only
     // effect which can run before the first render has completed.
-    if (!readinessReported.current) {
+    if (!readinessReported.current && gl.info.render.frame > 0) {
+      // useFrame runs before the current draw; a non-zero frame counter proves
+      // the renderer completed at least one prior frame successfully.
       readinessReported.current = true;
       playerBus.loadingProgress = 100;
       playerBus.sceneReady = true;
