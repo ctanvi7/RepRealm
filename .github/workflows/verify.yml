@@ -24,6 +24,23 @@ jobs:
           python-version: '3.12'
       - run: pip install -r backend/requirements.txt
       - run: python -m unittest discover -s tests
+      - name: Smoke-test single-origin release
+        run: |
+          uvicorn backend.release:server --port 8001 >/tmp/realm-api.log 2>&1 &
+          python - <<'PY'
+          import json, time, urllib.request
+          for attempt in range(25):
+              try:
+                  with urllib.request.urlopen("http://localhost:8001/api/health") as r:
+                      assert json.load(r)["status"] == "ok"
+                  break
+              except OSError:
+                  time.sleep(.4)
+          else:
+              raise RuntimeError("Release health endpoint unavailable")
+          with urllib.request.urlopen("http://localhost:8001/") as r:
+              assert b"RepRealm" in r.read()
+          PY
       - run: npm install --no-save playwright@1.56.1
       - name: Inspect desktop and mobile journeys
         run: |
