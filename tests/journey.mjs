@@ -1,31 +1,104 @@
-import {chromium} from 'playwright';
+import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import {mkdir,writeFile} from 'node:fs/promises';
-const dir='artifacts';
-await mkdir(dir,{recursive:true});
-const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+import { mkdir, writeFile } from 'node:fs/promises';
+
+const dir = 'artifacts';
+await mkdir(dir, { recursive: true });
+
+const browser = await chromium.launch({
+  channel: 'chrome',
+  args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
+});
+
+const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+const page = await context.newPage();
+const errors = [];
+const consoleErrors = [];
+const failedRequests = [];
+
+page.on('pageerror', (error) => errors.push(error.message));
+page.on('console', (message) => {
+  if (message.type() === 'error') consoleErrors.push(message.text());
+});
+page.on('requestfailed', (request) => {
+  failedRequests.push({
+    url: request.url(),
+    error: request.failure()?.errorText || 'unknown request failure',
+  });
+});
+
+await context.tracing.start({ screenshots: true, snapshots: true, sources: true });
+
 try {
- const page=await browser.newPage({viewport:{width:1440,height:900}});
- const errors=[];page.on('pageerror',error=>errors.push(error.message));
- const click=name=>page.getByRole('button',{name,exact:true}).click();
- await page.goto('http://127.0.0.1:5173');
- await page.locator('canvas').first().waitFor();
- await page.screenshot({path:dir+'/landing.png'});
- console.log('Landing verified');
- await click('Create your explorer');await page.getByLabel('Explorer name').fill('Skylark');
- await page.getByRole('checkbox').check();await click('Enter the realm');await click('Enter campaign');await click('Begin mission');
- await click('Wake the beacon · Space');await click('Pause');await page.reload();
- await click('Continue your journey');await click('Resume');await click('Restore the bridge · Space');
- await page.screenshot({path:dir+'/bridge.png'});
- const thumbnail=await page.screenshot({type:'jpeg',quality:34});
- console.log('REALM_SCREEN '+thumbnail.toString('base64'));
- await click('Retrieve the sky crystal · Space');await click('Light the settlement · Space');
- await click('Inventory');await page.getByText('◇ Sky crystal').waitFor();await click('Map');
- const before=await page.evaluate(()=>localStorage.getItem('reprealm.world.v1'));
- await page.getByRole('button',{name:'Judge preview'}).last().click();await click('Begin mission');await click('Open the city gates · Space');await click('Leave preview');
- assert.equal(await page.evaluate(()=>localStorage.getItem('reprealm.world.v1')),before);
- await page.setViewportSize({width:390,height:844});await click('Research');await page.getByLabel('Find an activity').fill('march');
- assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
- await page.screenshot({path:dir+'/mobile-research.png',fullPage:true});
- assert.deepEqual(errors,[]);await writeFile(dir+'/result.txt','Passed desktop campaign, reload, preview isolation and mobile research width checks. No camera, microphone or live provider exercised.\n');
-} finally {await browser.close()}
+  await page.goto(process.env.APP_URL || 'http://127.0.0.1:5173', {
+    waitUntil: 'domcontentloaded',
+    timeout: 30000,
+  });
+  await page.locator('canvas').first().waitFor({ state: 'attached', timeout: 30000 });
+
+  // Allow the software WebGL renderer time to compile shaders and draw its first frame.
+  await page.getByRole('button', { name: /Enter Dawn Atoll|Continue Adventure/i })
+    .waitFor({ state: 'visible', timeout: 30000 });
+  await page.screenshot({ path: `${dir}/main-menu.png` });
+
+  // Enter gameplay seamlessly
+  await page.getByRole('button', { name: /Enter Dawn Atoll|Continue Adventure/i }).click();
+  await page.getByRole('button', { name: /Mission/i }).waitFor({ timeout: 15000 });
+  await page.screenshot({ path: `${dir}/gameplay.png` });
+
+  // Step 0 -> Step 1 -> Step 2 (Bridge restored)
+  for (let i = 0; i < 2; i++) {
+    await page.getByRole('button', { name: /Mission/i }).click();
+    await page.getByRole('button', { name: /Confirm Complete & Channel Energy/i }).click();
+  }
+  await page.waitForTimeout(1600);
+  await page.screenshot({ path: `${dir}/bridge-restored.png` });
+
+  // Step 2 -> Step 3 -> Celebration
+  for (let i = 0; i < 2; i++) {
+    await page.getByRole('button', { name: /Mission/i }).click();
+    await page.getByRole('button', { name: /Confirm Complete & Channel Energy/i }).click();
+  }
+  await page.getByRole('heading', { name: /Dawn Atoll Restored/i }).waitFor();
+  await page.screenshot({ path: `${dir}/celebration.png` });
+  await page.getByRole('button', { name: /Admire Dawn Atoll/i }).click();
+
+  // Verify persistence across reload
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /Continue Adventure/i }).waitFor({ timeout: 30000 });
+  const saved = await page.evaluate(() => localStorage.getItem('reprealm.world.v1'));
+  assert.ok(saved && saved.includes('Sky crystal'));
+
+  // Mobile layout width check
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: /Continue Adventure/i }).click();
+  await page.waitForTimeout(400);
+  const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  assert.equal(noOverflow, true);
+  await page.screenshot({ path: `${dir}/mobile-gameplay.png` });
+
+  assert.deepEqual(errors, []);
+  await writeFile(
+    `${dir}/result.txt`,
+    JSON.stringify({ result: 'passed', errors, consoleErrors, failedRequests }, null, 2) + '\\n',
+  );
+} catch (error) {
+  await page.screenshot({ path: `${dir}/failure.png`, fullPage: true }).catch(() => {});
+  await writeFile(
+    `${dir}/diagnostics.json`,
+    JSON.stringify({
+      error: error instanceof Error ? { name: error.name, message: error.message, stack: error.stack } : String(error),
+      url: page.url(),
+      title: await page.title().catch(() => null),
+      visibleText: await page.locator('body').innerText().catch(() => ''),
+      canvasCount: await page.locator('canvas').count().catch(() => 0),
+      errors,
+      consoleErrors,
+      failedRequests,
+    }, null, 2),
+  );
+  throw error;
+} finally {
+  await context.tracing.stop({ path: `${dir}/journey-trace.zip` }).catch(() => {});
+  await browser.close();
+}
