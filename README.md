@@ -1,5 +1,7 @@
 # RepRealm
 
+[Play RepRealm on Render](https://reprealm-oe5t.onrender.com). Keyboard play and browser saves are available. Live voice awaits server credentials.
+
 Restore five floating settlements with NOVA. The first chapter takes an adult explorer from a dormant beacon to a restored bridge and a recovered sky crystal. Keyboard and button controls work without a service account. Camera control loads MediaPipe locally in the browser. Voice and ATLAS require the configured game server.
 
 ## Run locally

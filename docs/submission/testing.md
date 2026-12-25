@@ -17,3 +17,7 @@ Tested implementation commit `cc272915ddb6ace495d53d78ea6e73a59e779f14`. [Succes
 [Observed mission screenshot](screenshots/bridge.jpg) · [Full screenshot artifact](https://github.com/ctanvi7/RepRealm/actions/runs/51745882079/artifacts/17832821403)
 
 The artifact includes landing, bridge and mobile research captures. The screenshots are from real Chromium rendering on a hosted runner. Performance and motion accuracy on ordinary laptops have not been measured. The default branch contains the tested implementation plus later documentation and screenshot commits.
+
+## Hosted release
+
+Render marked deploy `dep-dcn1i8ei0phs73ed8rm0` live in Singapore on the free plan. The deployed commit is `5f0144a0`. HTTPS health verification with curl returned 200. The Sarvam key is unconfigured. Chromium completed the hosted first chapter across a reload and verified the sky crystal in inventory without uncaught page errors. This runner required a browser certificate exception for its network proxy. curl used normal TLS verification. [Play the release](https://reprealm-oe5t.onrender.com) · [Hosted screenshot](screenshots/render-bridge.png)

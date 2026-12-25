@@ -2,7 +2,7 @@
 
 ## Latest handoff
 
-Implementation commit `cc272915ddb6ace495d53d78ea6e73a59e779f14` passed the production build, 3 JavaScript tests, 5 Python tests, single-origin release smoke and a real Chrome desktop/mobile journey. The browser completed the first mission, reloaded progress, collected the sky crystal and confirmed later-chapter preview isolation. The live-provider smoke was **skipped** because the repository secret was unavailable. No hosted production URL was verified. Render access and real hardware are still needed. [Test report and screenshots](submission/testing.md)
+Implementation commit `cc272915ddb6ace495d53d78ea6e73a59e779f14` passed the production build, 3 JavaScript tests, 5 Python tests, single-origin release smoke and a real Chrome desktop/mobile journey. The browser completed the first mission, reloaded progress, collected the sky crystal and confirmed later-chapter preview isolation. The live-provider smoke was **skipped** because the repository secret was unavailable. The [free Render deployment](https://reprealm-oe5t.onrender.com) is live at commit `5f0144a0`. Its /api/health endpoint returned HTTP 200 and sarvam_configured=false. A fresh Chromium session completed The Awakening on the hosted app, including pause, reload and inventory verification. The Render disk is ephemeral. Browser saves work independently. Server credentials, durable checkpoint storage and real hardware verification remain open. [Test report and screenshots](submission/testing.md)
 
 ## Verified
 
@@ -26,6 +26,6 @@ Rest-to-Quest puzzles, full RealmBuilder editing, RepGhost and BodySync remain o
 
 1. Inspect the latest Verify RepRealm job and download the browser-evidence artifact. Reproduce failures using the commands in README.
 2. Set the repository or private server SARVAM_API_KEY and run the live smoke check. Confirm real microphone containers, four-language input/output quality, permission denial and cancellation on target devices. Never commit audio or keys.
-3. Connect a deployment workspace, configure the game access token and durable storage, run the single-origin Docker image, and verify /api/health, a save/reload and the voice loop at the actual HTTPS URL.
+3. Configure REALM_ACCESS_TOKEN, SARVAM_API_KEY and durable checkpoint storage in the existing Render service. Verify live voice and remote checkpoints. The service uses manual deployment from main.
 4. Complete claim-by-claim source and qualified activity review before enabling any evidence-grounded recommendations. Verify calibration and accessibility with consenting participants.
 5. Use the demo shot list and draft copy under docs/submission. Publish or submit only with the owner's separate authorization.
