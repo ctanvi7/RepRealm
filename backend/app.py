@@ -92,3 +92,18 @@ app.include_router(checkpoints.router, dependencies=[Depends(access)])
 @app.on_event("startup")
 def prepare_database():
     checkpoints.meta.create_all(checkpoints.engine)
+
+from backend.agents import AtlasConfig, AtlasRequest
+
+@app.post("/atlas", dependencies=[Depends(access)], response_model=AtlasConfig)
+async def generate_mission(body: AtlasRequest):
+    result = await provider("v1/chat/completions", json={"model":"sarvam-105b","messages":[
+        {"role":"system","content":"Select a RepRealm mission variation matching the requested theme. Return only a JSON object conforming to this schema: " + json.dumps(AtlasConfig.model_json_schema())},
+        {"role":"user","content":body.model_dump_json()}]})
+    try:
+        config = AtlasConfig.model_validate_json(result["choices"][0]["message"]["content"])
+        if config.chapter != body.chapter:
+            raise ValueError("Chapter mismatch")
+        return config
+    except (IndexError, KeyError, TypeError, ValueError) as exc:
+        raise HTTPException(502, "ATLAS returned an unsupported mission configuration.") from exc
