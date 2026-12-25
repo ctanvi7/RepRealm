@@ -1,0 +1,274 @@
+{
+  "schema_version": "1.0.0",
+  "framework_scope": "General wellness personalisation for adults 18+; NOT clinical prescription or rehabilitation.",
+  "population_vs_individual_distinction": {
+    "population_guidelines": "WHO 2020 (SRC-001) and CDC (SRC-003, SRC-004, SRC-005) define minimum weekly population targets (150–300 min moderate or 75–150 min vigorous aerobic + ≥2 days/week muscle strengthening; + ≥3 days/week multicomponent balance for 65+).",
+    "individual_adaptation": "Individual recommendations must start from current baseline capacity, movement preferences, RPE/Talk Test (SRC-007, SRC-008), and accessible equipment—never forcing an immediate jump to 150 min/week.",
+    "source_ids": [
+      "SRC-001",
+      "SRC-003",
+      "SRC-004",
+      "SRC-006",
+      "SRC-012"
+    ]
+  },
+  "factors_that_influence_selection": [
+    {
+      "factor_id": "PER-01",
+      "name": "age_group",
+      "accepted_values": [
+        "18-39",
+        "40-64",
+        "65+"
+      ],
+      "role": "Enables WHO/CDC 65+ multicomponent balance & functional strength priority (≥3 days/week) and slightly longer flexibility holds (30–60s vs 10–30s). Does NOT automatically restrict vigorous activity if regularly active and symptom-free.",
+      "evidence_tag": "established_evidence",
+      "source_ids": [
+        "SRC-001",
+        "SRC-004",
+        "SRC-006"
+      ]
+    },
+    {
+      "factor_id": "PER-02",
+      "name": "self_reported_activity_level",
+      "accepted_values": [
+        "beginner_inactive",
+        "occasionally_active",
+        "regularly_active"
+      ],
+      "role": "Primary gate for initial session intensity, set/rep range, and whether optional vigorous moves (e.g., ACT-004) are shown.",
+      "evidence_tag": "established_evidence",
+      "source_ids": [
+        "SRC-001",
+        "SRC-006",
+        "SRC-012"
+      ]
+    },
+    {
+      "factor_id": "PER-03",
+      "name": "previous_exercise_experience",
+      "accepted_values": [
+        "none",
+        "basic_bodyweight",
+        "intermediate",
+        "experienced"
+      ],
+      "role": "Shapes tutorial scaffolding, cue density, and default complexity of movement variations.",
+      "evidence_tag": "proposed_design_decision",
+      "source_ids": [
+        "SRC-006",
+        "SRC-022"
+      ]
+    },
+    {
+      "factor_id": "PER-04",
+      "name": "movement_preferences",
+      "accepted_values": [
+        "low_impact",
+        "rhythm_flow",
+        "strength_focus",
+        "mobility_calm",
+        "short_bursts",
+        "playful_reaction"
+      ],
+      "role": "Supports SDT autonomy and intrinsic motivation by prioritizing enjoyable movements while still offering balanced weekly variety.",
+      "evidence_tag": "established_evidence",
+      "source_ids": [
+        "SRC-022",
+        "SRC-023"
+      ]
+    },
+    {
+      "factor_id": "PER-05",
+      "name": "available_equipment",
+      "accepted_values": [
+        "none",
+        "sturdy_chair_no_wheels",
+        "clear_wall",
+        "resistance_band",
+        "light_bottles"
+      ],
+      "role": "Hard filter ensuring every suggested activity is executable with what the user actually has.",
+      "evidence_tag": "proposed_design_decision",
+      "source_ids": [
+        "SRC-001",
+        "SRC-009"
+      ]
+    },
+    {
+      "factor_id": "PER-06",
+      "name": "available_space",
+      "accepted_values": [
+        "minimal_1.2m",
+        "small_1.5m",
+        "medium_2.0m_plus"
+      ],
+      "role": "Filters out wide lateral steps or high-clearance moves in tight indoor spaces; also adjusts camera framing hints.",
+      "evidence_tag": "engineering_assumption",
+      "source_ids": [
+        "SRC-017",
+        "SRC-019"
+      ]
+    },
+    {
+      "factor_id": "PER-07",
+      "name": "accessibility_requirements",
+      "accepted_values": [
+        "standing_unrestricted",
+        "seated_preferred",
+        "wheelchair_user",
+        "upper_body_only",
+        "balance_support_needed",
+        "low_noise_apartment"
+      ],
+      "role": "Hard filter swapping standing movements to equivalent seated/upper-body/silent alternatives with identical gameplay rewards.",
+      "evidence_tag": "established_evidence",
+      "source_ids": [
+        "SRC-005",
+        "SRC-009",
+        "SRC-010"
+      ]
+    },
+    {
+      "factor_id": "PER-08",
+      "name": "user_selected_session_duration",
+      "accepted_values": [
+        "5_min",
+        "10_min",
+        "15_min",
+        "20_min",
+        "30_min"
+      ],
+      "role": "Directly structures warm-up, core mission block, and cool-down length. Short bouts (even <10 min) count toward daily movement.",
+      "evidence_tag": "established_evidence",
+      "source_ids": [
+        "SRC-001",
+        "SRC-003",
+        "SRC-006"
+      ]
+    },
+    {
+      "factor_id": "PER-09",
+      "name": "previous_participation_history",
+      "accepted_values": [
+        "first_session",
+        "returning_after_break",
+        "recent_active_last_48h"
+      ],
+      "role": "Applies >=48h recovery spacing for same muscle-group strength sessions and offers gentle re-entry after breaks—never punitive resets.",
+      "evidence_tag": "established_evidence",
+      "source_ids": [
+        "SRC-006",
+        "SRC-024"
+      ]
+    },
+    {
+      "factor_id": "PER-10",
+      "name": "optional_disclosed_health_limitations",
+      "accepted_values": [
+        "none_disclosed",
+        "parq_followup_flagged",
+        "knee_joint_sensitivity",
+        "shoulder_overhead_sensitivity",
+        "back_sensitivity",
+        "balance_concern"
+      ],
+      "role": "Optional user-disclosed flags trigger conservative lower-impact substitutions or PAR-Q+/professional-clearance prompt (never diagnoses).",
+      "evidence_tag": "established_evidence",
+      "source_ids": [
+        "SRC-012",
+        "SRC-013",
+        "SRC-014"
+      ]
+    }
+  ],
+  "non_proxy_guardrails": [
+    {
+      "attribute": "gender_or_sex",
+      "rule": "NEVER use gender/sex as a proxy for strength, flexibility, endurance, or preferred exercise style. WHO 2020, CDC, and ACSM weekly MVPA targets are identical across sexes. Only cite emerging epidemiological nuances (e.g., Ji et al., 2024 observational cohort) when contextually relevant and explicitly labelled preliminary.",
+      "evidence_tag": "established_evidence",
+      "source_ids": [
+        "SRC-001",
+        "SRC-003",
+        "SRC-015"
+      ]
+    },
+    {
+      "attribute": "chronological_age_alone",
+      "rule": "Do NOT assume an adult aged 65+ is frail or incapable of resistance training, and do NOT assume an 18–30-year-old is conditioned. Use self-reported activity level + functional comfort.",
+      "evidence_tag": "established_evidence",
+      "source_ids": [
+        "SRC-004",
+        "SRC-012"
+      ]
+    },
+    {
+      "attribute": "body_weight_or_appearance",
+      "rule": "Do NOT estimate fitness level, infer weight from camera imagery, or prescribe calorie-deficit / body-altering goals.",
+      "evidence_tag": "preliminary_evidence",
+      "source_ids": [
+        "SRC-028",
+        "SRC-029"
+      ]
+    }
+  ],
+  "decision_rules": [
+    {
+      "rule_id": "PR-001",
+      "condition": "accessibility_requirements includes seated_preferred OR wheelchair_user",
+      "action": "Filter activity pool to mode IN ['seated', 'both']; map standing quests to equivalent seated IDs (ACT-001->ACT-005, ACT-002->ACT-007, ACT-009->ACT-016, ACT-011->ACT-015, ACT-030->ACT-031).",
+      "source_ids": [
+        "SRC-005",
+        "SRC-009",
+        "SRC-010"
+      ]
+    },
+    {
+      "rule_id": "PR-002",
+      "condition": "age_group == '65+' AND accessibility_requirements excludes wheelchair_user",
+      "action": "Prioritize >=3 days/week balance_coordination (ACT-027, ACT-028, ACT-029, ACT-030) with optional chair-support cueing alongside aerobic and strength.",
+      "source_ids": [
+        "SRC-001",
+        "SRC-004"
+      ]
+    },
+    {
+      "rule_id": "PR-003",
+      "condition": "self_reported_activity_level == 'beginner_inactive' OR previous_participation_history == 'returning_after_break'",
+      "action": "Cap suggested effort at Talk Test 'can talk comfortably' (Borg CR10 2–4); hide ACT-004 (vigorous high-knee jog); default session length to 5–10 min.",
+      "source_ids": [
+        "SRC-001",
+        "SRC-007",
+        "SRC-008",
+        "SRC-012"
+      ]
+    },
+    {
+      "rule_id": "PR-004",
+      "condition": "same_muscle_group_strength_logged_within_48h == true",
+      "action": "Recommend aerobic, mobility_flexibility, or different muscle group for current session to respect >=48h recovery.",
+      "source_ids": [
+        "SRC-006"
+      ]
+    },
+    {
+      "rule_id": "PR-005",
+      "condition": "optional_disclosed_health_limitations == 'parq_followup_flagged'",
+      "action": "Pause vigorous/moderate intensity elevation, explain general wellness scope, and encourage consultation with a healthcare professional or Qualified Exercise Professional before proceeding.",
+      "source_ids": [
+        "SRC-012",
+        "SRC-013",
+        "SRC-014"
+      ]
+    },
+    {
+      "rule_id": "PR-006",
+      "condition": "accessibility_requirements includes 'low_noise_apartment'",
+      "action": "Exclude jumping/impact moves (ACT-004); emphasize silent marches, side steps, squats, and seated controls.",
+      "source_ids": [
+        "SRC-001"
+      ]
+    }
+  ]
+}
