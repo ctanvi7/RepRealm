@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 load_dotenv()
 app = FastAPI(title="RepRealm")
 app.add_middleware(CORSMiddleware, allow_origins=os.getenv("WEB_ORIGINS", "http://localhost:5173").split(","),
-                   allow_methods=["POST", "GET"], allow_headers=["Authorization", "Content-Type"])
+                   allow_methods=["POST", "GET"], allow_headers=["Authorization", "Content-Type", "X-World-Key"])
 Language = Literal["en-IN", "hi-IN", "te-IN", "kn-IN"]
 Tool = Literal["start_mission", "pause_game", "resume_game", "stop_game", "get_current_objectives",
                "request_hint", "change_language", "change_control_mode", "request_activity_alternative",
@@ -85,3 +85,10 @@ async def listen(file: UploadFile = File(), language: Language = Form(), _=Depen
     if not isinstance(result.get("transcript"),str):
         raise HTTPException(502, "Saaras returned no transcript.")
     return {"text":result["transcript"][:1000]}
+
+from backend import worlds as checkpoints
+app.include_router(checkpoints.router, dependencies=[Depends(access)])
+
+@app.on_event("startup")
+def prepare_database():
+    checkpoints.meta.create_all(checkpoints.engine)
