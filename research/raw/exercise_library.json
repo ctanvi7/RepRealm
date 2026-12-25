@@ -1,0 +1,1009 @@
+{
+  "schema_version": "1.0.0",
+  "count": 32,
+  "activities": [
+    {
+      "activity_id": "ACT-001",
+      "name": "Marching in Place",
+      "description": "Alternating knee lifts performed at a self-selected rhythmic cadence while swinging opposite arms.",
+      "movement_category": "aerobic",
+      "main_purpose": "Light-to-moderate cardiorespiratory warm-up and continuous aerobic movement.",
+      "suitable_experience_levels": [
+        "beginner",
+        "occasionally_active",
+        "regularly_active"
+      ],
+      "equipment_required": "none",
+      "space_requirement": "small (1.5m x 1.5m)",
+      "mode": "standing",
+      "accessibility_considerations": "Allow lower knee-lift height, slower cadence, and optional chair-back touch for stability. Offer seated march equivalent (ACT-005).",
+      "supported_alternatives": [
+        "ACT-005",
+        "ACT-002"
+      ],
+      "limitations_and_red_flags": "May aggravate hip/knee pain or balance instability; pause and seek guidance if dizziness, chest tightness, or undue shortness of breath occurs.",
+      "evidence_quality": "established_evidence",
+      "source_ids": [
+        "SRC-001",
+        "SRC-003",
+        "SRC-006"
+      ],
+      "pose_detection_suitability": "high",
+      "suggested_game_interaction": "Powering an expedition rover / charging a beacon through steady cadence.",
+      "hackathon_48h_shortlist": true,
+      "professional_review_recommended": false,
+      "evidence_tag": "established_evidence"
+    },
+    {
+      "activity_id": "ACT-002",
+      "name": "Side-Step Touch",
+      "description": "Stepping laterally left and right with a gentle knee bend and optional horizontal arm sweep.",
+      "movement_category": "aerobic",
+      "main_purpose": "Low-impact lateral aerobic conditioning and light frontal-plane coordination.",
+      "suitable_experience_levels": [
+        "beginner",
+        "occasionally_active",
+        "regularly_active"
+      ],
+      "equipment_required": "none",
+      "space_requirement": "medium (2.0m x 1.5m)",
+      "mode": "standing",
+      "accessibility_considerations": "Step width can be narrowed to fit tight spaces; no hopping required. Offer seated lateral reach (ACT-007) as equivalent.",
+      "supported_alternatives": [
+        "ACT-007",
+        "ACT-001"
+      ],
+      "limitations_and_red_flags": "Requires lateral clearance free of trip hazards; seek professional advice for acute ankle/knee sprains.",
+      "evidence_quality": "established_evidence",
+      "source_ids": [
+        "SRC-001",
+        "SRC-003",
+        "SRC-006"
+      ],
+      "pose_detection_suitability": "high",
+      "suggested_game_interaction": "Steering a gliding drone or dodging slow energy barriers laterally.",
+      "hackathon_48h_shortlist": true,
+      "professional_review_recommended": false,
+      "evidence_tag": "established_evidence"
+    },
+    {
+      "activity_id": "ACT-003",
+      "name": "Step-Out Jumping Jack (Low-Impact)",
+      "description": "Stepping one foot out to the side while raising both arms overhead, alternating sides without jumping.",
+      "movement_category": "aerobic",
+      "main_purpose": "Joint-friendly moderate aerobic elevation and shoulder-hip coordination.",
+      "suitable_experience_levels": [
+        "beginner",
+        "occasionally_active",
+        "regularly_active"
+      ],
+      "equipment_required": "none",
+      "space_requirement": "medium (2.0m x 1.8m)",
+      "mode": "standing",
+      "accessibility_considerations": "Limit overhead arm height for shoulder discomfort; substitute seated overhead reaches (ACT-006).",
+      "supported_alternatives": [
+        "ACT-006",
+        "ACT-004"
+      ],
+      "limitations_and_red_flags": "Overhead elevation may provoke shoulder impingement; stop for sharp joint pain or dizziness.",
+      "evidence_quality": "established_evidence",
+      "source_ids": [
+        "SRC-001",
+        "SRC-003",
+        "SRC-006"
+      ],
+      "pose_detection_suitability": "high",
+      "suggested_game_interaction": "Activating a wind-turbine relay or sending a signal flare with synchronized wide arcs.",
+      "hackathon_48h_shortlist": false,
+      "professional_review_recommended": false,
+      "evidence_tag": "established_evidence"
+    },
+    {
+      "activity_id": "ACT-004",
+      "name": "High-Knee Jog (Optional Vigorous)",
+      "description": "Rhythmic brisk knee drives with light bounce; only offered optionally to regularly active users.",
+      "movement_category": "aerobic",
+      "main_purpose": "Vigorous-intensity aerobic stimulus and lower-limb power.",
+      "suitable_experience_levels": [
+        "regularly_active"
+      ],
+      "equipment_required": "none",
+      "space_requirement": "small (1.5m x 1.5m)",
+      "mode": "standing",
+      "accessibility_considerations": "Not default for beginners or noisy apartments; offer ACT-001 (Marching in Place) or ACT-005 (Seated March) as lower-impact equivalents.",
+      "supported_alternatives": [
+        "ACT-001",
+        "ACT-005"
+      ],
+      "limitations_and_red_flags": "High ground-reaction impact; requires self-check via Talk Test/RPE. Consult professional for cardiovascular, knee, or pelvic floor concerns.",
+      "evidence_quality": "established_evidence",
+      "source_ids": [
+        "SRC-001",
+        "SRC-006",
+        "SRC-007",
+        "SRC-012"
+      ],
+      "pose_detection_suitability": "medium",
+      "suggested_game_interaction": "Sprint-boosting across a crumbling bridge or outrunning a storm front.",
+      "hackathon_48h_shortlist": false,
+      "professional_review_recommended": true,
+      "evidence_tag": "established_evidence"
+    },
+    {
+      "activity_id": "ACT-005",
+      "name": "Seated Marching",
+      "description": "Alternating gentle knee lifts while seated tall on a sturdy chair, paired with alternating arm swings.",
+      "movement_category": "aerobic",
+      "main_purpose": "Accessible seated light-to-moderate aerobic activation and hip-flexor mobility.",
+      "suitable_experience_levels": [
+        "beginner",
+        "occasionally_active",
+        "regularly_active"
+      ],
+      "equipment_required": "sturdy_chair_no_wheels",
+      "space_requirement": "minimal (1.2m x 1.2m)",
+      "mode": "seated",
+      "accessibility_considerations": "Ideal seated alternative to ACT-001; wheelchair users may perform upper-body arm swings only if lower-limb movement is limited.",
+      "supported_alternatives": [
+        "ACT-001",
+        "ACT-006"
+      ],
+      "limitations_and_red_flags": "Use a stable, non-rolling chair; note camera lower-body occlusion if seated close to a desk.",
+      "evidence_quality": "established_evidence",
+      "source_ids": [
+        "SRC-005",
+        "SRC-009",
+        "SRC-010"
+      ],
+      "pose_detection_suitability": "medium",
+      "suggested_game_interaction": "Powering an expedition rover / charging a beacon through steady cadence (equivalent to ACT-001).",
+      "hackathon_48h_shortlist": true,
+      "professional_review_recommended": false,
+      "evidence_tag": "established_evidence"
+    },
+    {
+      "activity_id": "ACT-006",
+      "name": "Seated Alternating Overhead Reaches",
+      "description": "Seated rhythmic reaching of one arm upward toward the ceiling at a time in a comfortable range.",
+      "movement_category": "aerobic",
+      "main_purpose": "Upper-body seated aerobic movement and shoulder elevation mobility.",
+      "suitable_experience_levels": [
+        "beginner",
+        "occasionally_active",
+        "regularly_active"
+      ],
+      "equipment_required": "sturdy_chair_no_wheels",
+      "space_requirement": "minimal (1.2m x 1.2m)",
+      "mode": "seated",
+      "accessibility_considerations": "Fully wheelchair-compatible; range of motion scales to shoulder comfort (chest-height press allowed).",
+      "supported_alternatives": [
+        "ACT-003",
+        "ACT-007"
+      ],
+      "limitations_and_red_flags": "Avoid forcing overhead range with shoulder pain; stop for dizziness or numbness.",
+      "evidence_quality": "established_evidence",
+      "source_ids": [
+        "SRC-005",
+        "SRC-009",
+        "SRC-011"
+      ],
+      "pose_detection_suitability": "high",
+      "suggested_game_interaction": "Harvesting glowing sky-shards or calibrating overhead solar relays.",
+      "hackathon_48h_shortlist": true,
+      "professional_review_recommended": false,
+      "evidence_tag": "established_evidence"
+    },
+    {
+      "activity_id": "ACT-007",
+      "name": "Seated Forward & Cross-Body Punches",
+      "description": "Controlled, non-contact alternating forward or diagonal arm extensions from a seated upright posture.",
+      "movement_category": "aerobic",
+      "main_purpose": "Seated moderate aerobic elevation, torso engagement, and upper-limb coordination.",
+      "suitable_experience_levels": [
+        "beginner",
+        "occasionally_active",
+        "regularly_active"
+      ],
+      "equipment_required": "sturdy_chair_no_wheels",
+      "space_requirement": "minimal (1.2m x 1.2m)",
+      "mode": "seated",
+      "accessibility_considerations": "Fully wheelchair-compatible; requires only upper-body landmarks visible in webcam frame.",
+      "supported_alternatives": [
+        "ACT-002",
+        "ACT-008"
+      ],
+      "limitations_and_red_flags": "Keep soft elbow bend (avoid hyperextending elbows rapidly). Pause for shoulder or lower-back discomfort.",
+      "evidence_quality": "established_evidence",
+      "source_ids": [
+        "SRC-005",
+        "SRC-009",
+        "SRC-011"
+      ],
+      "pose_detection_suitability": "high",
+      "suggested_game_interaction": "Clearing floating stone debris or firing sonic pulses at mission targets.",
+      "hackathon_48h_shortlist": false,
+      "professional_review_recommended": false,
+      "evidence_tag": "established_evidence"
+    },
+    {
+      "activity_id": "ACT-008",
+      "name": "Standing Shadow-Boxing Flow",
+      "description": "Controlled alternating straight and cross arm punches with gentle torso pivot and knee softness.",
+      "movement_category": "aerobic",
+      "main_purpose": "Moderate-intensity upper-body aerobic activity and bilateral coordination.",
+      "suitable_experience_levels": [
+        "beginner",
+        "occasionally_active",
+        "regularly_active"
+      ],
+      "equipment_required": "none",
+      "space_requirement": "small (1.5m x 1.5m)",
+      "mode": "standing",
+      "accessibility_considerations": "Keep feet planted if rotation causes dizziness; offer ACT-007 for seated players.",
+      "supported_alternatives": [
+        "ACT-007",
+        "ACT-001"
+      ],
+      "limitations_and_red_flags": "Avoid locking elbows at extension; monitor RPE using Talk Test.",
+      "evidence_quality": "established_evidence",
+      "source_ids": [
+        "SRC-001",
+        "SRC-003",
+        "SRC-006"
+      ],
+      "pose_detection_suitability": "high",
+      "suggested_game_interaction": "Charging resonant crystal shields or striking harmonic drums to unlock ruins.",
+      "hackathon_48h_shortlist": false,
+      "professional_review_recommended": false,
+      "evidence_tag": "established_evidence"
+    },
+    {
+      "activity_id": "ACT-009",
+      "name": "Bodyweight Squat (Partial-to-Full)",
+      "description": "Controlled hip-and-knee bend lowering hips back and down, then returning smoothly to standing.",
+      "movement_category": "muscular_strength",
+      "main_purpose": "Lower-body strength (quadriceps, glutes, core) and functional movement capacity.",
+      "suitable_experience_levels": [
+        "beginner",
+        "occasionally_active",
+        "regularly_active"
+      ],
+      "equipment_required": "none",
+      "space_requirement": "small (1.5m x 1.5m)",
+      "mode": "standing",
+      "accessibility_considerations": "Depth adjusts freely (quarter/half/parallel). Chair-height target or ACT-010 (Sit-to-Stand) or ACT-016 (Seated Leg Extension) offered as alternatives.",
+      "supported_alternatives": [
+        "ACT-010",
+        "ACT-016"
+      ],
+      "limitations_and_red_flags": "Monocular camera cannot measure knee valgus accurately (up to ~19 deg error in validation studies); seek guidance for persistent knee/hip pain.",
+      "evidence_quality": "established_evidence",
+      "source_ids": [
+        "SRC-001",
+        "SRC-006",
+        "SRC-019",
+        "SRC-020"
+      ],
+      "pose_detection_suitability": "high",
+      "suggested_game_interaction": "Charging a hydraulic jump-pad, lifting a stone gate, or powering an ancient forge.",
+      "hackathon_48h_shortlist": true,
+      "professional_review_recommended": false,
+      "evidence_tag": "established_evidence"
+    },
+    {
+      "activity_id": "ACT-010",
+      "name": "Chair Sit-to-Stand",
+      "description": "Rising smoothly from a sturdy chair to full standing, then sitting back down under control.",
+      "movement_category": "muscular_strength",
+      "main_purpose": "Foundational functional lower-body strength and independence across adult ages.",
+      "suitable_experience_levels": [
+        "beginner",
+        "occasionally_active"
+      ],
+      "equipment_required": "sturdy_chair_no_wheels",
+      "space_requirement": "small (1.5m x 1.5m)",
+      "mode": "both",
+      "accessibility_considerations": "Allow hand push-off from chair armrests/thighs when starting; higher seat reduces demand. For non-standing users, substitute ACT-016.",
+      "supported_alternatives": [
+        "ACT-009",
+        "ACT-016"
+      ],
+      "limitations_and_red_flags": "Chair must not slide or roll. Higher camera failure rate (~23%) observed when chair occludes hips in side view (Yue et al., 2026).",
+      "evidence_quality": "established_evidence",
+      "source_ids": [
+        "SRC-004",
+        "SRC-009",
+        "SRC-019"
+      ],
+      "pose_detection_suitability": "medium",
+      "suggested_game_interaction": "Raising an observatory telescope or cycling an energy piston.",
+      "hackathon_48h_shortlist": false,
+      "professional_review_recommended": false,
+      "evidence_tag": "established_evidence"
+    },
+    {
+      "activity_id": "ACT-011",
+      "name": "Wall Push-Up",
+      "description": "Standing hands-on-wall elbow bend and press with torso kept comfortably straight.",
+      "movement_category": "muscular_strength",
+      "main_purpose": "Accessible upper-body pushing strength (chest, shoulders, triceps) with low joint load.",
+      "suitable_experience_levels": [
+        "beginner",
+        "occasionally_active"
+      ],
+      "equipment_required": "clear_wall",
+      "space_requirement": "small (1.5m x 1.5m)",
+      "mode": "standing",
+      "accessibility_considerations": "Stepping feet closer to wall lowers load; stepping back increases load. Offer ACT-015 (Seated Chest Press) for wheelchair/seated play.",
+      "supported_alternatives": [
+        "ACT-015",
+        "ACT-012"
+      ],
+      "limitations_and_red_flags": "Verify wall surface is non-slip and sturdy (avoid glass doors). Seek guidance for wrist/shoulder pain.",
+      "evidence_quality": "established_evidence",
+      "source_ids": [
+        "SRC-001",
+        "SRC-006"
+      ],
+      "pose_detection_suitability": "low",
+      "suggested_game_interaction": "Pushing open sealed vault doors or bracing an energy barrier.",
+      "hackathon_48h_shortlist": false,
+      "professional_review_recommended": false,
+      "evidence_tag": "established_evidence"
+    },
+    {
+      "activity_id": "ACT-012",
+      "name": "Incline / Floor Push-Up",
+      "description": "Hands elevated on a sturdy counter/bench (incline) or floor performing a controlled chest-to-surface press.",
+      "movement_category": "muscular_strength",
+      "main_purpose": "Progressive upper-body and trunk pushing strength.",
+      "suitable_experience_levels": [
+        "occasionally_active",
+        "regularly_active"
+      ],
+      "equipment_required": "optional_sturdy_elevation",
+      "space_requirement": "medium (2.0m x 1.2m)",
+      "mode": "standing",
+      "accessibility_considerations": "Use incline surface for lower demand or knees-down variation. Offer ACT-015 (Seated Chest Press) as seated equivalent.",
+      "supported_alternatives": [
+        "ACT-011",
+        "ACT-015"
+      ],
+      "limitations_and_red_flags": "Floor-level horizontal poses exhibit high MediaPipe detection degradation due to upright training bias.",
+      "evidence_quality": "established_evidence",
+      "source_ids": [
+        "SRC-001",
+        "SRC-006",
+        "SRC-017"
+      ],
+      "pose_detection_suitability": "low",
+      "suggested_game_interaction": "Repairing heavy bulkhead panels or forging alloy plates.",
+      "hackathon_48h_shortlist": false,
+      "professional_review_recommended": true,
+      "evidence_tag": "established_evidence"
+    },
+    {
+      "activity_id": "ACT-013",
+      "name": "Reverse Lunge (Shallow-to-Moderate)",
+      "description": "Stepping one foot backward and gently lowering back knee toward floor before returning to standing.",
+      "movement_category": "muscular_strength",
+      "main_purpose": "Unilateral lower-body strength, hip stability, and dynamic balance.",
+      "suitable_experience_levels": [
+        "occasionally_active",
+        "regularly_active"
+      ],
+      "equipment_required": "none",
+      "space_requirement": "medium (2.0m x 1.2m)",
+      "mode": "standing",
+      "accessibility_considerations": "Reduce step length/depth or hold a chair/wall lightly. Offer ACT-009 (partial squat) or ACT-016 (seated extension).",
+      "supported_alternatives": [
+        "ACT-009",
+        "ACT-016"
+      ],
+      "limitations_and_red_flags": "Balance demand may be challenging for beginners; stop for sharp knee pain.",
+      "evidence_quality": "established_evidence",
+      "source_ids": [
+        "SRC-001",
+        "SRC-006"
+      ],
+      "pose_detection_suitability": "medium",
+      "suggested_game_interaction": "Driving anchor stakes into terrain or navigating uneven temple steps.",
+      "hackathon_48h_shortlist": false,
+      "professional_review_recommended": false,
+      "evidence_tag": "established_evidence"
+    },
+    {
+      "activity_id": "ACT-014",
+      "name": "Standing Hip Hinge (Good Morning)",
+      "description": "Keeping spine neutral and knees soft, pushing hips backward to hinge torso forward, then returning upright.",
+      "movement_category": "muscular_strength",
+      "main_purpose": "Posterior-chain strength (glutes, hamstrings, spinal extensors) and functional bending pattern.",
+      "suitable_experience_levels": [
+        "beginner",
+        "occasionally_active",
+        "regularly_active"
+      ],
+      "equipment_required": "none",
+      "space_requirement": "small (1.5m x 1.5m)",
+      "mode": "standing",
+      "accessibility_considerations": "Very small range of motion is sufficient to start; offer seated forward hinge (ACT-019) as seated equivalent.",
+      "supported_alternatives": [
+        "ACT-019",
+        "ACT-009"
+      ],
+      "limitations_and_red_flags": "Side-view camera needed for reliable torso angle. Seek professional guidance for acute low-back pain or disc symptoms.",
+      "evidence_quality": "established_evidence",
+      "source_ids": [
+        "SRC-001",
+        "SRC-006"
+      ],
+      "pose_detection_suitability": "medium",
+      "suggested_game_interaction": "Operating a lever hoist or retrieving artifacts from low ancient chests.",
+      "hackathon_48h_shortlist": false,
+      "professional_review_recommended": false,
+      "evidence_tag": "established_evidence"
+    },
+    {
+      "activity_id": "ACT-015",
+      "name": "Seated Chest Press (Bodyweight or Light Band)",
+      "description": "Extending both arms straight forward from chest height and pulling back slowly with controlled tension.",
+      "movement_category": "muscular_strength",
+      "main_purpose": "Upper-body pushing and scapular control from a seated position.",
+      "suitable_experience_levels": [
+        "beginner",
+        "occasionally_active",
+        "regularly_active"
+      ],
+      "equipment_required": "optional_resistance_band",
+      "space_requirement": "minimal (1.2m x 1.2m)",
+      "mode": "seated",
+      "accessibility_considerations": "Wheelchair-friendly; works with bodyweight isometric tension or light band.",
+      "supported_alternatives": [
+        "ACT-011",
+        "ACT-017"
+      ],
+      "limitations_and_red_flags": "Check resistance band for tears and secure anchoring; bodyweight version cannot estimate external load via camera.",
+      "evidence_quality": "established_evidence",
+      "source_ids": [
+        "SRC-005",
+        "SRC-009",
+        "SRC-011"
+      ],
+      "pose_detection_suitability": "medium",
+      "suggested_game_interaction": "Pushing open sealed vault doors or bracing an energy barrier (equivalent to ACT-011).",
+      "hackathon_48h_shortlist": false,
+      "professional_review_recommended": false,
+      "evidence_tag": "established_evidence"
+    },
+    {
+      "activity_id": "ACT-016",
+      "name": "Seated Knee Extension",
+      "description": "Seated upright on a chair, slowly straightening one knee forward, pausing briefly, and lowering back down.",
+      "movement_category": "muscular_strength",
+      "main_purpose": "Isolated quadriceps endurance and lower-limb strength maintenance without standing load.",
+      "suitable_experience_levels": [
+        "beginner",
+        "occasionally_active"
+      ],
+      "equipment_required": "sturdy_chair_no_wheels",
+      "space_requirement": "minimal (1.2m x 1.2m)",
+      "mode": "seated",
+      "accessibility_considerations": "Accessible for standing-limited adults and older adults; supports smaller comfortable ranges.",
+      "supported_alternatives": [
+        "ACT-009",
+        "ACT-010"
+      ],
+      "limitations_and_red_flags": "Requires unobstructed side/diagonal camera view of lower leg; seek guidance for knee joint swelling or pain.",
+      "evidence_quality": "established_evidence",
+      "source_ids": [
+        "SRC-009",
+        "SRC-010",
+        "SRC-011"
+      ],
+      "pose_detection_suitability": "medium",
+      "suggested_game_interaction": "Extending a drawbridge lever or depressing foot pedals inside a mech cockpit.",
+      "hackathon_48h_shortlist": false,
+      "professional_review_recommended": false,
+      "evidence_tag": "established_evidence"
+    },
+    {
+      "activity_id": "ACT-017",
+      "name": "Standing or Seated Overhead Arm Press",
+      "description": "Pressing both arms smoothly upward from shoulder height to overhead (or comfortable height) and lowering.",
+      "movement_category": "muscular_strength",
+      "main_purpose": "Shoulder strength, upper-back engagement, and active overhead mobility.",
+      "suitable_experience_levels": [
+        "beginner",
+        "occasionally_active",
+        "regularly_active"
+      ],
+      "equipment_required": "none_or_light_bottles",
+      "space_requirement": "minimal (1.2m x 1.2m)",
+      "mode": "both",
+      "accessibility_considerations": "Works identically seated or standing; single-arm variation supported for asymmetry.",
+      "supported_alternatives": [
+        "ACT-006",
+        "ACT-018"
+      ],
+      "limitations_and_red_flags": "Avoid forcing overhead angle with shoulder discomfort; external weight cannot be measured by camera.",
+      "evidence_quality": "established_evidence",
+      "source_ids": [
+        "SRC-001",
+        "SRC-006",
+        "SRC-009"
+      ],
+      "pose_detection_suitability": "high",
+      "suggested_game_interaction": "Hoisting ancient crystal prisms into ceiling sockets or launching signal beacons.",
+      "hackathon_48h_shortlist": true,
+      "professional_review_recommended": false,
+      "evidence_tag": "established_evidence"
+    },
+    {
+      "activity_id": "ACT-018",
+      "name": "Standing or Seated Bicep Curl / Row Pull",
+      "description": "Controlled pulling of hands toward shoulders (curl) or squeezing shoulder blades back (row).",
+      "movement_category": "muscular_strength",
+      "main_purpose": "Upper-limb pulling strength and postural muscle endurance.",
+      "suitable_experience_levels": [
+        "beginner",
+        "occasionally_active",
+        "regularly_active"
+      ],
+      "equipment_required": "none_or_light_band",
+      "space_requirement": "minimal (1.2m x 1.2m)",
+      "mode": "both",
+      "accessibility_considerations": "Fully wheelchair-compatible; clear frontal elbow flexion visible even in compact desk setups.",
+      "supported_alternatives": [
+        "ACT-015",
+        "ACT-017"
+      ],
+      "limitations_and_red_flags": "Camera sees kinematics (elbow angle), not muscle tension or band resistance.",
+      "evidence_quality": "established_evidence",
+      "source_ids": [
+        "SRC-006",
+        "SRC-009",
+        "SRC-011"
+      ],
+      "pose_detection_suitability": "high",
+      "suggested_game_interaction": "Hauling cargo ropes, reeling in supply crates, or tensioning bowstrings.",
+      "hackathon_48h_shortlist": false,
+      "professional_review_recommended": false,
+      "evidence_tag": "established_evidence"
+    },
+    {
+      "activity_id": "ACT-019",
+      "name": "Seated or Standing Cat-Cow Spine Wave",
+      "description": "Gentle alternating spinal flexion (rounding back) and extension (opening chest) synced with breathing.",
+      "movement_category": "mobility_flexibility",
+      "main_purpose": "Thoracic and lumbar mobility and low-effort active recovery.",
+      "suitable_experience_levels": [
+        "beginner",
+        "occasionally_active",
+        "regularly_active"
+      ],
+      "equipment_required": "optional_chair",
+      "space_requirement": "minimal (1.2m x 1.2m)",
+      "mode": "both",
+      "accessibility_considerations": "Comfortable seated alternative to kneeling floor cat-cow; ideal cool-down or desk break.",
+      "supported_alternatives": [
+        "ACT-020",
+        "ACT-021"
+      ],
+      "limitations_and_red_flags": "Stop if spinal movement causes radiating pain or dizziness; subtle torso curvature harder to track frontally.",
+      "evidence_quality": "established_evidence",
+      "source_ids": [
+        "SRC-006",
+        "SRC-009"
+      ],
+      "pose_detection_suitability": "low",
+      "suggested_game_interaction": "Calibrating resonance waves or calming ambient sanctuary energy.",
+      "hackathon_48h_shortlist": false,
+      "professional_review_recommended": false,
+      "evidence_tag": "established_evidence"
+    },
+    {
+      "activity_id": "ACT-020",
+      "name": "Arm Circles & Shoulder Rolls",
+      "description": "Slow, controlled circular motions of shoulders or extended arms forward and backward.",
+      "movement_category": "mobility_flexibility",
+      "main_purpose": "Glenohumeral joint warm-up, upper-trap relaxation, and ROM maintenance.",
+      "suitable_experience_levels": [
+        "beginner",
+        "occasionally_active",
+        "regularly_active"
+      ],
+      "equipment_required": "none",
+      "space_requirement": "small (1.5m x 1.5m)",
+      "mode": "both",
+      "accessibility_considerations": "Fully wheelchair-compatible; smaller circle radius avoids shoulder discomfort.",
+      "supported_alternatives": [
+        "ACT-021",
+        "ACT-017"
+      ],
+      "limitations_and_red_flags": "Avoid pinching/clicking arcs; stop for sharp pain.",
+      "evidence_quality": "established_evidence",
+      "source_ids": [
+        "SRC-006",
+        "SRC-009"
+      ],
+      "pose_detection_suitability": "high",
+      "suggested_game_interaction": "Spinning arcane dials or tuning an astral compass.",
+      "hackathon_48h_shortlist": false,
+      "professional_review_recommended": false,
+      "evidence_tag": "established_evidence"
+    },
+    {
+      "activity_id": "ACT-021",
+      "name": "Overhead Side Bend Reach",
+      "description": "Reaching one arm up and gently leaning torso laterally to lengthen the side body without bouncing.",
+      "movement_category": "mobility_flexibility",
+      "main_purpose": "Lateral trunk flexibility and thoracic rib-cage expansion.",
+      "suitable_experience_levels": [
+        "beginner",
+        "occasionally_active",
+        "regularly_active"
+      ],
+      "equipment_required": "none",
+      "space_requirement": "minimal (1.2m x 1.2m)",
+      "mode": "both",
+      "accessibility_considerations": "Works seated with hand bracing chair side; hold 10–30s (30–60s older adults) per ACSM guidance.",
+      "supported_alternatives": [
+        "ACT-022",
+        "ACT-020"
+      ],
+      "limitations_and_red_flags": "Do not bounce or force side bend; avoid if experiencing acute rib/flank pain.",
+      "evidence_quality": "established_evidence",
+      "source_ids": [
+        "SRC-006",
+        "SRC-011"
+      ],
+      "pose_detection_suitability": "high",
+      "suggested_game_interaction": "Bending beams of sunlight across puzzle mirrors or leaning to scan terrain.",
+      "hackathon_48h_shortlist": false,
+      "professional_review_recommended": false,
+      "evidence_tag": "established_evidence"
+    },
+    {
+      "activity_id": "ACT-022",
+      "name": "Torso Twist Reach (Standing or Seated)",
+      "description": "Gentle rotational reach across the body keeping hips facing forward and moving at a smooth pace.",
+      "movement_category": "mobility_flexibility",
+      "main_purpose": "Thoracic rotation mobility and dynamic trunk control.",
+      "suitable_experience_levels": [
+        "beginner",
+        "occasionally_active",
+        "regularly_active"
+      ],
+      "equipment_required": "none",
+      "space_requirement": "small (1.5m x 1.5m)",
+      "mode": "both",
+      "accessibility_considerations": "Accessible seated in chair or wheelchair; keep range gentle.",
+      "supported_alternatives": [
+        "ACT-021",
+        "ACT-020"
+      ],
+      "limitations_and_red_flags": "Avoid jerky high-velocity twisting; stop for low-back discomfort.",
+      "evidence_quality": "established_evidence",
+      "source_ids": [
+        "SRC-006",
+        "SRC-011"
+      ],
+      "pose_detection_suitability": "medium",
+      "suggested_game_interaction": "Redirecting mirror turrets or scanning left/right horizons with a scanner.",
+      "hackathon_48h_shortlist": false,
+      "professional_review_recommended": false,
+      "evidence_tag": "established_evidence"
+    },
+    {
+      "activity_id": "ACT-023",
+      "name": "Wall or Standing Calf Stretch",
+      "description": "Stepping one foot back with heel pressed softly down to lengthen the calf muscle for 15–30 seconds.",
+      "movement_category": "mobility_flexibility",
+      "main_purpose": "Ankle dorsiflexion mobility and lower-leg cool-down flexibility.",
+      "suitable_experience_levels": [
+        "beginner",
+        "occasionally_active",
+        "regularly_active"
+      ],
+      "equipment_required": "clear_wall_or_chair",
+      "space_requirement": "small (1.5m x 1.2m)",
+      "mode": "standing",
+      "accessibility_considerations": "Hold chair back for stability; seated ankle pumps/towel stretch (ACT-024) as seated equivalent.",
+      "supported_alternatives": [
+        "ACT-024"
+      ],
+      "limitations_and_red_flags": "Stretch to mild tightness, never sharp pain. Subtle ankle angle changes difficult for 2D webcam.",
+      "evidence_quality": "established_evidence",
+      "source_ids": [
+        "SRC-006"
+      ],
+      "pose_detection_suitability": "low",
+      "suggested_game_interaction": "Holding a sanctuary meditation node to regenerate mission stamina.",
+      "hackathon_48h_shortlist": false,
+      "professional_review_recommended": false,
+      "evidence_tag": "established_evidence"
+    },
+    {
+      "activity_id": "ACT-024",
+      "name": "Seated Ankle Circles & Pumps",
+      "description": "Lifting one foot slightly off floor while seated and flexing/pointing or circling the ankle slowly.",
+      "movement_category": "mobility_flexibility",
+      "main_purpose": "Ankle mobility, lower-leg circulation during seated breaks, and joint warm-up.",
+      "suitable_experience_levels": [
+        "beginner",
+        "occasionally_active",
+        "regularly_active"
+      ],
+      "equipment_required": "sturdy_chair_no_wheels",
+      "space_requirement": "minimal (1.2m x 1.2m)",
+      "mode": "seated",
+      "accessibility_considerations": "Gentle seated mobility option requiring zero standing balance.",
+      "supported_alternatives": [
+        "ACT-023"
+      ],
+      "limitations_and_red_flags": "Foot landmarks frequently sit outside standard webcam framing; best guided by timer/voice rather than rep count.",
+      "evidence_quality": "preliminary_evidence",
+      "source_ids": [
+        "SRC-006",
+        "SRC-009"
+      ],
+      "pose_detection_suitability": "low",
+      "suggested_game_interaction": "Timer-guided camp recharge ritual between exploration quests.",
+      "hackathon_48h_shortlist": false,
+      "professional_review_recommended": false,
+      "evidence_tag": "preliminary_evidence"
+    },
+    {
+      "activity_id": "ACT-025",
+      "name": "Chest Opener / Doorway Stretch",
+      "description": "Gently drawing arms wide or back to open the anterior chest and shoulders, held steadily with calm breathing.",
+      "movement_category": "mobility_flexibility",
+      "main_purpose": "Postural counter-stretch for desk/screen users; pectoralis and anterior shoulder flexibility.",
+      "suitable_experience_levels": [
+        "beginner",
+        "occasionally_active",
+        "regularly_active"
+      ],
+      "equipment_required": "none",
+      "space_requirement": "minimal (1.2m x 1.2m)",
+      "mode": "both",
+      "accessibility_considerations": "Equally effective standing or seated; arms may stay bent at 90 degrees if tight.",
+      "supported_alternatives": [
+        "ACT-020",
+        "ACT-021"
+      ],
+      "limitations_and_red_flags": "Avoid overarching lower back; pause if shoulder tingling occurs.",
+      "evidence_quality": "established_evidence",
+      "source_ids": [
+        "SRC-006",
+        "SRC-011"
+      ],
+      "pose_detection_suitability": "high",
+      "suggested_game_interaction": "Opening an ancient sundial gate by holding arms wide until locked.",
+      "hackathon_48h_shortlist": false,
+      "professional_review_recommended": false,
+      "evidence_tag": "established_evidence"
+    },
+    {
+      "activity_id": "ACT-026",
+      "name": "Guided Slow Neck Mobility & Breathing Cool-Down",
+      "description": "Gentle paced diaphragmatic breathing paired with optional slow head tilts/turns within comfort.",
+      "movement_category": "mobility_flexibility",
+      "main_purpose": "Post-session recovery, down-regulation, and comfortable neck/upper-trap mobility.",
+      "suitable_experience_levels": [
+        "beginner",
+        "occasionally_active",
+        "regularly_active"
+      ],
+      "equipment_required": "none",
+      "space_requirement": "minimal (1.0m x 1.0m)",
+      "mode": "both",
+      "accessibility_considerations": "Universal low-barrier cool-down; breathing-only option if neck movement feels uncomfortable.",
+      "supported_alternatives": [
+        "ACT-019"
+      ],
+      "limitations_and_red_flags": "Avoid extreme neck hyperextension or circular neck rolls; stop immediately if dizzy.",
+      "evidence_quality": "preliminary_evidence",
+      "source_ids": [
+        "SRC-006",
+        "SRC-009"
+      ],
+      "pose_detection_suitability": "low",
+      "suggested_game_interaction": "Voice-paced sanctuary breathwork to seal completed chapter logs.",
+      "hackathon_48h_shortlist": false,
+      "professional_review_recommended": false,
+      "evidence_tag": "preliminary_evidence"
+    },
+    {
+      "activity_id": "ACT-027",
+      "name": "Single-Leg Balance (With Optional Chair Support)",
+      "description": "Standing on one foot with knee slightly soft while lifting the opposite foot a few centimeters off the floor.",
+      "movement_category": "balance_coordination",
+      "main_purpose": "Static balance, proprioception, and fall-risk reduction (especially recommended for 65+).",
+      "suitable_experience_levels": [
+        "beginner",
+        "occasionally_active",
+        "regularly_active"
+      ],
+      "equipment_required": "optional_chair_for_support",
+      "space_requirement": "small (1.5m x 1.5m)",
+      "mode": "standing",
+      "accessibility_considerations": "Light fingertip support on sturdy chair/wall recommended initially. For seated users, substitute ACT-031 (Seated Cross-Body Reach).",
+      "supported_alternatives": [
+        "ACT-028",
+        "ACT-031"
+      ],
+      "limitations_and_red_flags": "Ensure clear floor around user to prevent fall injuries. Low MediaPipe reliability (ICC 0.136, 20% fail) on stance-leg occlusion in Yue et al. (2026).",
+      "evidence_quality": "established_evidence",
+      "source_ids": [
+        "SRC-001",
+        "SRC-004",
+        "SRC-006",
+        "SRC-019"
+      ],
+      "pose_detection_suitability": "medium",
+      "suggested_game_interaction": "Balancing on a floating wind-bridge while energy stabilizes.",
+      "hackathon_48h_shortlist": true,
+      "professional_review_recommended": false,
+      "evidence_tag": "established_evidence"
+    },
+    {
+      "activity_id": "ACT-028",
+      "name": "Tandem Stance (Heel-to-Toe Hold)",
+      "description": "Standing with one foot placed directly in front of the other, holding steady with calm gaze forward.",
+      "movement_category": "balance_coordination",
+      "main_purpose": "Progressive narrow-base static balance aligned with WHO/CDC older-adult recommendations.",
+      "suitable_experience_levels": [
+        "beginner",
+        "occasionally_active",
+        "regularly_active"
+      ],
+      "equipment_required": "optional_chair_for_support",
+      "space_requirement": "small (1.5m x 1.2m)",
+      "mode": "standing",
+      "accessibility_considerations": "Semi-tandem offset stance is an easier step; hold wall/chair as needed. Seated equivalent: ACT-031.",
+      "supported_alternatives": [
+        "ACT-027",
+        "ACT-031"
+      ],
+      "limitations_and_red_flags": "Always keep a sturdy support nearby when testing narrow stances; monocular camera struggles to verify exact foot overlap.",
+      "evidence_quality": "established_evidence",
+      "source_ids": [
+        "SRC-001",
+        "SRC-004",
+        "SRC-006"
+      ],
+      "pose_detection_suitability": "low",
+      "suggested_game_interaction": "Walking a spectral tightrope or aligning a narrow laser beam.",
+      "hackathon_48h_shortlist": false,
+      "professional_review_recommended": false,
+      "evidence_tag": "established_evidence"
+    },
+    {
+      "activity_id": "ACT-029",
+      "name": "Standing Heel-to-Toe Weight Shift",
+      "description": "Slowly rocking weight onto the balls of feet (gentle heel raise) and back to mid-foot under control.",
+      "movement_category": "balance_coordination",
+      "main_purpose": "Dynamic ankle control, calf endurance, and forward-backward balance awareness.",
+      "suitable_experience_levels": [
+        "beginner",
+        "occasionally_active",
+        "regularly_active"
+      ],
+      "equipment_required": "optional_chair_for_support",
+      "space_requirement": "small (1.5m x 1.2m)",
+      "mode": "standing",
+      "accessibility_considerations": "Light fingertip support recommended; reduce heel lift height as needed. Seated alternative: ACT-024.",
+      "supported_alternatives": [
+        "ACT-027",
+        "ACT-024"
+      ],
+      "limitations_and_red_flags": "Small vertical pixel shifts require calibrated baseline height; avoid excessive backward rocking onto heels without support.",
+      "evidence_quality": "established_evidence",
+      "source_ids": [
+        "SRC-004",
+        "SRC-006"
+      ],
+      "pose_detection_suitability": "medium",
+      "suggested_game_interaction": "Pumping bellows or balancing pressure gauges on an airship.",
+      "hackathon_48h_shortlist": false,
+      "professional_review_recommended": false,
+      "evidence_tag": "established_evidence"
+    },
+    {
+      "activity_id": "ACT-030",
+      "name": "Standing Cross-Crawl (Opposite Elbow to Knee)",
+      "description": "Raising one knee comfortably while bringing the opposite elbow toward it (touching is optional).",
+      "movement_category": "balance_coordination",
+      "main_purpose": "Contralateral motor coordination, dynamic balance, and light core activation.",
+      "suitable_experience_levels": [
+        "beginner",
+        "occasionally_active",
+        "regularly_active"
+      ],
+      "equipment_required": "none",
+      "space_requirement": "small (1.5m x 1.5m)",
+      "mode": "standing",
+      "accessibility_considerations": "Reduce lift height so hands simply tap opposite thigh; seated version ACT-031 offers identical gameplay.",
+      "supported_alternatives": [
+        "ACT-031",
+        "ACT-001"
+      ],
+      "limitations_and_red_flags": "Requires brief single-leg balance; slow tempo advised to avoid rushed trunk rounding.",
+      "evidence_quality": "preliminary_evidence",
+      "source_ids": [
+        "SRC-006",
+        "SRC-004"
+      ],
+      "pose_detection_suitability": "high",
+      "suggested_game_interaction": "Syncing dual-node glyph locks or triggering rhythm combo strikes.",
+      "hackathon_48h_shortlist": true,
+      "professional_review_recommended": false,
+      "evidence_tag": "preliminary_evidence"
+    },
+    {
+      "activity_id": "ACT-031",
+      "name": "Seated Cross-Body Reach & Tap",
+      "description": "While seated, reaching right hand toward left knee/shin (or left shoulder) and alternating smoothly.",
+      "movement_category": "balance_coordination",
+      "main_purpose": "Seated bilateral coordination, diagonal trunk control, and cognitive-motor engagement.",
+      "suitable_experience_levels": [
+        "beginner",
+        "occasionally_active",
+        "regularly_active"
+      ],
+      "equipment_required": "sturdy_chair_no_wheels",
+      "space_requirement": "minimal (1.2m x 1.2m)",
+      "mode": "seated",
+      "accessibility_considerations": "Wheelchair-friendly direct equivalent to ACT-030 and seated option for balance chapters.",
+      "supported_alternatives": [
+        "ACT-030",
+        "ACT-007"
+      ],
+      "limitations_and_red_flags": "Maintain seated stability so pelvis does not slide off chair edge.",
+      "evidence_quality": "established_evidence",
+      "source_ids": [
+        "SRC-005",
+        "SRC-009",
+        "SRC-010"
+      ],
+      "pose_detection_suitability": "high",
+      "suggested_game_interaction": "Syncing dual-node glyph locks or matching rhythm targets (equivalent to ACT-030).",
+      "hackathon_48h_shortlist": true,
+      "professional_review_recommended": false,
+      "evidence_tag": "established_evidence"
+    },
+    {
+      "activity_id": "ACT-032",
+      "name": "Overhead Arm Wave & Target Match (Dual-Task)",
+      "description": "Responding to voice/visual directional cues by raising left, right, or both hands into marked target zones.",
+      "movement_category": "balance_coordination",
+      "main_purpose": "Reaction speed, visuomotor coordination, and accessible playful engagement.",
+      "suitable_experience_levels": [
+        "beginner",
+        "occasionally_active",
+        "regularly_active"
+      ],
+      "equipment_required": "none",
+      "space_requirement": "minimal (1.2m x 1.2m)",
+      "mode": "both",
+      "accessibility_considerations": "Fully standing or seated/wheelchair-compatible; works with single-arm capability by adjusting target zones.",
+      "supported_alternatives": [
+        "ACT-006",
+        "ACT-031"
+      ],
+      "limitations_and_red_flags": "Requires clear contrast and moderate pacing; offer visual + audio cues for sensory accessibility.",
+      "evidence_quality": "preliminary_evidence",
+      "source_ids": [
+        "SRC-005",
+        "SRC-022",
+        "SRC-026"
+      ],
+      "pose_detection_suitability": "high",
+      "suggested_game_interaction": "Catching drifting energy orbs or conducting harmonic spells via Sarvam voice+motion cues.",
+      "hackathon_48h_shortlist": true,
+      "professional_review_recommended": false,
+      "evidence_tag": "preliminary_evidence"
+    }
+  ]
+}
