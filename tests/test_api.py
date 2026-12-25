@@ -1,0 +1,48 @@
+import os
+import tempfile
+import unittest
+from unittest.mock import AsyncMock, patch
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from backend import worlds
+from backend.app import app
+from backend.agents import eligible
+
+class ApiTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        engine = create_engine("sqlite:///" + self.temp.name + "/test.db")
+        self.addCleanup(engine.dispose)
+        self.enterContext(patch.object(worlds, "engine", engine))
+        self.enterContext(patch.dict(os.environ, {"REALM_ACCESS_TOKEN":"test", "SARVAM_API_KEY":""}))
+        self.client = self.enterContext(TestClient(app))
+        self.headers = {"Authorization":"Bearer test", "X-World-Key":"a"*64}
+
+    def test_checkpoint_serialization_and_conflict(self):
+        body = {"version":0,"world":{"chapter":0,"step":1,"phase":"paused","inventory":[],"history":[]}}
+        saved = self.client.post("/world", json=body, headers=self.headers)
+        self.assertEqual(saved.status_code, 200)
+        self.assertEqual(self.client.get("/world", headers=self.headers).json(), saved.json())
+        self.assertEqual(self.client.post("/world", json=body, headers=self.headers).status_code,409)
+        self.assertEqual(self.client.get("/world",headers={**self.headers,"X-World-Key":"b"*64}).status_code,404)
+        body["world"]["inventory"] = ["unearned"]
+        self.assertEqual(self.client.post("/world",json=body,headers=self.headers).status_code,422)
+
+    def test_live_key_missing_and_auth(self):
+        body={"text":"pause","language":"en-IN","phase":"playing","objective":"Wake the beacon"}
+        self.assertEqual(self.client.post("/voice/command",json=body).status_code,401)
+        self.assertEqual(self.client.post("/voice/command",json=body,headers=self.headers).status_code,503)
+
+    def test_synthetic_provider_output_restricted(self):
+        body={"text":"pause","phase":"playing","objective":"Wake the beacon"}
+        for tool, expected in [("pause_game",200),("unknown",502)]:
+            import json
+            response={"choices":[{"message":{"content":json.dumps({"tool":tool})}}]}
+            with patch("backend.app.provider",new=AsyncMock(return_value=response)):
+                self.assertEqual(self.client.post("/voice/command",json=body,headers=self.headers).status_code,expected)
+
+    def test_unreviewed_unknown_and_missing_eligibility(self):
+        for activity in ["ACT-001","ACT-004","ACT-012","unknown"]:
+            for adult, known in [(True,True),(False,True),(True,False)]:
+                self.assertFalse(eligible(activity, adult, known))
