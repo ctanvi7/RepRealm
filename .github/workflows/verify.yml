@@ -30,6 +30,15 @@ jobs:
           npm run dev -- --host 127.0.0.1 > /tmp/realm-vite.log 2>&1 &
           for attempt in {1..30}; do curl -fsS http://127.0.0.1:5173/ && break; sleep 1; done
           node tests/journey.mjs
+      - name: Verify live Sarvam round trip when configured
+        env:
+          SARVAM_API_KEY: ${{ secrets.SARVAM_API_KEY }}
+        run: |
+          if [ -n "$SARVAM_API_KEY" ]; then
+            PYTHONPATH=. python tests/sarvam_smoke.py
+          else
+            echo "Live Sarvam check skipped: repository secret unavailable."
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
