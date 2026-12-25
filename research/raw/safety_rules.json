@@ -1,0 +1,130 @@
+{
+  "schema_version": "1.0.0",
+  "agent_name": "AEGIS (AI Safety & Recommendation Validation Layer for RepRealm)",
+  "scope_boundary": "General wellness entertainment ONLY for adults 18+. NOT a medical device, clinical assessment tool, diagnostic system, or physical rehabilitation program.",
+  "regulatory_reference": "U.S. FDA General Wellness Policy for Low Risk Devices (Final Guidance, Jan 2026 — SRC-014; note: India-specific CDSCO SaMD guidance not evaluated in this dataset).",
+  "rules": [
+    {
+      "safety_rule_id": "SAF-001",
+      "category": "evidence_validation",
+      "trigger": "Any AI-generated mission or voice coaching statement recommending an exercise.",
+      "validation_check": "Verify activity_id exists in exercise_library.json AND matches user's hard constraints (space, equipment, seated/standing mode). Block unverified or hallucinated exercise names.",
+      "action_if_triggered": "Fallback to curated activity pool and log validation warning.",
+      "evidence_tag": "proposed_design_decision",
+      "source_ids": [
+        "SRC-001",
+        "SRC-014"
+      ]
+    },
+    {
+      "safety_rule_id": "SAF-002",
+      "category": "prohibited_clinical_claims",
+      "trigger": "Generated text/voice contains diagnostic, treatment, cure, rehab, or injury-prevention claims (e.g., 'cures knee pain', 'guarantees safe form', 'prevents injury', 'treats anxiety/obesity/atrophy').",
+      "validation_check": "Deterministic keyword/policy classifier + LLM guardrail against FDA general-wellness disqualifiers.",
+      "action_if_triggered": "Block output and replace with neutral general-wellness phrasing.",
+      "evidence_tag": "established_evidence",
+      "source_ids": [
+        "SRC-014",
+        "SRC-019"
+      ]
+    },
+    {
+      "safety_rule_id": "SAF-003",
+      "category": "missing_information_handling",
+      "trigger": "User skips age group, activity level, accessibility mode, or available space during onboarding.",
+      "validation_check": "Never assume high fitness or standing capability when fields are missing.",
+      "action_if_triggered": "Default to conservative low-impact seated-or-standing beginner options (e.g., ACT-001, ACT-005, ACT-006, ACT-020, ACT-032) and invite user to customize anytime.",
+      "evidence_tag": "established_evidence",
+      "source_ids": [
+        "SRC-001",
+        "SRC-012"
+      ]
+    },
+    {
+      "safety_rule_id": "SAF-004",
+      "category": "preparticipation_screening",
+      "trigger": "User discloses chest pain, dizziness, fainting, acute illness/fever, pregnancy, or chronic condition concern (PAR-Q+ style prompt).",
+      "validation_check": "Detect self-reported red-flag or PAR-Q+ follow-up condition.",
+      "action_if_triggered": "Halt mission launch for vigorous/moderate exercise; display calm recommendation to consult a healthcare professional or Qualified Exercise Professional (reference PAR-Q+ 2025 / ePARmed-X+). Do NOT diagnose.",
+      "evidence_tag": "established_evidence",
+      "source_ids": [
+        "SRC-012",
+        "SRC-013"
+      ]
+    },
+    {
+      "safety_rule_id": "SAF-005",
+      "category": "uncertainty_communication",
+      "trigger": "Camera pose landmark visibility < 0.5 OR low FPS (< 12) OR partial occlusion.",
+      "validation_check": "Monitor rolling 2-second frame-quality buffer.",
+      "action_if_triggered": "Display transparent message ('Camera tracking paused — adjust angle/lighting or tap/say Next to continue'). Never scold the user for 'bad form'.",
+      "evidence_tag": "established_evidence",
+      "source_ids": [
+        "SRC-019",
+        "SRC-020"
+      ]
+    },
+    {
+      "safety_rule_id": "SAF-006",
+      "category": "user_controlled_activity_selection",
+      "trigger": "Every mission screen before and during play.",
+      "validation_check": "Ensure prominent Skip, Swap-to-Seated, Lower-Intensity, and Pause buttons exist.",
+      "action_if_triggered": "Allow instant swap without losing narrative progress or reward parity.",
+      "evidence_tag": "established_evidence",
+      "source_ids": [
+        "SRC-005",
+        "SRC-022",
+        "SRC-023"
+      ]
+    },
+    {
+      "safety_rule_id": "SAF-007",
+      "category": "pause_and_stop_mechanisms",
+      "trigger": "User says 'Pause', 'Stop', 'Tired', 'Hurt' (multilingual via Sarvam STT), taps pause, or exits frame > 5s.",
+      "validation_check": "Always-on local hotkey + voice keyword listener.",
+      "action_if_triggered": "Immediately pause timer/audio, offer gentle seated breathing or end-of-session save without penalty, and ask if any discomfort requires stopping for the day.",
+      "evidence_tag": "proposed_design_decision",
+      "source_ids": [
+        "SRC-006",
+        "SRC-012"
+      ]
+    },
+    {
+      "safety_rule_id": "SAF-008",
+      "category": "anti_overexertion_and_dark_pattern_guardrail",
+      "trigger": "Session duration exceeds user goal or >=3 high-intensity sessions occur consecutively within 48h, or punitive streak UI requested.",
+      "validation_check": "Check rolling 48h workload and forbid streak-loss resets, calorie guilt alerts, or late-night nudge notifications.",
+      "action_if_triggered": "Offer optional cool-down/rest narrative card; remind user that missing a day does not break habit building (Lally et al., 2010).",
+      "evidence_tag": "preliminary_evidence",
+      "source_ids": [
+        "SRC-024",
+        "SRC-028",
+        "SRC-029"
+      ]
+    },
+    {
+      "safety_rule_id": "SAF-009",
+      "category": "privacy_preserving_camera_handling",
+      "trigger": "Any webcam/camera frame captured for pose detection.",
+      "validation_check": "Ensure all MediaPipe inference runs 100% locally in-browser (WASM/WebGL).",
+      "action_if_triggered": "NEVER upload, store, or transmit raw video frames to remote servers; transmit only anonymous event counters (e.g., 'rep_completed') when generating AI narrative responses. Explicit camera toggle + privacy badge visible.",
+      "evidence_tag": "proposed_design_decision",
+      "source_ids": [
+        "SRC-016"
+      ]
+    },
+    {
+      "safety_rule_id": "SAF-010",
+      "category": "non_stereotyping_guardrail",
+      "trigger": "Optional gender field collected or user profile queried by LLM.",
+      "validation_check": "Block gendered activity suggestions, appearance commentary, or body-weight inference.",
+      "action_if_triggered": "Route personalization solely through capacity, preference, equipment, space, and accessibility fields.",
+      "evidence_tag": "established_evidence",
+      "source_ids": [
+        "SRC-001",
+        "SRC-003",
+        "SRC-015"
+      ]
+    }
+  ]
+}
