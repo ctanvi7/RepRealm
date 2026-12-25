@@ -1,0 +1,15 @@
+{
+  "scope": "Educational source relevance only",
+  "claims": [
+    {
+      "id": "population-guidance",
+      "text": "WHO's 2020 guidance discusses physical activity and sedentary behaviour across population groups, including adults and older adults.",
+      "sources": [
+        "SRC-001",
+        "SRC-002"
+      ],
+      "boundary": "These publications do not establish an individual player's suitability for a library activity or a camera threshold."
+    }
+  ],
+  "approved_activity_ids": []
+}
