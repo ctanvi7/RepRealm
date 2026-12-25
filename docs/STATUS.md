@@ -1,5 +1,9 @@
 # RepRealm handoff
 
+## Latest handoff
+
+Implementation commit `cc272915ddb6ace495d53d78ea6e73a59e779f14` passed the production build, 3 JavaScript tests, 5 Python tests, single-origin release smoke and a real Chrome desktop/mobile journey. The browser completed the first mission, reloaded progress, collected the sky crystal and confirmed later-chapter preview isolation. The live-provider smoke was **skipped** because the repository secret was unavailable. No hosted production URL was verified. Render access and real hardware are still needed. [Test report and screenshots](submission/testing.md)
+
 ## Verified
 
 The public repository contains the original research inputs. CI run [51742223623](https://github.com/ctanvi7/RepRealm/actions/runs/51742223623) passed the Vite production build, three campaign/gesture tests and Python research parity checks. The JS tests exercise all five campaigns, pause, one-time rewards, preview isolation and synthetic visibility/calibration/debounce. No clinical validation follows from these checks.
@@ -14,7 +18,7 @@ The public repository contains the original research inputs. CI run [51742223623
 
 ## Research and remaining scope
 
-All 32 activity records are preview-only. No claim-level activity approval or professional review has been recorded. ACT-004 and ACT-012 stay excluded. ATHENA currently exposes a cited catalogue and closed eligibility gate; personalized LLM recommendations await approved material. The camera gesture is a selection input. Later chapters reuse the first island scene and four-action structure. The companion uses an animated crystal mesh. Live conversation is constrained to game commands.
+All 32 activity records are preview-only. No claim-level activity approval or professional review has been recorded. ACT-004 and ACT-012 stay excluded. ATHENA retrieves checked educational context from two sources and validates live-model game-control options against player preference and camera opt-in. Personalized activity recommendations await activity-specific approval. The camera gesture is a selection input. Later chapters reuse the first island scene and four-action structure. The companion uses an animated crystal mesh. Live conversation is constrained to game commands.
 
 Rest-to-Quest puzzles, full RealmBuilder editing, RepGhost and BodySync remain open. Milestone timing is narrative only. Local profile preferences are recorded; exercise personalization and automatic intensity changes are disabled.
 
