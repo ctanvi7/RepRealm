@@ -107,3 +107,25 @@ async def generate_mission(body: AtlasRequest):
         return config
     except (IndexError, KeyError, TypeError, ValueError) as exc:
         raise HTTPException(502, "ATLAS returned an unsupported mission configuration.") from exc
+
+from backend import athena
+
+@app.post("/athena", dependencies=[Depends(access)])
+async def guide(body: athena.Preferences):
+    if not body.adult:
+        raise HTTPException(403, "RepRealm is for adults.")
+    allowed = {"keyboard", "rest"} | ({"camera"} if body.camera_allowed else set())
+    if body.preference not in allowed:
+        raise HTTPException(422, "Camera selection requires opt-in.")
+    evidence = athena.material()
+    result = await provider("v1/chat/completions", json={"model":"sarvam-105b","messages":[
+        {"role":"system","content":"Choose two different supported game controls. Honor the requested preference first. Return only JSON with primary and alternative. No exercise prescriptions."},
+        {"role":"user","content":json.dumps({"preferred":body.preference,"allowed":sorted(allowed),"context":evidence["text"]})}]})
+    try:
+        choice = athena.Selection.model_validate_json(result["choices"][0]["message"]["content"])
+        if choice.primary != body.preference or choice.alternative not in allowed - {choice.primary}:
+            raise ValueError("Unsupported selection")
+    except (KeyError, IndexError, TypeError, ValueError) as exc:
+        raise HTTPException(502, "ATHENA returned unsupported options.") from exc
+    return {"options":[{"id":mode,"reason":athena.OPTIONS[mode]} for mode in (choice.primary,choice.alternative)],
+            "evidence":evidence,"activity_ids":[]}
