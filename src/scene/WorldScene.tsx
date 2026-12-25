@@ -874,15 +874,17 @@ function WorldDirector() {
   const sunRef = useRef<THREE.DirectionalLight>(null);
   const { scene, gl } = useThree();
   const fpsAccum = useRef({ frames: 0, time: 0 });
+  const readinessReported = useRef(false);
   const step = useGameStore((s) => (s.preview || s.world).step);
   const phase = useGameStore((s) => (s.preview || s.world).phase);
 
-  const readinessReported = useRef(false);
-
   useFrame((_, rawDt) => {
-    // Report readiness only after R3F has entered its frame loop. A mount-only
-    // effect can run before the renderer has completed its first frame.
+    // Report readiness only after R3F has entered its frame loop. This proves
+    // the WebGL renderer mounted and produced a frame, unlike a mount-only
+    // effect which can run before the first render has completed.
     if (!readinessReported.current && gl.info.render.frame > 0) {
+      // useFrame runs before the current draw; a non-zero frame counter proves
+      // the renderer completed at least one prior frame successfully.
       readinessReported.current = true;
       playerBus.loadingProgress = 100;
       playerBus.sceneReady = true;
