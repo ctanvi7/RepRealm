@@ -877,12 +877,17 @@ function WorldDirector() {
   const step = useGameStore((s) => (s.preview || s.world).step);
   const phase = useGameStore((s) => (s.preview || s.world).phase);
 
-  useEffect(() => {
-    playerBus.loadingProgress = 100;
-    playerBus.sceneReady = true;
-  }, []);
+  const readinessReported = useRef(false);
 
   useFrame((_, rawDt) => {
+    // Report readiness only after R3F has entered its frame loop. A mount-only
+    // effect can run before the renderer has completed its first frame.
+    if (!readinessReported.current && gl.info.render.frame > 0) {
+      readinessReported.current = true;
+      playerBus.loadingProgress = 100;
+      playerBus.sceneReady = true;
+    }
+
     const dt = Math.min(rawDt, 0.05);
     const targetRestore = step >= 4 || phase === 'complete' ? 1 : step >= 3 ? 0.58 : step >= 2 ? 0.32 : step >= 1 ? 0.14 : 0;
     playerBus.restorationVisual = THREE.MathUtils.lerp(playerBus.restorationVisual, targetRestore, Math.min(1, dt * 1.1));
