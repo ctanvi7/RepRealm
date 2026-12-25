@@ -19,7 +19,7 @@ try {
  await page.screenshot({path:dir+'/bridge.png'});
  const thumbnail=await page.screenshot({type:'jpeg',quality:34});
  console.log('REALM_SCREEN '+thumbnail.toString('base64'));
- await click('Retrieve the sky crystal · Space');await click('Light the settlement');
+ await click('Retrieve the sky crystal · Space');await click('Light the settlement · Space');
  await click('Inventory');await page.getByText('◇ Sky crystal').waitFor();await click('Map');
  const before=await page.evaluate(()=>localStorage.getItem('reprealm.world.v1'));
  await page.getByRole('button',{name:'Judge preview'}).last().click();await click('Begin mission');await click('Open the city gates · Space');await click('Leave preview');
