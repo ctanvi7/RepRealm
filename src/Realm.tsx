@@ -1,13 +1,14 @@
 import React,{useRef} from 'react';
 import {Canvas,useFrame} from '@react-three/fiber';
+import {skies,companionColors} from './forge';
 function Stone({at,size,color='#536967',angle=0}:any){return <mesh position={at} rotation={[0,angle,0]}><boxGeometry args={size}/><meshStandardMaterial color={color}/></mesh>}
 function Gem({at,color,scale=1}:any){const ref=useRef<any>();useFrame(({clock},dt)=>{if(ref.current){ref.current.rotation.y+=dt*.7;ref.current.position.y=at[1]+Math.sin(clock.elapsedTime*1.5)*.13}});return <mesh ref={ref} position={at} scale={[scale*.55,scale,scale*.55]}><octahedronGeometry/><meshStandardMaterial color={color} emissive={color} emissiveIntensity={.8}/></mesh>}
 function Island({at,r}:any){return <group position={at}><mesh rotation={[Math.PI,0,.08]} position={[0,-1.6,0]}><coneGeometry args={[r,3.4,9]}/><meshStandardMaterial color="#234043" flatShading/></mesh><mesh><cylinderGeometry args={[r*.95,r,.45,9]}/><meshStandardMaterial color="#367867" flatShading/></mesh></group>}
-export default function Realm({step,chapter,avatar}:any){const colors=['#62ffd4','#a6eb6b','#ffbf64','#99b7ff','#ffc88e'];return <Canvas dpr={[1,1.5]} camera={{position:[7,6,12],fov:40}} onCreated={({camera})=>camera.lookAt(0,0,0)}><color attach="background" args={['#113b40']}/><fog attach="fog" args={['#113b40',13,35]}/><hemisphereLight intensity={2} color="#c3f6dc" groundColor="#23312e"/><directionalLight position={[-4,9,4]} color="#ffdfae" intensity={3}/>
+export default function Realm({step,chapter,avatar,variation}:any){const colors=['#62ffd4','#a6eb6b','#ffbf64','#99b7ff','#ffc88e'];return <Canvas dpr={[1,1.5]} camera={{position:[7,6,12],fov:40}} onCreated={({camera})=>camera.lookAt(0,0,0)}><color attach="background" args={[skies[variation?.sky]||'#113b40']}/><fog attach="fog" args={[skies[variation?.sky]||'#113b40',13,35]}/><hemisphereLight intensity={2} color="#c3f6dc" groundColor="#23312e"/><directionalLight position={[-4,9,4]} color="#ffdfae" intensity={3}/>
 {[[-3,0,1,3.3],[3,.2,-1,2.7],[-7,-1,-9,3],[5,-1,-12,4],[-12,0,-14,5]].map(([x,y,z,r],i)=><Island key={i} at={[x,y,z]} r={r}/>)}
 {[-4.7,-3.1].map(x=><Stone key={x} at={[x,1.6,.2]} size={[.52,3,.65]}/>)}<Stone at={[-3.9,3.12,.2]} size={[2.3,.5,.8]}/><Gem at={[-3.9,2,.2]} color={step?colors[chapter]:'#586760'} scale={.63}/>
 {Array.from({length:step>=2?9:2},(_,i)=><Stone key={i} at={[-1.55+i*.48,.38,.65-i*.13]} size={[.41,.22,1.15]} color="#b29665"/>)}
-<Gem at={[step>=3?-2.1:3,1.45,-.4]} color={colors[chapter]}/><Gem at={[-1.7,1.35,1.55]} color="#ffcd79" scale={.32}/>
+<Gem at={[step>=3?-2.1:3,1.45,-.4]} color={colors[chapter]}/><Gem at={[-1.7,1.35,1.55]} color={companionColors[variation?.companion]||"#ffcd79"} scale={.32}/>
 <mesh position={[-2.8,.78,1.7]}><capsuleGeometry args={[.23,.6,4,7]}/><meshStandardMaterial color={avatar||'#d19659'}/></mesh>
 {[1.9,3.3,4].map((x,i)=><group key={x} position={[x,.6,-1.7+i*.22]}><Stone at={[0,.45,0]} size={[.8,.9,.8]} color={step===4?'#dbc792':'#526c65'}/><mesh position={[0,1.2,0]}><coneGeometry args={[.74,.65,4]}/><meshStandardMaterial color={step===4?'#e9ac50':'#46625b'}/></mesh></group>)}
 {[0,.18,.37].map(x=><Stone key={x} at={[-3+x,-2.2,4]} size={[.16,4.8,.12]} color="#74c9c3"/>)}</Canvas>}
