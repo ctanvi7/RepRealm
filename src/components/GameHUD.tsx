@@ -174,12 +174,19 @@ export default function GameHUD() {
     preview,
     xp,
     energy,
+    vitalis,
+    kingdomRestoration,
+    missionPhase,
     audio,
     language,
     setAudio,
     setOverlay,
     openMainMenu,
     startMissionWorkout,
+    beginMission,
+    deferMission,
+    declineMission,
+    pauseMission,
     sarvamAvailable,
   } = useGameStore();
 
@@ -236,6 +243,7 @@ export default function GameHUD() {
             <span title="Wind Energy"><Wind size={11} color="#67e8f9" /> {energy.wind}</span>
             <span title="Strength Energy"><Flame size={11} color="#fbbf24" /> {energy.strength}</span>
             <span title="Recovery Energy"><Sparkles size={11} color="#f9a8d4" /> {energy.recovery}</span>
+            <span title="Vitalis Energy Generated"><Sparkles size={11} color="#fbbf24" /> {vitalis}</span>
           </div>
         </div>
       </div>
@@ -257,7 +265,7 @@ export default function GameHUD() {
           <div className="hud-quest-bar">
             <div className="hud-quest-bar-fill" style={{ width: `${(activeWorld.step / 4) * 100}%` }} />
           </div>
-          <span>{activeWorld.step}/4</span>
+          <span>{activeWorld.step}/4 · {kingdomRestoration}% Restored</span>
         </div>
       </div>
 

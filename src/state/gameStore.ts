@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { advance, chapters, fresh } from '../campaign.mjs';
 import { AudioVolumes, soundEngine } from '../game/audio';
 import { DAWN_ATOLL_MISSIONS, EnergyType, levelFromXp } from '../game/data';
+import { getApiBase } from '../game/apiBase';
 import { playerBus, triggerCameraCue } from '../game/playerBus';
 
 export const WORLD_KEY = 'reprealm.world.v1';
@@ -20,6 +21,8 @@ export type OverlayMode =
   | 'settings'
   | 'howto'
   | 'workout'
+  | 'mission'
+  | 'intro'
   | 'celebration';
 
 export type LanguageCode = 'en-IN' | 'hi-IN' | 'te-IN' | 'kn-IN';
@@ -101,6 +104,18 @@ export interface GameState {
   extraItems: string[];
   activeDates: string[];
 
+  // V3 Vitalis & kingdom restoration progression
+  vitalis: number;
+  kingdomRestoration: number; // 0..100
+  unlockedRegions: string[];
+  introSeen: boolean;
+
+  // Autonomous mission director
+  missionPhase: 'idle' | 'introducing' | 'active' | 'recovering' | 'paused' | 'deferred' | 'complete';
+  missionIntroTimer: number | null;
+  deferUntil: number;
+  manuallyStartedMission: boolean;
+
   // System settings
   graphics: GraphicsSettings;
   audio: AudioVolumes;
@@ -133,6 +148,23 @@ export interface GameState {
   showToast: (text: string, kind?: 'info' | 'reward' | 'warn') => void;
   unlockAchievement: (id: string) => void;
   collectShard: (shardId: string) => void;
+
+  // V3 Vitalis & restoration
+  addVitalis: (amount: number) => void;
+  addKingdomRestoration: (amount: number) => void;
+  unlockRegion: (region: string) => void;
+  completeIntroCinematic: () => void;
+
+  // Autonomous mission director
+  setMissionPhase: (phase: 'idle' | 'introducing' | 'active' | 'recovering' | 'paused' | 'deferred' | 'complete') => void;
+  introduceMission: (step?: number) => void;
+  beginMission: (step?: number) => void;
+  deferMission: (seconds?: number) => void;
+  declineMission: () => void;
+  pauseMission: () => void;
+  resumeMission: () => void;
+  cancelMissionIntro: () => void;
+  handleWorkoutComplete: (missionId: string) => void;
 
   // Core game loop
   enterGameplay: () => void;
@@ -219,6 +251,10 @@ function loadRpg() {
         collectedShards: Array.isArray(saved.collectedShards) ? saved.collectedShards : [],
         extraItems: Array.isArray(saved.extraItems) ? saved.extraItems : [],
         activeDates: Array.isArray(saved.activeDates) ? saved.activeDates : [],
+        vitalis: Number(saved.vitalis) || 0,
+        kingdomRestoration: Number(saved.kingdomRestoration) || 0,
+        unlockedRegions: Array.isArray(saved.unlockedRegions) ? saved.unlockedRegions : [],
+        introSeen: Boolean(saved.introSeen),
       };
     }
   } catch {
@@ -233,6 +269,10 @@ function loadRpg() {
     collectedShards: [] as string[],
     extraItems: [] as string[],
     activeDates: [] as string[],
+    vitalis: 0,
+    kingdomRestoration: 0,
+    unlockedRegions: [] as string[],
+    introSeen: false,
   };
 }
 
@@ -269,6 +309,10 @@ function persistRpg(state: GameState) {
         collectedShards: state.collectedShards,
         extraItems: state.extraItems,
         activeDates: state.activeDates,
+        vitalis: state.vitalis,
+        kingdomRestoration: state.kingdomRestoration,
+        unlockedRegions: state.unlockedRegions,
+        introSeen: state.introSeen,
       }),
     );
   } catch {
@@ -309,6 +353,11 @@ export const useGameStore = create<GameState>((set, get) => ({
   sarvamAvailable: null,
   toast: null,
   celebrationData: null,
+
+  missionPhase: 'idle',
+  missionIntroTimer: null,
+  deferUntil: 0,
+  manuallyStartedMission: false,
 
   setScreen: (screen) => {
     playerBus.controlsEnabled = screen === 'playing' && get().overlay === null;
@@ -417,6 +466,138 @@ export const useGameStore = create<GameState>((set, get) => ({
     get().showToast('Sky Wind Shard collected! +25 Wind Energy · +75 XP', 'reward');
   },
 
+  addVitalis: (amount) => {
+    if (amount <= 0) return;
+    set((s) => {
+      const next = { ...s, vitalis: s.vitalis + amount };
+      persistRpg(next);
+      return { vitalis: next.vitalis };
+    });
+    get().showToast(`+${amount} Vitalis restored`, 'reward');
+  },
+
+  addKingdomRestoration: (amount) => {
+    if (amount <= 0) return;
+    set((s) => {
+      const next = Math.min(100, s.kingdomRestoration + amount);
+      const nextState = { ...s, kingdomRestoration: next };
+      persistRpg(nextState);
+      return { kingdomRestoration: next };
+    });
+  },
+
+  unlockRegion: (region) => {
+    if (get().unlockedRegions.includes(region)) return;
+    set((s) => {
+      const next = { ...s, unlockedRegions: [...s.unlockedRegions, region] };
+      persistRpg(next);
+      return { unlockedRegions: next.unlockedRegions };
+    });
+  },
+
+  completeIntroCinematic: () => {
+    set({ introSeen: true, overlay: null, missionPhase: 'idle' });
+    persistRpg(get());
+    get().introduceMission(0);
+  },
+
+  setMissionPhase: (phase) => set({ missionPhase: phase }),
+
+  cancelMissionIntro: () => {
+    const s = get();
+    if (s.missionIntroTimer) {
+      window.clearTimeout(s.missionIntroTimer);
+      set({ missionIntroTimer: null });
+    }
+  },
+
+  introduceMission: (stepOverride) => {
+    const s = get();
+    const step = typeof stepOverride === 'number' ? stepOverride : (s.preview || s.world).step;
+    const mission = DAWN_ATOLL_MISSIONS[step];
+    if (!mission) { set({ missionPhase: 'complete' }); return; }
+    if (s.completedMissionIds.includes(mission.id)) return;
+    if (Date.now() < s.deferUntil) return;
+    s.cancelMissionIntro();
+    set({ missionPhase: 'introducing', manuallyStartedMission: false, overlay: 'mission' });
+    playerBus.controlsEnabled = false;
+    triggerCameraCue(playerBus.questTarget, [0, 2.5, 6.5], 3.2);
+    const { token, language, sarvamAvailable } = s;
+    if (sarvamAvailable || token) {
+      void (async () => {
+        try {
+          const apiBase = getApiBase();
+          const endpoint = token ? `${apiBase}/voice/speak` : `${apiBase}/guest/voice/speak`;
+          const headers = { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) };
+          const res = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify({ text: mission.narration, language }) });
+          if (res.ok) {
+            const data = await res.json();
+            const audio = new Audio(`data:audio/wav;base64,${data.audio}`);
+            await audio.play();
+          }
+        } catch { /* narration unavailable; mission text remains */ }
+      })();
+    }
+  },
+
+  beginMission: (stepOverride) => {
+    const s = get();
+    const step = typeof stepOverride === 'number' ? stepOverride : (s.preview || s.world).step;
+    s.cancelMissionIntro();
+    set({ missionPhase: 'active', manuallyStartedMission: true });
+    s.startMissionWorkout(step);
+  },
+
+  deferMission: (seconds = 600) => {
+    set({ missionPhase: 'deferred', deferUntil: Date.now() + seconds * 1000, manuallyStartedMission: false });
+    get().setOverlay(null);
+    get().showToast('Mission deferred. Return to the waypoint when ready.', 'info');
+  },
+
+  declineMission: () => {
+    set({ missionPhase: 'idle', manuallyStartedMission: false });
+    get().setOverlay(null);
+    get().showToast('Mission set aside. It remains available at the waypoint.', 'info');
+  },
+
+  pauseMission: () => {
+    const s = get();
+    s.cancelMissionIntro();
+    s.setOverlay(null);
+    s.actWorld('pause');
+    s.setScreen('paused');
+    set({ missionPhase: 'paused' });
+  },
+
+  resumeMission: () => {
+    const s = get();
+    s.enterGameplay();
+    set({ missionPhase: 'active' });
+  },
+
+  handleWorkoutComplete: (missionId) => {
+    const s = get();
+    const mission = DAWN_ATOLL_MISSIONS.find((m) => m.id === missionId);
+    if (!mission) return;
+    s.addVitalis(mission.vitalisReward);
+    s.addKingdomRestoration(mission.restorationReward);
+    s.unlockRegion(mission.regionUnlocked);
+    set({ missionPhase: 'recovering' });
+    s.cancelMissionIntro();
+    const timer = window.setTimeout(() => {
+      const current = get();
+      if (current.missionPhase !== 'recovering' || current.deferUntil > Date.now()) return;
+      const nextStep = (current.preview || current.world).step;
+      if (nextStep < 4) {
+        current.introduceMission(nextStep);
+      } else {
+        set({ missionPhase: 'complete' });
+        get().showToast('Chapter I complete — Dawn Atoll shines bright.', 'reward');
+      }
+    }, 7000);
+    set({ missionIntroTimer: timer });
+  },
+
   enterGameplay: () => {
     soundEngine.ensureStarted();
     soundEngine.playUiClick();
@@ -447,6 +628,19 @@ export const useGameStore = create<GameState>((set, get) => ({
     get().unlockAchievement('first-step');
     set({ screen: 'playing', overlay: null });
     get().showToast('Explore Dawn Atoll · WASD to move · Drag to orbit', 'info');
+
+    // V3 Autonomous story introduction: new players see the Vitalis cinematic,
+    // then the first mission is introduced automatically upon entering Dawn Atoll.
+    if (!s.introSeen) {
+      s.setOverlay('intro');
+    } else if ((s.preview || s.world).step < 4 && s.missionPhase === 'idle') {
+      window.setTimeout(() => {
+        const cur = get();
+        if (cur.screen === 'playing' && cur.missionPhase === 'idle' && cur.overlay === null) {
+          cur.introduceMission((cur.preview || cur.world).step);
+        }
+      }, 2500);
+    }
   },
 
   openMainMenu: () => {
@@ -481,6 +675,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       s.showToast('Dawn Atoll is already restored! Revisit your relics or open the Realm Atlas.', 'info');
       return;
     }
+    // Manual mission start: cancel any pending auto-introduction and mark the director active.
+    s.cancelMissionIntro();
+    set({ missionPhase: 'active', manuallyStartedMission: true });
     playerBus.controlsEnabled = false;
     set({ activeMissionStep: step, overlay: 'workout' });
   },
@@ -601,6 +798,12 @@ export const useGameStore = create<GameState>((set, get) => ({
       get().showToast(`Level Up! You reached Explorer Level ${nextLevel}`, 'reward');
     }
 
+    // V3: award Vitalis energy, kingdom restoration, and unlock the mission region.
+    // Then the autonomous director schedules the next mission after recovery.
+    if (!alreadyCompleted) {
+      s.handleWorkoutComplete(missionId);
+    }
+
     return { awarded: !alreadyCompleted, message: mission.worldEffect };
   },
 
@@ -698,7 +901,16 @@ export const useGameStore = create<GameState>((set, get) => ({
       screen: 'menu',
       activeMissionStep: null,
       celebrationData: null,
+      vitalis: 0,
+      kingdomRestoration: 0,
+      unlockedRegions: [],
+      introSeen: false,
+      missionPhase: 'idle',
+      missionIntroTimer: null,
+      deferUntil: 0,
+      manuallyStartedMission: false,
     });
+    if (get().missionIntroTimer) window.clearTimeout(get().missionIntroTimer);
     playerBus.restorationVisual = 0;
     playerBus.bridgeVisual = 0;
     playerBus.crystalCollectedVisual = 0;

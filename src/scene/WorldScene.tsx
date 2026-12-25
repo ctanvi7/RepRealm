@@ -381,7 +381,7 @@ function Meadows({ enabled }: { enabled: boolean }) {
 }
 
 /** Grand Ancient Beacon Sanctuary at the heart of Dawn Atoll */
-function AncientBeacon() {
+function AncientBeacon({ highlight = false }: { highlight?: boolean }) {
   const tex = getWorldTextures();
   const coreRef = useRef<THREE.Mesh>(null);
   const ring1Ref = useRef<THREE.Mesh>(null);
@@ -397,6 +397,7 @@ function AncientBeacon() {
     const awake = step >= 1 ? 0.45 : 0.0;
     const restored = playerBus.restorationVisual;
     const energy = Math.max(awake, restored);
+    const pulse = highlight ? 1 + Math.sin(t * 7) * 0.35 : 1;
 
     if (coreRef.current) {
       coreRef.current.rotation.y += dt * (0.4 + energy * 1.4);
@@ -404,7 +405,7 @@ function AncientBeacon() {
       const mat = coreRef.current.material as THREE.MeshStandardMaterial;
       mat.color.set('#5a7578').lerp(new THREE.Color('#7affea'), energy);
       mat.emissive.set('#223c42').lerp(new THREE.Color('#3cf7d9'), energy);
-      mat.emissiveIntensity = 0.25 + energy * 2.2;
+      mat.emissiveIntensity = (0.25 + energy * 2.2) * pulse;
     }
     if (ring1Ref.current) {
       ring1Ref.current.rotation.z += dt * (0.25 + energy * 1.1);
@@ -502,7 +503,7 @@ function AncientBeacon() {
 }
 
 /** Animated reconstructing bridge spanning from Starting Island to Crystal Sanctum */
-function ReconstructingBridge() {
+function ReconstructingBridge({ highlight = false }: { highlight?: boolean }) {
   const tex = getWorldTextures();
   const count = 13;
   const plankRefs = useRef<Array<THREE.Group | null>>([]);
@@ -515,6 +516,7 @@ function ReconstructingBridge() {
     const target = step >= 2 ? 1 : 0;
     playerBus.bridgeVisual = THREE.MathUtils.lerp(playerBus.bridgeVisual, target, Math.min(1, dt * 1.45));
     const p = playerBus.bridgeVisual;
+    const pulse = highlight ? 1 + Math.sin(clock.elapsedTime * 7) * 0.15 : 1;
 
     for (let i = 0; i < count; i++) {
       const grp = plankRefs.current[i];
@@ -538,7 +540,7 @@ function ReconstructingBridge() {
         const tilt = (1 - eased) * Math.sin(i * 1.7 + clock.elapsedTime) * 0.65;
         grp.position.set(bx, archY + dropOffset, bz);
         grp.rotation.set(tilt * 0.4, -0.05 + tilt * 0.3, tilt * 0.5);
-        grp.scale.setScalar(0.3 + eased * 0.7);
+        grp.scale.setScalar((0.3 + eased * 0.7) * pulse);
         grp.visible = local > 0.01;
       }
     }
@@ -607,7 +609,7 @@ function ReconstructingBridge() {
 }
 
 /** Eastern Crystal Sanctum Shrine holding the Sky Crystal */
-function CrystalShrine() {
+function CrystalShrine({ highlight = false }: { highlight?: boolean }) {
   const tex = getWorldTextures();
   const gemRef = useRef<THREE.Mesh>(null);
   const haloRef = useRef<THREE.Mesh>(null);
@@ -616,10 +618,13 @@ function CrystalShrine() {
 
   useFrame(({ clock }, dt) => {
     const t = clock.elapsedTime;
+    const pulse = highlight ? 1 + Math.sin(t * 7) * 0.35 : 1;
     if (gemRef.current) {
       gemRef.current.visible = !collected;
       gemRef.current.rotation.y += dt * 0.9;
       gemRef.current.position.y = 2.05 + Math.sin(t * 2.1) * 0.22;
+      const mat = gemRef.current.material as THREE.MeshStandardMaterial;
+      mat.emissiveIntensity = (2.0 + pulse) * 0.55;
     }
     if (haloRef.current) {
       haloRef.current.visible = !collected;
@@ -937,19 +942,53 @@ function WorldDirector() {
       />
       <directionalLight position={[14, 8, -12]} intensity={0.85} color="#8eeaf0" />
       {/* Soft upward cloud-sea bounce light so floating island cliffs look warm & sculpted */}
-      <directionalLight position={[0, -16, 8]} intensity={1.05} color="#9fd8e6" />
+      <directionalLight position={[0, -16, 8]} intensity={1.05} color="#9fd8e6"       />
     </>
+  );
+}
+
+/** 3D navigation marker: a glowing pillar at the active mission waypoint. */
+function MissionMarker() {
+  const ref = useRef<THREE.Mesh>(null);
+  const step = useGameStore((s) => (s.preview || s.world).step);
+  const missionPhase = useGameStore((s) => s.missionPhase);
+
+  useFrame(({ clock }) => {
+    const active = missionPhase === 'introducing' || missionPhase === 'active';
+    if (!ref.current) return;
+    ref.current.visible = active;
+    if (active) {
+      const t = clock.elapsedTime;
+      ref.current.position.set(playerBus.questTarget[0], playerBus.questTarget[1], playerBus.questTarget[2]);
+      ref.current.scale.setScalar(0.9 + Math.sin(t * 5) * 0.1);
+      const mat = ref.current.material as THREE.MeshBasicMaterial;
+      mat.opacity = 0.35 + Math.sin(t * 6) * 0.15;
+    }
+  });
+
+  return (
+    <mesh ref={ref} visible={false}>
+      <cylinderGeometry args={[0.3, 16, 0.3, 16]} />
+      <meshBasicMaterial color="#f5cc78" transparent opacity={0.5} blending={THREE.AdditiveBlending} depthWrite={false} />
+    </mesh>
   );
 }
 
 function SceneContent() {
   const graphics = useGameStore((s) => s.graphics);
+  const step = useGameStore((s) => (s.preview || s.world).step);
+  const missionPhase = useGameStore((s) => s.missionPhase);
+  const highlightBeacon = missionPhase === 'introducing' && step === 0;
+  const highlightBridge = missionPhase === 'introducing' && step === 1;
+  const highlightCrystal = missionPhase === 'introducing' && step === 2;
+  const highlightHeart = missionPhase === 'introducing' && step === 3;
 
   return (
     <>
       <SkyDome />
       <WorldDirector />
       <CameraRig />
+      <MissionMarker />
 
       {/* Main Starting Island + Waterfalls */}
       <SculptedIsland
@@ -1006,9 +1045,9 @@ function SceneContent() {
       ))}
 
       {/* Ancient Beacon Temple, Bridge, Crystal Shrine */}
-      <AncientBeacon />
-      <ReconstructingBridge />
-      <CrystalShrine />
+      <AncientBeacon highlight={highlightBeacon} />
+      <ReconstructingBridge highlight={highlightBridge} />
+      <CrystalShrine highlight={highlightCrystal} />
       <StoneLanterns />
       <BonusShards />
 

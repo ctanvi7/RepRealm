@@ -15,6 +15,8 @@ import {
   SettingsOverlay,
 } from './components/Overlays';
 import WorkoutOverlay from './components/WorkoutOverlay';
+import IntroCinematic from './components/IntroCinematic';
+import MissionCinematic from './components/MissionCinematic';
 import { soundEngine } from './game/audio';
 import { getApiBase } from './game/apiBase';
 import WorldScene from './scene/WorldScene';
@@ -79,6 +81,8 @@ function App() {
 
       {/* Floating Game Overlays */}
       {overlay === 'workout' && <WorkoutOverlay />}
+      {overlay === 'mission' && <MissionCinematic />}
+      {overlay === 'intro' && <IntroCinematic />}
       {overlay === 'nova' && <NovaPanel />}
       {overlay === 'atlas' && <RealmAtlasOverlay />}
       {overlay === 'profile' && <ProfileOverlay />}

@@ -27,6 +27,7 @@ export default function WorkoutOverlay() {
     activeMissionStep,
     preview,
     world,
+    profile,
     language,
     token,
     inputMode,
@@ -40,7 +41,9 @@ export default function WorkoutOverlay() {
   const mission = DAWN_ATOLL_MISSIONS[Math.min(step, DAWN_ATOLL_MISSIONS.length - 1)];
   const meta = ENERGY_META[mission.energyType];
 
-  const [useAlt, setUseAlt] = useState(false);
+  // Fitness-profile adaptation: default to the gentle alternative when the
+  // explorer prefers a seated position, keeping volume appropriate.
+  const [useAlt, setUseAlt] = useState(profile?.position === 'Seated');
   const [running, setRunning] = useState(false);
   const [resting, setResting] = useState(false);
   const [progress, setProgress] = useState(0);
