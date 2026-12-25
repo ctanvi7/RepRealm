@@ -1,0 +1,397 @@
+{
+  "schema_version": "1.0.0",
+  "engine": "Google AI Edge MediaPipe Pose Landmarker (@mediapipe/tasks-vision, WASM/WebGL)",
+  "disclaimer": "Approximate 2D/synthetic-3D monocular visual measurements ONLY — NOT medical-grade biomechanical assessment. Camera tracking CANNOT guarantee safe form or prevent injuries.",
+  "model_variant_recommendation": {
+    "default_hackathon_web": "pose_landmarker_full (6 MB float16; ~18 FPS CPU / ~40 FPS GPU on Pixel 3 ref; balance of speed and stability)",
+    "low_end_fallback": "pose_landmarker_lite (3 MB float16)",
+    "high_accuracy_desktop_option": "pose_landmarker_heavy (26 MB float16; higher latency)",
+    "running_mode": "VIDEO (with requestAnimationFrame gated on video.currentTime !== lastVideoTime)",
+    "source_ids": [
+      "SRC-016",
+      "SRC-017",
+      "SRC-018"
+    ]
+  },
+  "coordinate_notes": {
+    "normalized_landmarks": "x, y in [0, 1]; z relative to hip midpoint (NOT metric)",
+    "world_landmarks": "3D meters centered at hip midpoint; reliability vs optical MoCap not established for absolute clinical angles",
+    "quality_gating_rule": "Skip rep state transitions when min(visibility of required landmarks) < 0.5 (conservative default above Yue et al. 2026 minimum 0.3)",
+    "baseline_normalization": "Use relative excursion (delta from calibrated neutral pose) to cancel static framing/camera bias (Asaeda et al., 2024)",
+    "smoothing_filter": "One Euro Filter (Casiez et al., 2012) — default engineering assumption f_min=1.0 Hz, beta=0.02 (tune per device FPS)",
+    "source_ids": [
+      "SRC-016",
+      "SRC-019",
+      "SRC-020",
+      "SRC-021"
+    ]
+  },
+  "camera_setup_constraints": {
+    "recommended_distance_m": "2.0 m (±0.5 m) for full-body; 1.2–1.8 m for seated upper-body",
+    "vertical_coverage_at_2m_16x9": {
+      "fov_60_deg": "1.30 m (insufficient for standing 1.75 m adult at 2 m; step back to ~2.7–3.0 m)",
+      "fov_70_deg": "1.57 m (step back to ~2.3–2.5 m)",
+      "fov_78_deg": "1.82 m (fits typical standing adult with margin)"
+    },
+    "target_fps": "30 FPS baseline for general wellness motion games",
+    "unreliable_tracking_conditions": [
+      "Strong backlight (window behind user) causing silhouette darkening",
+      "Severe joint self-occlusion (cross-body limbs in side view or furniture blocking hips)",
+      "Floor/supine horizontal postures (push-ups, planks) where upright BlazePose priors degrade",
+      "Multiple people entering frame (numPoses=1 identity switching)",
+      "Low frame rate (<12 FPS) causing missed rep peaks",
+      "Very loose/baggy dark clothing against dark background"
+    ],
+    "alternative_detection_methods": [
+      "Manual tap/spacebar or voice-confirmed rep trigger ('Next!' via Sarvam STT) when tracking is unreliable",
+      "Timer-based guided pacing for stretches, floor exercises, and low-visibility postures",
+      "Hybrid upper-body landmark fallback when lower body is cropped or occluded by desk/chair"
+    ],
+    "source_ids": [
+      "SRC-017",
+      "SRC-019",
+      "SRC-020"
+    ]
+  },
+  "shortlisted_activity_rules": [
+    {
+      "activity_id": "ACT-001",
+      "name": "Marching in Place",
+      "recommended_camera_view": "front_or_30deg_oblique",
+      "required_landmarks": [
+        11,
+        12,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28
+      ],
+      "landmark_names": [
+        "left_shoulder",
+        "right_shoulder",
+        "left_hip",
+        "right_hip",
+        "left_knee",
+        "right_knee",
+        "left_ankle",
+        "right_ankle"
+      ],
+      "observable_event": "Alternating vertical elevation of left/right knee relative to baseline standing hip-knee vertical distance.",
+      "rep_detection_logic": "State machine per leg: LOW (knee_y > neutral_knee_y - 0.15*thigh_len) -> LIFTED (knee_y < neutral_knee_y - 0.35*thigh_len) -> LOW. Debounce >= 200 ms. Count 1 cycle per alternating lift or pair.",
+      "visibility_threshold": 0.5,
+      "recognition_challenges": "Dark pants blending into shadow; knees cropped at bottom of frame.",
+      "lighting_occlusion_effects": "Lower-leg cutoff triggers missed cycles; fallback to upper-body arm-swing cadence.",
+      "unreliable_if": "Hips or knees occluded or camera < 1.5 m away.",
+      "evidence_tag": "engineering_assumption",
+      "source_ids": [
+        "SRC-016",
+        "SRC-019"
+      ]
+    },
+    {
+      "activity_id": "ACT-002",
+      "name": "Side-Step Touch",
+      "recommended_camera_view": "front",
+      "required_landmarks": [
+        11,
+        12,
+        23,
+        24,
+        27,
+        28
+      ],
+      "landmark_names": [
+        "left_shoulder",
+        "right_shoulder",
+        "left_hip",
+        "right_hip",
+        "left_ankle",
+        "right_ankle"
+      ],
+      "observable_event": "Horizontal midpoint shift of hips/shoulders left or right of calibrated center x0.",
+      "rep_detection_logic": "Hysteresis on normalized hip_mid_x - x0 normalized by shoulder_width: CENTER (|dx|<0.25) -> LEFT (dx<-0.55) / RIGHT (dx>0.55) -> CENTER.",
+      "visibility_threshold": 0.5,
+      "recognition_challenges": "User drifting out of frame laterally during play.",
+      "lighting_occlusion_effects": "High motion blur under dim indoor lighting at low shutter speeds.",
+      "unreliable_if": "Background contains moving people or shoulder width < 0.08 normalized frame width.",
+      "evidence_tag": "engineering_assumption",
+      "source_ids": [
+        "SRC-016",
+        "SRC-020"
+      ]
+    },
+    {
+      "activity_id": "ACT-005",
+      "name": "Seated Marching",
+      "recommended_camera_view": "30deg_oblique_or_front",
+      "required_landmarks": [
+        11,
+        12,
+        23,
+        24,
+        25,
+        26
+      ],
+      "landmark_names": [
+        "left_shoulder",
+        "right_shoulder",
+        "left_hip",
+        "right_hip",
+        "left_knee",
+        "right_knee"
+      ],
+      "observable_event": "Alternating knee upward lift relative to calibrated seated baseline knee_y.",
+      "rep_detection_logic": "Per-leg relative lift delta_y = baseline_knee_y - knee_y normalized by torso_len: enter LIFTED > 0.12, exit LOW < 0.04. Debounce >= 250 ms. Fallback: wrist arm-swing delta if legs occluded.",
+      "visibility_threshold": 0.45,
+      "recognition_challenges": "Chair arms or dark clothing occluding hip landmarks; smaller vertical range than standing.",
+      "lighting_occlusion_effects": "Desk occlusion blocks knees completely — auto-switch to ACT-006/ACT-007 upper-body fallback.",
+      "unreliable_if": "Both knee visibility scores stay < 0.45 for > 2 s.",
+      "evidence_tag": "engineering_assumption",
+      "source_ids": [
+        "SRC-016",
+        "SRC-019"
+      ]
+    },
+    {
+      "activity_id": "ACT-006",
+      "name": "Seated Alternating Overhead Reaches",
+      "recommended_camera_view": "front",
+      "required_landmarks": [
+        0,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "landmark_names": [
+        "nose",
+        "left_shoulder",
+        "right_shoulder",
+        "left_elbow",
+        "right_elbow",
+        "left_wrist",
+        "right_wrist"
+      ],
+      "observable_event": "Wrist vertical elevation above shoulder/head level (one arm at a time).",
+      "rep_detection_logic": "For each arm: DOWN (wrist_y > shoulder_y + 0.05*torso_len) -> UP (wrist_y < shoulder_y - 0.35*torso_len) -> DOWN. Hysteresis avoids flicker.",
+      "visibility_threshold": 0.5,
+      "recognition_challenges": "Wrists leaving top edge of webcam frame when user reaches high.",
+      "lighting_occlusion_effects": "Overhead ceiling light glare can wash out raised hands; use elbow_y secondary check.",
+      "unreliable_if": "Shoulders cropped or severe overhead glare.",
+      "evidence_tag": "engineering_assumption",
+      "source_ids": [
+        "SRC-016",
+        "SRC-017"
+      ]
+    },
+    {
+      "activity_id": "ACT-009",
+      "name": "Bodyweight Squat (Partial-to-Full)",
+      "recommended_camera_view": "front_or_45deg_oblique",
+      "required_landmarks": [
+        11,
+        12,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28
+      ],
+      "landmark_names": [
+        "left_shoulder",
+        "right_shoulder",
+        "left_hip",
+        "right_hip",
+        "left_knee",
+        "right_knee",
+        "left_ankle",
+        "right_ankle"
+      ],
+      "observable_event": "Hip midpoint vertical drop relative to standing baseline + optional sagittal knee angle.",
+      "rep_detection_logic": "Prefer relative hip drop for frontal view (drop = (hip_y - baseline_hip_y) / torso_len: enter DOWN > 0.25, exit UP < 0.08). In side/45deg view, supplement with 2D knee included angle (<125° partial / <105° full enter, >150° exit). Do NOT claim knee valgus safety.",
+      "visibility_threshold": 0.5,
+      "recognition_challenges": "Yue et al. (2026) documented MAE 7.10°, RMSE 8.78° for sagittal squat angle; Asaeda et al. (2024) showed ~19° error on absolute frontal knee valgus.",
+      "lighting_occlusion_effects": "Without confidence gating >=0.3–0.5, squat ICC collapses from 0.773 to 0.428.",
+      "unreliable_if": "Ankles or hips hidden, or rapid bouncing reps < 500 ms.",
+      "evidence_tag": "established_evidence",
+      "source_ids": [
+        "SRC-016",
+        "SRC-019",
+        "SRC-020"
+      ]
+    },
+    {
+      "activity_id": "ACT-017",
+      "name": "Standing or Seated Overhead Arm Press",
+      "recommended_camera_view": "front",
+      "required_landmarks": [
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "landmark_names": [
+        "left_shoulder",
+        "right_shoulder",
+        "left_elbow",
+        "right_elbow",
+        "left_wrist",
+        "right_wrist"
+      ],
+      "observable_event": "Bilateral elbow extension and wrist elevation above shoulder level.",
+      "rep_detection_logic": "Both wrists move from RACK (|wrist_y - shoulder_y| < 0.15*torso_len) to EXTENDED (wrist_y < shoulder_y - 0.40*torso_len and elbow angle > 140°) and return. Configurable single-arm toggle.",
+      "visibility_threshold": 0.5,
+      "recognition_challenges": "Hands clipping top frame edge on full extension.",
+      "lighting_occlusion_effects": "Very robust in typical laptop webcam framing.",
+      "unreliable_if": "Wrists leave frame continuously before reaching threshold.",
+      "evidence_tag": "engineering_assumption",
+      "source_ids": [
+        "SRC-016",
+        "SRC-017"
+      ]
+    },
+    {
+      "activity_id": "ACT-027",
+      "name": "Single-Leg Balance (With Optional Chair Support)",
+      "recommended_camera_view": "front",
+      "required_landmarks": [
+        11,
+        12,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28
+      ],
+      "landmark_names": [
+        "left_shoulder",
+        "right_shoulder",
+        "left_hip",
+        "right_hip",
+        "left_knee",
+        "right_knee",
+        "left_ankle",
+        "right_ankle"
+      ],
+      "observable_event": "Sustained ankle elevation difference |left_ankle_y - right_ankle_y| over hold duration.",
+      "rep_detection_logic": "Hold timer runs while |left_ankle_y - right_ankle_y| > 0.08*standing_leg_len and hip sway stays below comfort band. Reset cleanly without penalty if foot taps down.",
+      "visibility_threshold": 0.5,
+      "recognition_challenges": "Yue et al. (2026) found low reliability (ICC 0.136, 20% fail rate) for side-view single-leg stance angles due to leg occlusion.",
+      "lighting_occlusion_effects": "Chair placed in front of legs breaks ankle visibility; instruct placing chair to side.",
+      "unreliable_if": "Ankles occluded or frontal feet cropped out of frame.",
+      "evidence_tag": "established_evidence",
+      "source_ids": [
+        "SRC-016",
+        "SRC-019"
+      ]
+    },
+    {
+      "activity_id": "ACT-030",
+      "name": "Standing Cross-Crawl (Opposite Elbow to Knee)",
+      "recommended_camera_view": "front",
+      "required_landmarks": [
+        11,
+        12,
+        13,
+        14,
+        23,
+        24,
+        25,
+        26
+      ],
+      "landmark_names": [
+        "left_shoulder",
+        "right_shoulder",
+        "left_elbow",
+        "right_elbow",
+        "left_hip",
+        "right_hip",
+        "left_knee",
+        "right_knee"
+      ],
+      "observable_event": "Proximity between left elbow (13) and right knee (26), alternating with right elbow (14) and left knee (25).",
+      "rep_detection_logic": "Normalized 2D distance d(13,26)/torso_len < 0.55 triggers RIGHT_MATCH; exit > 0.85. Same for (14,25).",
+      "visibility_threshold": 0.5,
+      "recognition_challenges": "Brief self-occlusion right at elbow-knee contact.",
+      "lighting_occlusion_effects": "Using proximity threshold (0.55*torso) avoids requiring exact touch.",
+      "unreliable_if": "Knees not visible or camera placed too low/high.",
+      "evidence_tag": "engineering_assumption",
+      "source_ids": [
+        "SRC-016",
+        "SRC-017"
+      ]
+    },
+    {
+      "activity_id": "ACT-031",
+      "name": "Seated Cross-Body Reach & Tap",
+      "recommended_camera_view": "front",
+      "required_landmarks": [
+        11,
+        12,
+        15,
+        16,
+        23,
+        24,
+        25,
+        26
+      ],
+      "landmark_names": [
+        "left_shoulder",
+        "right_shoulder",
+        "left_wrist",
+        "right_wrist",
+        "left_hip",
+        "right_hip",
+        "left_knee",
+        "right_knee"
+      ],
+      "observable_event": "Left wrist crossing toward right hip/knee (or opposite shoulder if knees occluded).",
+      "rep_detection_logic": "Default: d(15,26)/torso_len < 0.65 (exit > 0.95). Upper-body-only fallback: d(15,12)/shoulder_width < 0.55.",
+      "visibility_threshold": 0.45,
+      "recognition_challenges": "Works reliably in seated desk or wheelchair setups.",
+      "lighting_occlusion_effects": "Falls back cleanly to opposite-shoulder tap if legs are hidden.",
+      "unreliable_if": "Wrists obscured behind desk edge.",
+      "evidence_tag": "engineering_assumption",
+      "source_ids": [
+        "SRC-016",
+        "SRC-017"
+      ]
+    },
+    {
+      "activity_id": "ACT-032",
+      "name": "Overhead Arm Wave & Target Match (Dual-Task)",
+      "recommended_camera_view": "front",
+      "required_landmarks": [
+        11,
+        12,
+        15,
+        16
+      ],
+      "landmark_names": [
+        "left_shoulder",
+        "right_shoulder",
+        "left_wrist",
+        "right_wrist"
+      ],
+      "observable_event": "Wrist entering virtual 2D screen target zone (left/right/high/mid).",
+      "rep_detection_logic": "Mirror-flipped normalized wrist (1-x, y) checked against circular target hitbox (radius 0.10 normalized) with 150 ms dwell.",
+      "visibility_threshold": 0.5,
+      "recognition_challenges": "Extremely resilient — requires only 4 upper-body landmarks.",
+      "lighting_occlusion_effects": "Degrades only in extreme backlight or fast motion blur.",
+      "unreliable_if": "Wrist confidence < 0.5 continuously.",
+      "evidence_tag": "engineering_assumption",
+      "source_ids": [
+        "SRC-016",
+        "SRC-017"
+      ]
+    }
+  ]
+}
