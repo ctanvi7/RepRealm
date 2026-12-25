@@ -26,6 +26,13 @@ export interface ExerciseMission {
   safetyNote: string;
   sourceIds: string[];
   worldEffect: string;
+
+  // V3 Autonomous Story & Mission Director fields
+  location: 'beacon' | 'bridge' | 'crystal' | 'heart';
+  regionUnlocked: string;
+  vitalisReward: number;
+  restorationReward: number;
+  narration: string;
 }
 
 export interface AchievementDef {
@@ -110,8 +117,8 @@ export const DAWN_ATOLL_MISSIONS: ExerciseMission[] = [
   {
     id: 'dawn-step-0-beacon',
     step: 0,
-    title: 'Awaken the Dormant Beacon',
-    subtitle: 'Channel gentle exploration energy into the ancient dais',
+    title: 'The Lost Path',
+    subtitle: 'Awaken the ancient transportation portal at Dawn Atoll\'s edge',
     energyType: 'wind',
     energyReward: 40,
     xpReward: 120,
@@ -136,13 +143,18 @@ export const DAWN_ATOLL_MISSIONS: ExerciseMission[] = [
     whySelected: 'Low-impact rhythmic movement gently raises alertness and aligns with WHO adult aerobic activity guidance.',
     safetyNote: 'Stop immediately if you feel dizziness, chest tightness, sharp pain, or unusual shortness of breath.',
     sourceIds: ['SRC-001', 'SRC-003', 'SRC-006'],
-    worldEffect: 'The Ancient Beacon stirs to life, sending a warm pulse across the stone plaza.',
+    worldEffect: 'The ancient waygate stirs, its arch glowing as Vitalis flows back into the island.',
+    location: 'beacon',
+    regionUnlocked: 'portal-grove',
+    vitalisReward: 25,
+    restorationReward: 25,
+    narration: 'The first waygate lies dormant, Guardian. March gently in place to awaken its power and restore the path ahead.',
   },
   {
     id: 'dawn-step-1-bridge',
     step: 1,
-    title: 'Rebuild the Shattered Bridge',
-    subtitle: 'Generate Earth Energy to lift the fallen stone causeway',
+    title: 'The Broken Crossing',
+    subtitle: 'Restore the collapsed causeway between the floating islands',
     energyType: 'earth',
     energyReward: 65,
     xpReward: 180,
@@ -167,13 +179,18 @@ export const DAWN_ATOLL_MISSIONS: ExerciseMission[] = [
     whySelected: 'Lower-body functional strengthening supports daily mobility and balance across adult age groups.',
     safetyNote: 'Never push into knee or hip pain. Keep knees aligned comfortably over toes and stop if dizzy.',
     sourceIds: ['SRC-001', 'SRC-003', 'SRC-006'],
-    worldEffect: 'Golden Earth Energy surges across the chasm as sculpted planks and stone piers rise into place.',
+    worldEffect: 'Golden Vitalis surges across the chasm as sculpted planks and stone piers rise into place.',
+    location: 'bridge',
+    regionUnlocked: 'causeway',
+    vitalisReward: 40,
+    restorationReward: 25,
+    narration: 'The causeway has collapsed. Perform squats to generate Earth Energy and rebuild the bridge to the crystal sanctum.',
   },
   {
     id: 'dawn-step-2-crystal',
     step: 2,
-    title: 'Attune the Sky Crystal',
-    subtitle: 'Cross the restored bridge and awaken the crystal shrine',
+    title: 'The Sleeping Crystal',
+    subtitle: 'Recharge the dormant Vitalis crystal in the Eastern Sanctum',
     energyType: 'recovery',
     energyReward: 50,
     xpReward: 160,
@@ -198,13 +215,18 @@ export const DAWN_ATOLL_MISSIONS: ExerciseMission[] = [
     whySelected: 'Mobility and calming breathwork pair naturally with recovery moments and reduce desk stiffness.',
     safetyNote: 'Stay within a pain-free range of motion; avoid forcing any joint stretch.',
     sourceIds: ['SRC-001', 'SRC-003'],
-    worldEffect: 'The luminous Sky Crystal detaches from its shrine and bonds to your explorer’s pack.',
+    worldEffect: 'The luminous Vitalis crystal detaches from its shrine and bonds to your explorer’s pack, shedding light across the realm.',
+    location: 'crystal',
+    regionUnlocked: 'crystal-sanctum',
+    vitalisReward: 35,
+    restorationReward: 25,
+    narration: 'A sleeping crystal holds the realm’s light. Reach and roll your shoulders to recharge its Vitalis.',
   },
   {
     id: 'dawn-step-3-restore',
     step: 3,
-    title: 'Restore the Dawn Beacon',
-    subtitle: 'Unleash combined energy to transform Dawn Atoll',
+    title: 'Heart of the Island',
+    subtitle: 'Restore Dawn Atoll\'s central energy source',
     energyType: 'strength',
     energyReward: 85,
     xpReward: 260,
@@ -230,6 +252,11 @@ export const DAWN_ATOLL_MISSIONS: ExerciseMission[] = [
     safetyNote: 'Avoid holding your breath. Use a lighter angle or seated palm press anytime for comfort.',
     sourceIds: ['SRC-001', 'SRC-003', 'SRC-006'],
     worldEffect: 'Dawn Atoll awakens in radiant sunlight — lanterns ignite, flora blooms, and a sky beam pierces the clouds.',
+    location: 'heart',
+    regionUnlocked: 'dawn-heart',
+    vitalisReward: 50,
+    restorationReward: 25,
+    narration: 'The heart of the island awaits. Channel your strength into the beacon core to restore Dawn Atoll.',
   },
 ];
 

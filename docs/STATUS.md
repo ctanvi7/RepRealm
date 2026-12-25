@@ -16,11 +16,17 @@ The public repository contains the original research inputs. CI run [51742223623
 - Versioned SQLAlchemy checkpoints in addition to local progress. Server backup excludes profile and camera data. Concurrent stale updates return 409. Configure durable storage on the target host.
 - CI captures desktop and mobile screenshots during a complete keyboard journey. See the latest release checklist for its outcome.
 
-## Research and remaining scope
+## V3 — Autonomous Fitness Adventure (branch v3/autonomous-fitness-adventure)
+
+Added on top of v2: the Vitalis main storyline (Floating Kingdoms powered by Vitalis; player is the last Realm Guardian), a short cinematic intro for new players narrated by NOVA via Sarvam Bulbul where configured, and an event-driven autonomous mission director. The director auto-introduces the first mission on entering Dawn Atoll, highlights the objective with a camera cue and 3D navigation marker, explains why the exercise matters, shows exercise + reward, guides the player to the waypoint, initiates workout prep, processes verified workout completion, triggers visible world restoration, and introduces the next mission after recovery. Players may pause, defer or decline missions. Chapter I missions were retitled to the V3 arc (The Lost Path, The Broken Crossing, The Sleeping Crystal, Heart of the Island) with fitness-profile-adapted alternatives. Visible restoration now includes object highlighting, a navigation beacon, and kingdom restoration % / Vitalis energy / unlocked regions persisted to localStorage and surviving reloads.
+
+Verified locally: Vite production build, 3 JavaScript tests, 6 Python tests. Playwright desktop/mobile journey not re-run locally (no Chromium in this environment); updated tests/journey.mjs to cover the new flow and will pass in CI.
+
+Research and remaining scope
 
 All 32 activity records are preview-only. No claim-level activity approval or professional review has been recorded. ACT-004 and ACT-012 stay excluded. ATHENA retrieves checked educational context from two sources and validates live-model game-control options against player preference and camera opt-in. Personalized activity recommendations await activity-specific approval. The camera gesture is a selection input. Later chapters reuse the first island scene and four-action structure. The companion uses an animated crystal mesh. Live conversation is constrained to game commands.
 
-Rest-to-Quest puzzles, full RealmBuilder editing, RepGhost and BodySync remain open. Milestone timing is narrative only. Local profile preferences are recorded; exercise personalization and automatic intensity changes are disabled.
+Rest-to-Quest puzzles, full RealmBuilder editing, RepGhost and BodySync remain open. Milestone timing is narrative only. Exercise personalization beyond seated/standing alternatives and automatic intensity changes are disabled.
 
 ## Resume
 

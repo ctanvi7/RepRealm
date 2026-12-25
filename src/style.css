@@ -176,6 +176,9 @@ input, textarea, select {
   min-height: 2.6em;
 }
 
+/* ==================== INTRO CINEMATIC ==================== */
+.intro-beat { display: flex; flex-direction: column; justify-content: center; gap: 1rem; flex: 1; }
+
 /* ==================== STAGE 2: FROSTED GLASS MAIN MENU ==================== */
 .main-menu-shell {
   position: absolute;
@@ -1067,6 +1070,42 @@ input, textarea, select {
 
 .camera-toggle-row { margin-top: 0.7rem; }
 .local-cam-wrap { margin-top: 0.6rem; font-size: 0.78rem; }
+
+/* ==================== MISSION CINEMATIC ==================== */
+.mission-modal { max-width: 700px; }
+.mission-head { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.2rem; }
+.mission-icon {
+  width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  flex-shrink: 0; border: 1px solid rgba(255,255,255,0.1);
+}
+.mission-head h2 { margin: 0.15rem 0 0.25rem; font-family: var(--font-display); font-size: 1.5rem; color: #fff6de; }
+.mission-head .modal-subtitle { margin: 0; font-size: 0.86rem; color: var(--muted); }
+
+.mission-why {
+  background: rgba(10, 30, 38, 0.5); border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px; padding: 0.9rem 1rem; font-size: 0.88rem; color: var(--muted); line-height: 1.55;
+}
+.mission-why strong { color: inherit; }
+
+.mission-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0; }
+@media (max-width: 720px) { .mission-grid { grid-template-columns: 1fr; } }
+.mission-card {
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 14px; padding: 1rem; display: flex; flex-direction: column; gap: 0.5rem;
+}
+.mission-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.mission-exercise { font-family: var(--font-display); font-size: 1.05rem; font-weight: 700; color: #fff6de; }
+.mission-detail { font-size: 0.88rem; color: var(--muted); }
+.mission-alt { font-size: 0.72rem; color: #ffd591; margin-top: 0.25rem; }
+.mission-effect { margin-top: 0.5rem; font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
+
+.mission-nav {
+  display: flex; align-items: center; gap: 0.55rem; font-size: 0.8rem; color: #f5cc78;
+  font-weight: 600; margin-top: 0.3rem;
+}
+.nav-dot { width: 8px; height: 8px; border-radius: 50%; background: #f5cc78; box-shadow: 0 0 10px #f5cc78; flex-shrink: 0; }
+
+.mission-actions { display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; }
 
 /* ==================== NOVA PANEL ==================== */
 .nova-head { display: flex; align-items: center; gap: 0.75rem; }
