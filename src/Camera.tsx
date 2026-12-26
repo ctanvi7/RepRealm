@@ -26,6 +26,7 @@ export default function Camera({
   callbacks.current = { activate, pause, onStatus };
   const [status, setStatus] = useState('Requesting camera permission…');
   const [previewVisible, setPreviewVisible] = useState(showPreview);
+  useEffect(() => setPreviewVisible(showPreview), [showPreview]);
 
   useEffect(() => {
     let closed = false;
