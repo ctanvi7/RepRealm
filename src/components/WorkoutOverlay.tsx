@@ -16,7 +16,7 @@ export default function WorkoutOverlay() {
   const step = activeMissionStep ?? (preview || world).step;
   const mission = DAWN_ATOLL_MISSIONS[Math.min(step, DAWN_ATOLL_MISSIONS.length - 1)];
   const meta = ENERGY_META[mission.energyType];
-  const [useAlt, setUseAlt] = useState(profile?.position === 'Seated');
+  const [useAlt, setUseAlt] = useState(profile?.position === 'Seated');\n  const [chairStand, setChairStand] = useState(false);
   const [progress, setProgress] = useState(0);
   const [secondsToStart, setSecondsToStart] = useState(3);
   const [cameraStatus, setCameraStatus] = useState('Camera off · manual controls available');
@@ -29,13 +29,13 @@ export default function WorkoutOverlay() {
   const playback = useRef<HTMLAudioElement | null>(null);
 
   const exercise = useMemo(() => {
-    if (useAlt && step === 1) return 'seated_knee_extension';
+    if (useAlt && step === 1) return chairStand ? 'sit_to_stand' : 'seated_knee_extension';
     if (mission.anim === 'squat') return 'squat';
     if (mission.anim === 'march') return 'marching';
     if (mission.anim === 'stretch') return 'shoulder_mobility';
     if (mission.anim === 'interact') return 'wall_press';
     return 'squat';
-  }, [mission.anim, step, useAlt]);
+  }, [mission.anim, step, useAlt, chairStand]);
 
   const done = progress >= mission.targetValue;
   const pct = Math.min(100, Math.round(progress / mission.targetValue * 100));
@@ -183,7 +183,7 @@ export default function WorkoutOverlay() {
         <p className="workout-hud-status">{inputMode === 'camera' && !useAlt ? cameraStatus : 'Accessible confirmation controls active'}</p>
       )}
       <div className="workout-hud-actions">
-        {mission.mode === 'reps' && (inputMode !== 'camera' || useAlt) && (
+        {mission.mode === 'reps' && (inputMode !== 'camera' || useAlt && step !== 1) && (
           <button className="workout-hud-action" disabled={done} onClick={addManual}>Confirm completed movement</button>
         )}
         {mission.mode === 'reps' && (
@@ -196,7 +196,7 @@ export default function WorkoutOverlay() {
           <Accessibility size={14}/>{useAlt ? 'Accessible mode' : 'Easier option'}
         </button>
       </div>
-      {mission.mode === 'reps' && inputMode === 'camera' && !useAlt && (
+      {mission.mode === 'reps' && inputMode === 'camera' && (!useAlt || step === 1) && (
         <Camera
         exercise={exercise}
         activate={onCameraRep}
@@ -205,8 +205,14 @@ export default function WorkoutOverlay() {
         showPreview={showPreview}
       />
       )}
-      {mission.mode === 'reps' && inputMode === 'camera' && !useAlt && (
+      {mission.mode === 'reps' && inputMode === 'camera' && (!useAlt || step === 1) && (
         <button className="workout-hud-link" onClick={() => setShowPreview(v => !v)}>{showPreview ? 'Minimize camera preview' : 'Show camera preview'}</button>
+      )}
+      {useAlt && step === 1 && (
+        <div className="workout-hud-actions" aria-label="Accessible movement choice">
+          <button className={`workout-hud-action ${!chairStand ? 'is-active' : ''}`} onClick={() => setChairStand(false)}>Seated knee extension</button>
+          <button className={`workout-hud-action ${chairStand ? 'is-active' : ''}`} onClick={() => setChairStand(true)}>Supported sit-to-stand</button>
+        </div>
       )}
       {voiceNote && <p className="workout-hud-note" role="status">{voiceNote}</p>}
       <details className="workout-hud-details" open={showDetails} onToggle={e => setShowDetails((e.currentTarget as HTMLDetailsElement).open)}>
