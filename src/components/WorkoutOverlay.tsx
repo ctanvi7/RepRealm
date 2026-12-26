@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Accessibility,
   AlertTriangle,
@@ -57,7 +57,6 @@ export default function WorkoutOverlay() {
 
   // Timer / rest ticker
   useEffect(() => {
-    if (!running) return;
     if (resting) {
       const id = window.setInterval(() => {
         setRestLeft((r) => {
@@ -70,7 +69,7 @@ export default function WorkoutOverlay() {
       }, 1000);
       return () => clearInterval(id);
     }
-    if (mission.mode === 'timer') {
+    if (running && mission.mode === 'timer') {
       const id = window.setInterval(() => {
         setProgress((p) => {
           const next = Math.min(mission.targetValue, p + 1);
@@ -107,11 +106,29 @@ export default function WorkoutOverlay() {
     });
   };
 
+  const narration = useRef<AbortController | null>(null);
+  const playback = useRef<HTMLAudioElement | null>(null);
+
+  const releaseNarration = () => {
+    narration.current?.abort();
+    narration.current = null;
+    playback.current?.pause();
+    playback.current = null;
+    soundEngine.setDucked(false);
+  };
+  useEffect(() => releaseNarration, []);
   const speakInstructions = async () => {
+    if (speaking) {
+      releaseNarration();
+      setSpeaking(false);
+      return;
+    }
     if (!sarvamAvailable && !token) {
       setVoiceNote('Live Sarvam voice is not configured on this server. Follow the written instructions below.');
       return;
     }
+    const request = new AbortController();
+    narration.current = request;
     setSpeaking(true);
     setVoiceNote('');
     soundEngine.setDucked(true);
@@ -123,18 +140,31 @@ export default function WorkoutOverlay() {
       const text = `${mission.title}. ${(useAlt ? mission.alternativeInstructions : mission.instructions).join(' ')}`;
       const res = await fetch(endpoint, {
         method: 'POST',
+        signal: request.signal,
         headers,
         body: JSON.stringify({ text, language }),
       });
       if (!res.ok) throw new Error('Live Sarvam narration unavailable.');
       const data = await res.json();
       const audio = new Audio(`data:audio/wav;base64,${data.audio}`);
-      audio.onended = () => soundEngine.setDucked(false);
+      if (request.signal.aborted) return;
+      playback.current = audio;
+      const finish = () => {
+        if (narration.current !== request) return;
+        releaseNarration();
+        setSpeaking(false);
+      };
+      audio.onended = finish;
+      audio.onerror = () => {
+        if (request.signal.aborted) return;
+        setVoiceNote('Narration playback failed. The written instructions are available below.');
+        finish();
+      };
       await audio.play();
     } catch {
+      if (request.signal.aborted) return;
       setVoiceNote('Live Sarvam narration could not be reached. Written instructions remain active.');
-      soundEngine.setDucked(false);
-    } finally {
+      releaseNarration();
       setSpeaking(false);
     }
   };
@@ -175,9 +205,9 @@ export default function WorkoutOverlay() {
             <Accessibility size={14} />
             {useAlt ? 'Using Seated / Gentle Alternative' : 'Switch to Easier Alternative'}
           </button>
-          <button className="alt-toggle" onClick={speakInstructions} disabled={speaking}>
+          <button className="alt-toggle" onClick={speakInstructions}>
             <Volume2 size={14} />
-            {speaking ? 'Speaking…' : 'NOVA Coach'}
+            {speaking ? 'Stop narration' : 'NOVA Coach'}
           </button>
         </div>
         {voiceNote && <p className="inline-note">{voiceNote}</p>}
@@ -208,6 +238,7 @@ export default function WorkoutOverlay() {
               {mission.mode === 'timer' ? (
                 <button
                   className="gold-btn"
+                  disabled={resting || done}
                   onClick={() => {
                     soundEngine.ensureStarted();
                     setRunning((r) => !r);

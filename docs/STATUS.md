@@ -37,3 +37,5 @@ Rest-to-Quest puzzles, full RealmBuilder editing, RepGhost and BodySync remain o
 5. Use the demo shot list and draft copy under docs/submission. Publish or submit only with the owner's separate authorization.
 
 See [overnight release progress](../OVERNIGHT_PROGRESS.md) for the current baseline and camera regression work.
+
+The camera reward fix and seated extension interaction merged in PR #3. See [the release log](../OVERNIGHT_PROGRESS.md) for CI, limitations and live guest voice evidence.
