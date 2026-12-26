@@ -46,7 +46,8 @@ export default function WorkoutOverlay() {
     const bounded = Math.min(mission.targetValue, Math.max(0, next));
     progressRef.current = bounded;
     setProgress(bounded);
-    try { localStorage.setItem(sessionKey, String(bounded)); } catch {}\n    const charge = bounded / mission.targetValue;
+    try { localStorage.setItem(sessionKey, String(bounded)); } catch {}
+    const charge = bounded / mission.targetValue;
     if (step === 0) playerBus.beaconCharge = Math.max(playerBus.beaconCharge, charge * 0.92);
     else if (step === 1) playerBus.bridgeCharge = Math.max(playerBus.bridgeCharge, charge * 0.94);
     else if (step === 2) playerBus.crystalCharge = Math.max(playerBus.crystalCharge, charge * 0.92);
@@ -87,7 +88,8 @@ export default function WorkoutOverlay() {
           : 'Player-confirmed accessible activity',
       alternativeUsed: useAlt,
     });
-    try { localStorage.removeItem(sessionKey); localStorage.removeItem(`${sessionKey}.alt`); } catch {}\n    if (result.awarded) soundEngine.playQuestComplete();
+    try { localStorage.removeItem(sessionKey); localStorage.removeItem(`${sessionKey}.alt`); } catch {}
+    if (result.awarded) soundEngine.playQuestComplete();
   }, [done, completeMissionWorkout, mission.id, mission.mode, preview, inputMode, useAlt, sessionKey]);
 
   const addManual = () => {
