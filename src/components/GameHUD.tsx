@@ -6,7 +6,6 @@ import {
   Flame,
   Map as MapIcon,
   Menu,
-  Mic,
   Mountain,
   Pause,
   Sparkles,
@@ -343,26 +342,6 @@ export default function GameHUD() {
             <Pause size={15} />
           </button>
         </div>
-      </div>
-
-      {/* Bottom-Right: Glowing NOVA Voice Companion Orb */}
-      <div className="hud-bottom-right">
-        <button
-          className={`nova-orb-btn ${sarvamAvailable ? 'is-live' : ''}`}
-          onClick={() => {
-            soundEngine.ensureStarted();
-            soundEngine.playUiClick();
-            setOverlay('nova');
-          }}
-          aria-label="Open NOVA Voice Companion"
-        >
-          <span className="nova-orb-ring" />
-          <Mic size={19} />
-          <span className="nova-orb-meta">
-            <strong>NOVA</strong>
-            <small>{language.split('-')[0].toUpperCase()} · {sarvamAvailable ? 'LIVE' : 'AI'}</small>
-          </span>
-        </button>
       </div>
 
       {/* Mobile Touch Controls */}
