@@ -177,8 +177,7 @@ export default function GameHUD() {
     kingdomRestoration,
     missionPhase,
     audio,
-    language,
-    setAudio,
+      setAudio,
     setOverlay,
     openMainMenu,
     startMissionWorkout,
@@ -186,8 +185,7 @@ export default function GameHUD() {
     deferMission,
     declineMission,
     pauseMission,
-    sarvamAvailable,
-  } = useGameStore();
+    } = useGameStore();
 
   const activeWorld = preview || world;
   const chapter = CHAPTER_ATLAS[activeWorld.chapter] || CHAPTER_ATLAS[0];
