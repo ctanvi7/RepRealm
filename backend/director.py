@@ -9,7 +9,27 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from backend.app import Tool
+# Mirror of the game Tool allowlist (kept local to avoid a circular import
+# with backend.app, which imports this module). Structural Literals are
+# compatible across modules.
+Tool = Literal[
+    "start_mission",
+    "pause_game",
+    "resume_game",
+    "stop_game",
+    "get_current_objectives",
+    "request_hint",
+    "change_language",
+    "change_control_mode",
+    "request_activity_alternative",
+    "show_research_evidence",
+    "generate_mission",
+    "save_progress",
+    "get_campaign_progress",
+    "open_map",
+    "open_inventory",
+    "explain_realm",
+]
 
 # Bounded context keys accepted from the client. Anything else is rejected.
 ALLOWED_CONTEXT_KEYS = frozenset(
