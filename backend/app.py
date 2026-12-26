@@ -84,12 +84,13 @@ class Request(Speech):
     objective: str = Field(max_length=120)
     phase: Literal["ready", "playing", "paused", "complete"]
     context: dict[str, Any] = Field(default_factory=dict)
-    history: list[ConversationMessage] = Field(default_factory=list, max_length=8)
+    history: list[ConversationMessage] = Field(default_factory=list, max_length=12)
+    session_summary: str | None = Field(default=None, max_length=1600)
 
 
 class Decision(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    tool: Tool
+    tool: Tool | None = None
     value: Literal["en-IN", "hi-IN", "te-IN", "kn-IN", "keyboard", "camera"] | None = None
     reply: str | None = Field(default=None, max_length=1000)
 
@@ -123,12 +124,20 @@ async def _run_command(body: Request) -> Decision:
                 "You are NOVA, the calm, confident guardian companion inside RepRealm: The Floating Kingdoms. "
                 "Choose a game tool only when supported by the player's words and supplied authoritative game context. "
                 "Never invent mission progress, rewards, exercise verification, player position, or unlocked content. "
-                "For ambiguous input use get_current_objectives. "
-                "Write a concise, natural spoken reply in the player's selected language. "
-                "Return one JSON object with tool, optional value, and reply matching " + json.dumps(schema)
+                "Treat the player as a person having an ongoing conversation with you, not as a command source. "
+                "Answer open-ended questions, follow-ups, casual remarks, frustration, and general questions directly and naturally. "
+                "Use supplied conversation history and game context for continuity; do not ask for details already present. "
+                "Use tool=null for ordinary conversation, explanations, lore, or questions that do not require a game-state change. "
+                "Never select a tool merely because a request is ambiguous. Ask one short clarifying question when needed. "
+                "Only select a game tool when the player clearly requests an action and its preconditions are satisfied by authoritative context. "
+                "Never invent mission progress, rewards, exercise verification, player position, camera status, or unlocked content. "
+                "Safety requests to stop or pause take priority; pain or dizziness means recommend stopping activity and resting, never diagnose. "
+                "Speak as NOVA, a confident, warm, observant guardian companion. Keep active-gameplay replies concise; expand when asked. "
+                "Reply in the selected language, and do not read UI text verbatim. "
+                "Return one JSON object with nullable tool, optional value, and reply matching " + json.dumps(schema)
             ),
         },
-        *[message.model_dump() for message in body.history[-8:]],
+        *[message.model_dump() for message in body.history[-12:]],
         {
             "role": "user",
             "content": body.model_dump_json(exclude={"history"}),
@@ -175,7 +184,7 @@ async def _run_listen(file: UploadFile, language: Language):
         "speech-to-text",
         files={"file": ("command." + file.content_type.split("/")[1], audio, file.content_type)},
         data={
-            "model": os.getenv("SARVAM_STT_MODEL", "saaras:v3"),
+            "model": os.getenv("SARVAM_STT_MODEL", "saaras:v4"),
             "mode": "transcribe",
             "language_code": language,
         },
