@@ -23,6 +23,7 @@ const QUICK_PROMPTS = [
   'Explain this realm',
   'Can we continue in Telugu?',
   'What have I achieved today?',
+  "What's today's daily restoration?",
   'Open the map',
   'Open my inventory',
 ];
@@ -45,6 +46,7 @@ function routeLocalFallback(text: string): { tool: string; value?: string | null
   if (q.includes('kannada')) return { tool: 'change_language', value: 'kn-IN' };
   if (q.includes('english')) return { tool: 'change_language', value: 'en-IN' };
   if (q.includes('save')) return { tool: 'save_progress' };
+  if (q.includes('daily') || q.includes('restoration') || q.includes('today')) return { tool: 'show_daily_restoration' };
   return { tool: 'get_current_objectives' };
 }
 
@@ -362,6 +364,7 @@ export default function NovaPanel() {
           <button
             className="ghost-btn"
             onClick={() => {
+              bargeIn();
               audioRef.current?.pause();
               soundEngine.setDucked(false);
               setSpeaking(false);

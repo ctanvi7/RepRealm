@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Backpack,
+  Clock,
   Compass,
   Dumbbell,
   Flame,
@@ -330,6 +331,10 @@ export default function GameHUD() {
           <button className="ability-btn" onClick={() => setOverlay('research')} title="Research Library">
             <Sparkles size={16} />
             <span>Library</span>
+          </button>
+          <button className="ability-btn" onClick={() => setOverlay('dailyRestoration')} title="Daily Restoration">
+            <Clock size={16} />
+            <span>Daily</span>
           </button>
           <button className="ability-btn" onClick={() => { playerBus.jumpRequested = true; }} title="Jump (Space)">
             <Wind size={16} />

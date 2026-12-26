@@ -23,7 +23,8 @@ export type OverlayMode =
   | 'workout'
   | 'mission'
   | 'intro'
-  | 'celebration';
+  | 'celebration'
+  | 'dailyRestoration';
 
 export type LanguageCode = 'en-IN' | 'hi-IN' | 'te-IN' | 'kn-IN';
 
@@ -964,6 +965,9 @@ export const useGameStore = create<GameState>((set, get) => ({
       case 'open_inventory':
         s.setOverlay('inventory');
         return 'Opened your Reliquary and Inventory.';
+      case 'show_daily_restoration':
+        s.setOverlay('dailyRestoration');
+        return 'Opened today\'s Daily Restoration quest.';
       case 'explain_realm':
         return 'Dawn Atoll floats above the cloud sea. Its Ancient Beacon went dark, shattering the eastern causeway. Channel physical activity into Earth, Wind, Recovery, and Strength energy to restore the islands.';
       case 'save_progress':
