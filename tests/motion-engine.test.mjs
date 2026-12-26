@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createMotionAnalyzer } from '../src/motion/engine.mjs';
+import { createMotionAnalyzer, MOTION_CONFIG } from '../src/motion/engine.mjs';
 import { tracker as legacyPointerTracker } from '../src/motion.mjs';
 
 function pose(kneeAngle = 180, options = {}) {
@@ -164,4 +164,16 @@ test('synthetic benchmark: legacy wrist-pointer misses a squat while pose analyz
   }
   assert.equal(legacyActivations, 0, 'the old pointer watches a static wrist, not the squat cycle');
   assert.equal(modern.getProgress().reps, 1);
+});
+
+test('confidence gate is conservative and does not infer form from occluded landmarks', () => {
+  assert.equal(MOTION_CONFIG.minVisibility, 0.68);
+  assert.equal(MOTION_CONFIG.minVisibleRatio, 0.95);
+  const a = createMotionAnalyzer('squat');
+  const clock = { value: 0 };
+  run(a, 180, 30, clock);
+  const frame = pose(180);
+  frame[26].visibility = 0.1;
+  assert.equal(a.push(frame, clock.value += 75).status, 'lost');
+  assert.equal(a.getProgress().reps, 0);
 });
