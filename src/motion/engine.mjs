@@ -5,7 +5,8 @@
  * from landmarks, never from a single landmark's absolute position.
  */
 export const MOTION_CONFIG = Object.freeze({
-  minVisibility: 0.68,\n  minVisibleRatio: 0.95,
+  minVisibility: 0.68,
+  minVisibleRatio: 0.95,
   calibrationFrames: 24,
   smoothingAlpha: 0.38,
   inferenceIntervalMs: 75,
