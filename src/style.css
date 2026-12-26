@@ -1507,3 +1507,54 @@ input, textarea, select {
     animation: none !important;
   }
 }
+
+
+/* ==================== NOVA: LIVING GUARDIAN ==================== */
+.nova-onboarding {
+  position: fixed; inset: 0; z-index: 120; display: grid; place-items: center;
+  padding: 1.25rem; background: radial-gradient(circle at 50% 38%, rgba(17,67,79,.88), rgba(3,13,20,.96));
+  backdrop-filter: blur(18px);
+}
+.nova-onboarding-card {
+  width: min(520px, 94vw); padding: clamp(1.5rem, 5vw, 2.5rem); border-radius: 24px;
+  text-align: center; background: rgba(8,25,34,.82); border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-lg); display: flex; flex-direction: column; align-items: center; gap: .8rem;
+}
+.nova-guardian-mark, .nova-guardian-orb {
+  width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%;
+  color: var(--cyan); border: 1px solid rgba(98,255,212,.65);
+  background: radial-gradient(circle, rgba(98,255,212,.3), rgba(98,255,212,.04));
+  box-shadow: 0 0 26px rgba(98,255,212,.24);
+}
+.nova-onboarding-card h1 { margin: .2rem 0; font-family: var(--font-display); color: #fff1ce; }
+.nova-onboarding-card p { max-width: 410px; color: var(--muted); line-height: 1.6; font-size: .9rem; }
+.nova-language-grid { width: 100%; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; margin: .5rem 0; }
+.nova-language-grid button {
+  padding: 1rem; display: flex; flex-direction: column; gap: .25rem; border-radius: 14px;
+  border: 1px solid var(--glass-border-subtle); background: rgba(255,255,255,.05); color: var(--ink); cursor: pointer;
+}
+.nova-language-grid button.selected, .nova-language-grid button:hover { border-color: var(--cyan); background: rgba(98,255,212,.12); }
+.nova-language-grid strong { font-size: 1.1rem; }
+.nova-language-grid small, .nova-status { color: var(--muted); font-size: .75rem; }
+.nova-guardian-hud {
+  position: fixed; z-index: 80; left: 50%; bottom: 1rem; transform: translateX(-50%);
+  width: min(560px, calc(100vw - 1.5rem)); display: flex; align-items: center; gap: .65rem;
+  padding: .65rem .8rem; border-radius: 18px; background: rgba(7,24,32,.82);
+  border: 1px solid var(--glass-border); backdrop-filter: blur(16px); box-shadow: var(--shadow-lg);
+}
+.nova-guardian-orb { width: 38px; height: 38px; flex: 0 0 38px; }
+.nova-guardian-copy { min-width: 0; display: flex; flex: 1; flex-direction: column; gap: .14rem; }
+.nova-guardian-copy strong { font-family: var(--font-display); letter-spacing: .12em; color: #fff0c9; font-size: .82rem; }
+.nova-guardian-copy span { color: var(--cyan); font-size: .68rem; }
+.nova-guardian-copy small { color: var(--muted); font-size: .72rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.nova-connection { font-size: .58rem; color: var(--cyan); white-space: nowrap; }
+.nova-guardian-hud button { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--glass-border-subtle); background: rgba(255,255,255,.06); color: var(--ink); }
+.nova-guardian-hud.mood-listening .nova-guardian-orb { box-shadow: 0 0 24px rgba(98,255,212,.55); animation: novaPulse 1.5s ease-in-out infinite; }
+.nova-guardian-hud.mood-speaking .nova-guardian-orb { box-shadow: 0 0 30px rgba(245,204,120,.65); }
+.nova-guardian-hud.mood-thinking .nova-guardian-orb { animation: novaPulse .7s ease-in-out infinite; }
+@keyframes novaPulse { 50% { transform: scale(1.08); opacity: .72; } }
+@media (max-width: 600px) {
+  .nova-guardian-hud { bottom: .5rem; padding: .5rem; gap: .4rem; }
+  .nova-connection { display: none; }
+  .nova-guardian-copy small { max-width: 42vw; }
+}
