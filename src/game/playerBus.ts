@@ -39,7 +39,7 @@ export interface PlayerBusState {
   grounded: boolean;
   speed: number;
   anim: AnimState;
-  animTimer: number;
+  animTimer: number;\n  demoSpeed: number;
   footstepAccum: number;
 
   // Camera orbit state
@@ -100,7 +100,7 @@ export const playerBus: PlayerBusState = {
   grounded: true,
   speed: 0,
   anim: 'idle',
-  animTimer: 0,
+  animTimer: 0,\n  demoSpeed: 1,
   footstepAccum: 0,
 
   camYaw: 0.65,
