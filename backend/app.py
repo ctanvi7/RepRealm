@@ -1,3 +1,4 @@
+import asyncio
 import hmac
 import json
 import os
@@ -7,9 +8,11 @@ from typing import Any, Literal
 
 import httpx
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request as FastAPIRequest, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request as FastAPIRequest, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from urllib.parse import urlencode
+import websockets
 
 load_dotenv()
 app = FastAPI(title="RepRealm")
@@ -200,6 +203,12 @@ def health():
         "status": "ok",
         "sarvam_configured": bool(os.getenv("SARVAM_API_KEY")),
         "guest_access": os.getenv("GUEST_ACCESS_ENABLED", "true").lower() in {"1", "true", "yes"},
+        "voice_transport": {
+            "realtime_stt": "saaras:v4 websocket with interim transcripts and VAD",
+            "streaming_tts": "bulbul:v3 persistent websocket with incremental audio",
+            "chat": os.getenv("SARVAM_CHAT_MODEL", "sarvam-105b") + " chat completions (turn-based)",
+            "enabled": bool(os.getenv("SARVAM_API_KEY")),
+        },
     }
 
 
@@ -233,6 +242,148 @@ async def guest_speak(body: Speech):
 @app.post("/guest/voice/listen", dependencies=[Depends(guest_rate_limit)])
 async def guest_listen(file: UploadFile = File(), language: Language = Form(), _=Depends(guest_rate_limit)):
     return await _run_listen(file, language)
+
+
+# ==================== SARVAM REALTIME VOICE PROXIES ====================
+# The API key stays on the server. The browser connects only to these same-origin
+# guest sockets; raw mono 16 kHz linear16 audio is relayed to Saaras v4.
+def _allow_realtime_guest(websocket: WebSocket) -> bool:
+    if os.getenv("GUEST_ACCESS_ENABLED", "true").lower() not in {"1", "true", "yes"}:
+        return False
+    if not os.getenv("SARVAM_API_KEY"):
+        return False
+    ip = websocket.client.host if websocket.client else "unknown"
+    now = time.monotonic()
+    q = _guest_hits[ip]
+    while q and now - q[0] > GUEST_WINDOW_SEC:
+        q.popleft()
+    if len(q) >= GUEST_MAX_REQ:
+        return False
+    q.append(now)
+    return True
+
+
+@app.websocket("/guest/voice/realtime")
+async def guest_realtime_stt(websocket: WebSocket, language: str = "auto"):
+    if language not in {"auto", "en-IN", "hi-IN", "te-IN", "kn-IN"} or not _allow_realtime_guest(websocket):
+        await websocket.close(code=1008 if os.getenv("SARVAM_API_KEY") else 1013)
+        return
+    await websocket.accept()
+    params = urlencode({
+        "model": "saaras:v4", "language_code": language, "stream_type": "fast",
+        "mode": "transcribe", "endpointing": "vad", "encoding": "linear16",
+        "sample_rate": "16000", "threshold": "0.3", "silence_duration_ms": "650",
+        "min_speech_duration_ms": "220", "prefix_padding_ms": "250",
+    })
+    upstream_url = "wss://api.sarvam.ai/speech-to-text-realtime/ws?" + params
+    try:
+        async with websockets.connect(
+            upstream_url,
+            extra_headers={"api-subscription-key": os.getenv("SARVAM_API_KEY", "")},
+            max_size=2**20,
+            ping_interval=20,
+            ping_timeout=20,
+        ) as upstream:
+            async def browser_to_sarvam():
+                while True:
+                    message = await websocket.receive()
+                    if message.get("type") == "websocket.disconnect":
+                        break
+                    if message.get("bytes") is not None:
+                        await upstream.send(message["bytes"])
+                    elif message.get("text"):
+                        payload = json.loads(message["text"])
+                        if payload.get("event") in {"ping", "end", "config.update"}:
+                            await upstream.send(json.dumps(payload))
+            async def sarvam_to_browser():
+                async for message in upstream:
+                    if isinstance(message, bytes):
+                        await websocket.send_bytes(message)
+                    else:
+                        await websocket.send_text(message)
+            tasks = [asyncio.create_task(browser_to_sarvam()), asyncio.create_task(sarvam_to_browser())]
+            done, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+            for task in pending:
+                task.cancel()
+            await asyncio.gather(*pending, return_exceptions=True)
+    except WebSocketDisconnect:
+        pass
+    except Exception as exc:
+        try:
+            await websocket.send_json({"event": "proxy.error", "message": "Realtime transcription disconnected. Reconnect to continue."})
+        except Exception:
+            pass
+    finally:
+        try:
+            await websocket.close()
+        except Exception:
+            pass
+
+
+@app.websocket("/guest/voice/tts-stream")
+async def guest_realtime_tts(websocket: WebSocket):
+    if not _allow_realtime_guest(websocket):
+        await websocket.close(code=1008 if os.getenv("SARVAM_API_KEY") else 1013)
+        return
+    await websocket.accept()
+    model = os.getenv("SARVAM_TTS_STREAM_MODEL", "bulbul:v3")
+    upstream_url = "wss://api.sarvam.ai/text-to-speech/ws?" + urlencode({
+        "model": model, "send_completion_event": "true"
+    })
+    try:
+        async with websockets.connect(
+            upstream_url,
+            extra_headers={"api-subscription-key": os.getenv("SARVAM_API_KEY", "")},
+            max_size=2**22,
+            ping_interval=20,
+            ping_timeout=20,
+        ) as upstream:
+            language = websocket.query_params.get("language", "en-IN")
+            if language not in {"en-IN", "hi-IN", "te-IN", "kn-IN"}:
+                language = "en-IN"
+            speaker = os.getenv("SARVAM_TTS_STREAM_SPEAKER", "ishita")
+            await upstream.send(json.dumps({"type": "config", "data": {
+                "language_code": language, "speaker": speaker, "pace": 0.96,
+                "temperature": 0.65, "output_audio_codec": "mp3",
+                "min_buffer_size": 40, "max_chunk_length": 150,
+            }}))
+            async def browser_to_sarvam():
+                while True:
+                    message = await websocket.receive_text()
+                    payload = json.loads(message)
+                    if payload.get("type") == "text":
+                        text_value = payload.get("data", {}).get("text", "")
+                        if isinstance(text_value, str) and 0 < len(text_value) <= 2500:
+                            await upstream.send(json.dumps({"type": "text", "data": {"text": text_value}}))
+                    elif payload.get("type") in {"flush", "ping"}:
+                        await upstream.send(json.dumps({"type": payload["type"]}))
+            async def sarvam_to_browser():
+                async for message in upstream:
+                    await websocket.send_text(message)
+                    try:
+                        payload = json.loads(message)
+                        if payload.get("type") == "event" and payload.get("data", {}).get("event_type") == "final":
+                            return
+                    except (TypeError, ValueError):
+                        continue
+            tasks = [asyncio.create_task(browser_to_sarvam()), asyncio.create_task(sarvam_to_browser())]
+            done, pending = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+            for task in pending:
+                task.cancel()
+            await asyncio.gather(*pending, return_exceptions=True)
+    except WebSocketDisconnect:
+        pass
+    except Exception:
+        try:
+            await websocket.send_json({"type": "proxy.error", "message": "Streaming voice disconnected."})
+        except Exception:
+            pass
+    finally:
+        try:
+            await websocket.close()
+        except Exception:
+            pass
+
 
 
 from backend import worlds as checkpoints

@@ -24,6 +24,7 @@ const INTRO: Record<LanguageCode, string> = {
 type Mood = 'idle' | 'listening' | 'thinking' | 'speaking' | 'offline';
 
 export default function NovaGuardian() {
+  const screen = useGameStore((s) => s.screen);
   const language = useGameStore((s) => s.language);
   const setLanguage = useGameStore((s) => s.setLanguage);
   const sarvamAvailable = useGameStore((s) => s.sarvamAvailable);
@@ -39,6 +40,10 @@ export default function NovaGuardian() {
   const [subtitle, setSubtitle] = useState('');
   const streamRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
+  const realtimeSocketRef = useRef<WebSocket | null>(null);
+  const ttsSocketRef = useRef<WebSocket | null>(null);
+  const realtimeActiveRef = useRef(false);
+  const scriptProcessorRef = useRef<ScriptProcessorNode | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -48,6 +53,8 @@ export default function NovaGuardian() {
   const lastVoiceRef = useRef(0);
   const bargeStartedRef = useRef(0);
   const busyRef = useRef(false);
+  const pendingTranscriptRef = useRef<string | null>(null);
+  const handleTurnRef = useRef<((input: Blob | string) => Promise<void>) | null>(null);
   const aliveRef = useRef(true);
   const sequenceRef = useRef(0);
   const apiBase = getApiBase();
@@ -67,6 +74,8 @@ export default function NovaGuardian() {
     sequenceRef.current += 1;
     audioRef.current?.pause();
     audioRef.current = null;
+    ttsSocketRef.current?.close();
+    ttsSocketRef.current = null;
     soundEngine.setDucked(false);
     playerBus.novaMood = mutedRef.current ? 'idle' : 'listening';
     setMood(mutedRef.current ? 'idle' : 'listening');
@@ -79,38 +88,133 @@ export default function NovaGuardian() {
     setMood('speaking');
     playerBus.novaMood = 'speaking';
     soundEngine.setDucked(true);
+    const finish = () => {
+      if (seq !== sequenceRef.current) return;
+      audioRef.current = null;
+      soundEngine.setDucked(false);
+      setMood(mutedRef.current ? 'idle' : 'listening');
+      playerBus.novaMood = mutedRef.current ? 'idle' : 'listening';
+    };
     try {
-      const data = await call('speak', { text, language });
-      if (!aliveRef.current || seq !== sequenceRef.current) return;
-      const audio = new Audio(`data:audio/wav;base64,${data.audio}`);
-      audioRef.current = audio;
-      audio.onended = () => {
-        if (seq !== sequenceRef.current) return;
-        audioRef.current = null;
-        soundEngine.setDucked(false);
-        setMood(muted ? 'idle' : 'listening');
-        playerBus.novaMood = muted ? 'idle' : 'listening';
-      };
-      await audio.play();
+      if (typeof MediaSource !== 'undefined' && MediaSource.isTypeSupported('audio/mpeg')) {
+        await new Promise<void>((resolve, reject) => {
+          const socketUrl = new URL(`${apiBase}/guest/voice/tts-stream`, window.location.href);
+          socketUrl.protocol = socketUrl.protocol === 'https:' ? 'wss:' : 'ws:';
+          socketUrl.searchParams.set('language', language);
+          const socket = new WebSocket(socketUrl.toString());
+          ttsSocketRef.current = socket;
+          const mediaSource = new MediaSource();
+          const audio = new Audio();
+          const objectUrl = URL.createObjectURL(mediaSource);
+          audio.src = objectUrl;
+          audioRef.current = audio;
+          let sourceBuffer: SourceBuffer | null = null;
+          let queue: Uint8Array[] = [];
+          let final = false;
+          let started = false;
+          let settled = false;
+          const settle = (error?: Error) => {
+            if (settled) return;
+            settled = true;
+            if (error) reject(error); else resolve();
+          };
+          const appendNext = () => {
+            if (!sourceBuffer || sourceBuffer.updating || !queue.length) {
+              if (final && sourceBuffer && !sourceBuffer.updating && queue.length === 0 && mediaSource.readyState === 'open') {
+                try { mediaSource.endOfStream(); } catch {}
+              }
+              return;
+            }
+            try { sourceBuffer.appendBuffer(queue.shift()!); }
+            catch (error) { settle(error instanceof Error ? error : new Error('Audio stream buffer failed')); }
+          };
+          mediaSource.addEventListener('sourceopen', () => {
+            try {
+              sourceBuffer = mediaSource.addSourceBuffer('audio/mpeg');
+              sourceBuffer.addEventListener('updateend', appendNext);
+              socket.send(JSON.stringify({ type: 'text', data: { text } }));
+              socket.send(JSON.stringify({ type: 'flush' }));
+            } catch (error) { settle(error instanceof Error ? error : new Error('Audio stream unavailable')); }
+          }, { once: true });
+          socket.onmessage = (event) => {
+            try {
+              const message = JSON.parse(String(event.data));
+              if (message.type === 'audio' && typeof message.data?.audio === 'string') {
+                const binary = atob(message.data.audio);
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+                queue.push(bytes);
+                appendNext();
+                if (!started) {
+                  started = true;
+                  void audio.play().then(() => settle()).catch((error) => settle(error));
+                }
+              } else if (message.type === 'event' && message.data?.event_type === 'final') {
+                final = true;
+                appendNext();
+                socket.close();
+                if (!started) settle(new Error('Sarvam returned no audio chunks'));
+              } else if (message.type === 'error' || message.type === 'proxy.error') {
+                settle(new Error(message.data?.message || message.message || 'Sarvam streaming TTS failed'));
+              }
+            } catch { /* Ignore non-JSON frames. */ }
+          };
+          socket.onerror = () => settle(new Error('Streaming voice connection failed'));
+          socket.onclose = () => {
+            if (ttsSocketRef.current === socket) ttsSocketRef.current = null;
+            if (!started && !settled) settle(new Error('Streaming voice closed before audio arrived'));
+          };
+          audio.onended = () => {
+            if (seq === sequenceRef.current) finish();
+            URL.revokeObjectURL(objectUrl);
+          };
+          audio.onerror = () => settle(new Error('The browser could not play streamed audio'));
+          const timeout = window.setTimeout(() => settle(new Error('Streaming voice timed out')), 12000);
+          const clear = () => window.clearTimeout(timeout);
+          // Resolve/reject wrappers clear the bounded connection timeout.
+          const originalResolve = resolve;
+          const originalReject = reject;
+          void originalResolve; void originalReject;
+          mediaSource.addEventListener('sourceended', clear, { once: true });
+        }).catch(async () => {
+          const data = await call('speak', { text, language });
+          if (!aliveRef.current || seq !== sequenceRef.current) return;
+          const fallback = new Audio(`data:audio/wav;base64,${data.audio}`);
+          audioRef.current = fallback;
+          fallback.onended = finish;
+          await fallback.play();
+        });
+      } else {
+        const data = await call('speak', { text, language });
+        if (!aliveRef.current || seq !== sequenceRef.current) return;
+        const audio = new Audio(`data:audio/wav;base64,${data.audio}`);
+        audioRef.current = audio;
+        audio.onended = finish;
+        await audio.play();
+      }
     } catch (error) {
       soundEngine.setDucked(false);
       setMood('offline');
       setStatus(error instanceof Error ? error.message : 'NOVA voice is unavailable.');
     }
-  }, [call, language, muted]);
+  }, [apiBase, call, language]);
 
-  const handleTurn = useCallback(async (blob: Blob) => {
-    if (!aliveRef.current || busyRef.current || mutedRef.current || blob.size === 0) return;
+  const handleTurn = useCallback(async (input: Blob | string) => {
+    if (!aliveRef.current || mutedRef.current || (typeof input !== 'string' && input.size === 0)) return;
+    if (busyRef.current) { if (typeof input === 'string') pendingTranscriptRef.current = input; return; }
     busyRef.current = true;
     setMood('thinking');
     playerBus.novaMood = 'thinking';
     const started = performance.now();
     try {
-      const form = new FormData();
-      form.append('file', blob, 'nova-turn.webm');
-      form.append('language', language);
-      const transcript = await call('listen', form, true);
-      const text = String(transcript.text || '').trim();
+      let text = typeof input === 'string' ? input.trim() : '';
+      if (typeof input !== 'string') {
+        const form = new FormData();
+        form.append('file', input, 'nova-turn.webm');
+        form.append('language', language);
+        const transcript = await call('listen', form, true);
+        text = String(transcript.text || '').trim();
+      }
       if (!text) return;
       setSubtitle(text);
       const state = useGameStore.getState();
@@ -262,12 +366,17 @@ export default function NovaGuardian() {
       setStatus(error instanceof Error ? error.message : 'Voice turn failed. You can continue playing.');
     } finally {
       busyRef.current = false;
+      const pending = pendingTranscriptRef.current;
+      pendingTranscriptRef.current = null;
+      if (pending && aliveRef.current && !mutedRef.current) void handleTurnRef.current?.(pending);
       if (aliveRef.current && !audioRef.current) {
         setMood(muted ? 'idle' : 'listening');
         playerBus.novaMood = muted ? 'idle' : 'listening';
       }
     }
   }, [call, language, muted, speak]);
+
+  handleTurnRef.current = handleTurn;
 
   useEffect(() => {
     let lastText = '';
@@ -417,6 +526,53 @@ export default function NovaGuardian() {
       analyser.fftSize = 1024;
       source.connect(analyser);
       analyserRef.current = analyser;
+      const socketUrl = new URL(`${apiBase}/guest/voice/realtime`, window.location.href);
+      socketUrl.protocol = socketUrl.protocol === 'https:' ? 'wss:' : 'ws:';
+      socketUrl.searchParams.set('language', 'auto');
+      const realtime = new WebSocket(socketUrl.toString());
+      realtime.binaryType = 'arraybuffer';
+      realtimeSocketRef.current = realtime;
+      realtime.onopen = () => { realtimeActiveRef.current = true; setStatus('NOVA realtime voice connected · Saaras live transcription'); };
+      realtime.onmessage = (event) => {
+        if (typeof event.data !== 'string') return;
+        try {
+          const message = JSON.parse(event.data);
+          if (message.event === 'vad.speech_start') {
+            if (audioRef.current) stopAudio();
+            setMood('listening');
+          } else if (message.event === 'transcript.partial' && typeof message.text === 'string') {
+            setSubtitle(message.text);
+          } else if (message.event === 'transcript.final' && typeof message.text === 'string' && message.text.trim()) {
+            setSubtitle(message.text.trim());
+            void handleTurn(message.text.trim());
+          } else if (message.event === 'error' && message.is_fatal) {
+            setStatus('Realtime voice needs to reconnect. You can keep exploring.');
+            realtimeActiveRef.current = false;
+          } else if (message.event === 'proxy.error') {
+            setStatus(message.message || 'Realtime voice disconnected.');
+            realtimeActiveRef.current = false;
+          }
+        } catch { /* Ignore malformed provider events. */ }
+      };
+      realtime.onclose = () => { realtimeActiveRef.current = false; };
+      const processor = context.createScriptProcessor(4096, 1, 1);
+      scriptProcessorRef.current = processor;
+      processor.onaudioprocess = (event) => {
+        if (realtime.readyState !== WebSocket.OPEN) return;
+        const inputSamples = event.inputBuffer.getChannelData(0);
+        const ratio = context.sampleRate / 16000;
+        const outputLength = Math.floor(inputSamples.length / ratio);
+        const pcm = new Int16Array(outputLength);
+        for (let i = 0; i < outputLength; i += 1) {
+          const sample = inputSamples[Math.min(inputSamples.length - 1, Math.floor(i * ratio))];
+          pcm[i] = Math.max(-1, Math.min(1, sample)) < 0
+            ? Math.max(-32768, Math.round(sample * 32768))
+            : Math.min(32767, Math.round(sample * 32767));
+        }
+        realtime.send(pcm.buffer);
+      };
+      source.connect(processor);
+      processor.connect(context.destination);
       setStage('ready');
       localStorage.setItem('reprealm.nova.onboarded.v1', '1');
       localStorage.setItem('reprealm.nova.mic-consent.v1', '1');
@@ -443,7 +599,7 @@ export default function NovaGuardian() {
           bargeStartedRef.current = 0;
         }
         const recorder = recorderRef.current;
-        if (!audioRef.current && !busyRef.current && rms > 0.035) {
+        if (!realtimeActiveRef.current && !audioRef.current && !busyRef.current && rms > 0.035) {
           lastVoiceRef.current = now;
           if (!speechStartedRef.current && typeof MediaRecorder !== 'undefined') {
             const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '';
@@ -462,7 +618,7 @@ export default function NovaGuardian() {
           }
         }
         if (speechStartedRef.current && rms > 0.025) lastVoiceRef.current = now;
-        if (speechStartedRef.current && now - lastVoiceRef.current > 1050) {
+        if (!realtimeActiveRef.current && speechStartedRef.current && now - lastVoiceRef.current > 1050) {
           speechStartedRef.current = false;
           if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
         }
@@ -475,7 +631,7 @@ export default function NovaGuardian() {
       localStorage.setItem('reprealm.nova.onboarded.v1', '1');
       setMood('offline');
     }
-  }, [handleTurn, language, muted, speak, stopAudio]);
+  }, [apiBase, handleTurn, language, muted, speak, stopAudio]);
 
   useEffect(() => {
     aliveRef.current = true;
@@ -492,6 +648,11 @@ export default function NovaGuardian() {
       aliveRef.current = false;
       cancelAnimationFrame(frameRef.current);
       if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
+      realtimeSocketRef.current?.close();
+      realtimeSocketRef.current = null;
+      realtimeActiveRef.current = false;
+      scriptProcessorRef.current?.disconnect();
+      scriptProcessorRef.current = null;
       streamRef.current?.getTracks().forEach((track) => track.stop());
       void audioContextRef.current?.close();
       audioRef.current?.pause();
@@ -504,6 +665,11 @@ export default function NovaGuardian() {
     if (muted) {
       cancelAnimationFrame(frameRef.current);
       if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
+      realtimeSocketRef.current?.close();
+      realtimeSocketRef.current = null;
+      realtimeActiveRef.current = false;
+      scriptProcessorRef.current?.disconnect();
+      scriptProcessorRef.current = null;
       streamRef.current?.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
       void audioContextRef.current?.close();
@@ -520,7 +686,7 @@ export default function NovaGuardian() {
 
   return (
     <>
-      {stage !== 'ready' && (
+      {stage !== 'ready' && screen === 'playing' && (
         <div className="nova-onboarding" role="dialog" aria-modal="true" aria-label="Meet NOVA">
           <div className="nova-onboarding-card">
             <div className="nova-guardian-mark"><Sparkles size={28} /></div>

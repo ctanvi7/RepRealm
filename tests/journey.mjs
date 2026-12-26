@@ -37,24 +37,22 @@ try {
   });
   await page.locator('canvas').first().waitFor({ state: 'attached', timeout: 30000 });
 
-  // First-run NOVA language selection precedes the main menu. CI deliberately
-  // skips microphone consent so the browser journey remains deterministic.
+  // The cinematic landing is visible before microphone onboarding. The
+  // first-run language and privacy choices appear only after entering gameplay.
+  const enterButton = page.getByRole('button', {
+    name: /ENTER THE KINGDOM|CONTINUE YOUR QUEST/i,
+  });
+  await enterButton.waitFor({ state: 'visible', timeout: 30000 });
+  await page.screenshot({ path: `${dir}/main-menu.png` });
+
+  // Enter the world. First-run language and mic privacy are explicit.
+  await enterButton.click();
   const languageChoice = page.locator('.nova-language-grid button').filter({ hasText: 'English' }).first();
   if (await languageChoice.isVisible().catch(() => false)) {
     await languageChoice.click();
     await page.getByRole('button', { name: /Explore without microphone/i }).click();
   }
-
-  // Wait for the actual menu control; canvas attachment alone does not prove
-  // that the scene has rendered or that the loading transition has completed.
-  const enterButton = page.getByRole('button', {
-    name: /Enter Dawn Atoll|Continue Adventure/i,
-  });
-  await enterButton.waitFor({ state: 'visible', timeout: 30000 });
-  await page.screenshot({ path: `${dir}/main-menu.png` });
-
-  // Enter the world. New players are shown the four-beat Vitalis story intro.
-  await enterButton.click();
+  // New players are shown the four-beat Vitalis story intro.
   for (let beat = 0; beat < 4; beat += 1) {
     const continueButton = page.getByRole('button', { name: /Enter Dawn Atoll|Continue/i });
     await continueButton.waitFor({ state: 'visible', timeout: 10000 });
@@ -87,7 +85,7 @@ try {
 
   // Verify saved world and RPG progression survive a reload.
   await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
-  await page.getByRole('button', { name: /Continue Adventure/i })
+  await page.getByRole('button', { name: /CONTINUE YOUR QUEST/i })
     .waitFor({ state: 'visible', timeout: 30000 });
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('reprealm.world.v1') || 'null'));
   assert.ok(saved?.world && Number(saved.world.step) >= 1, 'world progression should persist after reload');
@@ -101,7 +99,7 @@ try {
   const desktopNoOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   assert.equal(desktopNoOverflow, true, 'desktop layout should not overflow horizontally');
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('button', { name: /Continue Adventure/i }).click();
+  await page.getByRole('button', { name: /CONTINUE YOUR QUEST/i }).click();
   await page.waitForTimeout(400);
   const noOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth <= window.innerWidth,

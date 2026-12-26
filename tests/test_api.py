@@ -51,6 +51,9 @@ class ApiTests(unittest.TestCase):
         health = self.client.get("/health").json()
         self.assertEqual(health["status"], "ok")
         self.assertIn("guest_access", health)
+        self.assertIn("realtime_stt", health["voice_transport"])
+        self.assertIn("streaming_tts", health["voice_transport"])
+        self.assertIn("interim transcripts", health["voice_transport"]["realtime_stt"])
         body = {"text": "open map", "language": "en-IN", "phase": "playing", "objective": "Wake the beacon"}
         # Missing Sarvam key returns honest 503 on guest route (no auth token required)
         self.assertEqual(self.client.post("/guest/voice/command", json=body).status_code, 503)
