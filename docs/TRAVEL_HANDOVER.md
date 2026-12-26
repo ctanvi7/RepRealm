@@ -3,7 +3,7 @@
 ## Current State
 
 - **Development branch:** `v5/immersive-motion-coaching` (feature branch; not merged)
-- **V5 base / rollback commit (`main`):** `b2c71ec0042eabe6dbe4ea62701faf64431c1253` (NOVA V4 merged via PR #5)
+- **V5 base / rollback commit (`main`):** `c323ea58a4458d464177211d7edcdb4c79510b7e` (NOVA V4 merged via PR #5)
 - **Production dependency:** Zero dependency on your local laptop — the app is self-contained inside the Render Docker image (procedural 3D world, textures, shaders, and Web Audio sound engine).
 
 ## Current V5 handoff
