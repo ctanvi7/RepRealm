@@ -27,3 +27,5 @@ PR #11 passed browser CI 51937688479 and merged as cf60135. Render deploy dep-dc
 ## Animated story introduction
 
 The four manual story cards are replaced by automatic shots in the live 3D world, with localized captions and Bulbul narration when available. Pause and skip remain available. Missing audio uses the same cinematic with a caption reading interval. The browser journey checks pause, resume, automatic progression and entry into the first quest. Optional voice-guided fitness profile, cross-language acceptance and microphone and camera testing remain open.
+
+The cinematic passed GitHub Actions run 51939051229 and merged in PR #13 at d37115f. Render accepted deployment dep-dcnq1jfb9u1s73cu73o0. The next increment opens the optional fitness profile on first entry. Saving or skipping proceeds directly to the narrated story and establishes the locally saved profile checkpoint. Spoken answers and an automatic welcome before the profile remain open.

@@ -231,7 +231,7 @@ export function ProfileOverlay() {
           <input value={access} onChange={(e) => setAccess(e.target.value)} placeholder="e.g., seated options preferred, avoid overhead reach" maxLength={180} />
         </label>
         <div className="modal-footer-actions">
-          <button type="button" className="ghost-btn" onClick={() => setOverlay(null)}>Cancel</button>
+          <button type="button" className="ghost-btn" onClick={() => profile ? setOverlay(null) : enterGameplay(true)}>{profile ? 'Cancel' : 'Skip profile'}</button>
           <button type="submit" className="gold-btn">Save &amp; Enter Dawn Atoll</button>
         </div>
       </form>
@@ -517,7 +517,7 @@ export function HowToPlayOverlay() {
         You never lose progress for taking a rest day.
       </p>
       <div className="modal-footer-actions">
-        <button className="gold-btn" onClick={enterGameplay}><Play size={14} /> Start Exploring</button>
+        <button className="gold-btn" onClick={() => enterGameplay()}><Play size={14} /> Start Exploring</button>
       </div>
     </ModalShell>
   );

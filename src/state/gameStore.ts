@@ -167,7 +167,7 @@ export interface GameState {
   handleWorkoutComplete: (missionId: string) => void;
 
   // Core game loop
-  enterGameplay: () => void;
+  enterGameplay: (skipProfile?: boolean) => void;
   openMainMenu: () => void;
   actWorld: (action: string) => string;
   startMissionWorkout: (step?: number) => void;
@@ -583,11 +583,15 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
   },
 
-  enterGameplay: () => {
+  enterGameplay: (skipProfile = false) => {
     soundEngine.ensureStarted();
     soundEngine.playUiClick();
     const s = get();
     const active = s.preview || s.world;
+    if (!s.profile && !s.preview && !skipProfile) {
+      s.setOverlay('profile');
+      return;
+    }
     if (!s.profile) {
       persistWorld(DEFAULT_PROFILE, s.world);
       set({ profile: DEFAULT_PROFILE });
