@@ -46,6 +46,7 @@ try {
   for (const [width, height] of [[1366, 768], [1920, 1080], [1280, 720], [768, 1024], [390, 844], [640, 360]]) {
     await page.setViewportSize({ width, height });
     const help = page.getByRole('button', {name: 'How to Play'});
+    await enterButton.focus();
     await help.focus();
     assert.equal(await help.evaluate(button => {
       const bounds = button.getBoundingClientRect();
