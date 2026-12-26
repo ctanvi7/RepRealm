@@ -53,6 +53,8 @@ export default function NovaGuardian() {
   const lastVoiceRef = useRef(0);
   const bargeStartedRef = useRef(0);
   const busyRef = useRef(false);
+  const pendingTranscriptRef = useRef<string | null>(null);
+  const handleTurnRef = useRef<((input: Blob | string) => Promise<void>) | null>(null);
   const aliveRef = useRef(true);
   const sequenceRef = useRef(0);
   const apiBase = getApiBase();
@@ -98,7 +100,7 @@ export default function NovaGuardian() {
         await new Promise<void>((resolve, reject) => {
           const socketUrl = new URL(`${apiBase}/guest/voice/tts-stream`, window.location.href);
           socketUrl.protocol = socketUrl.protocol === 'https:' ? 'wss:' : 'ws:';
-          socketUrl.searchParams.set('language', language);
+          socketUrl.searchParams.set('language', 'auto');
           const socket = new WebSocket(socketUrl.toString());
           ttsSocketRef.current = socket;
           const mediaSource = new MediaSource();
@@ -198,7 +200,8 @@ export default function NovaGuardian() {
   }, [apiBase, call, language]);
 
   const handleTurn = useCallback(async (input: Blob | string) => {
-    if (!aliveRef.current || busyRef.current || mutedRef.current || blob.size === 0) return;
+    if (!aliveRef.current || mutedRef.current || (typeof input !== 'string' && input.size === 0)) return;
+    if (busyRef.current) { if (typeof input === 'string') pendingTranscriptRef.current = input; return; }
     busyRef.current = true;
     setMood('thinking');
     playerBus.novaMood = 'thinking';
@@ -363,12 +366,17 @@ export default function NovaGuardian() {
       setStatus(error instanceof Error ? error.message : 'Voice turn failed. You can continue playing.');
     } finally {
       busyRef.current = false;
+      const pending = pendingTranscriptRef.current;
+      pendingTranscriptRef.current = null;
+      if (pending && aliveRef.current && !mutedRef.current) void handleTurnRef.current?.(pending);
       if (aliveRef.current && !audioRef.current) {
         setMood(muted ? 'idle' : 'listening');
         playerBus.novaMood = muted ? 'idle' : 'listening';
       }
     }
   }, [call, language, muted, speak]);
+
+  handleTurnRef.current = handleTurn;
 
   useEffect(() => {
     let lastText = '';
