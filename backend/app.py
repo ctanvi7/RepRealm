@@ -184,7 +184,7 @@ async def _run_listen(file: UploadFile, language: Language):
         "speech-to-text",
         files={"file": ("command." + file.content_type.split("/")[1], audio, file.content_type)},
         data={
-            "model": os.getenv("SARVAM_STT_MODEL", "saaras:v3"),
+            "model": os.getenv("SARVAM_STT_MODEL", "saaras:v4"),
             "mode": "transcribe",
             "language_code": language,
         },
