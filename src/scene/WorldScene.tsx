@@ -1042,7 +1042,8 @@ function SceneContent() {
       <SkyDome />
       <WorldDirector />
       <CameraRig />
-      <MissionMarker />\n      <QuestEnergyStream />
+      <MissionMarker />
+      <QuestEnergyStream />
 
       {/* Main Starting Island + Waterfalls */}
       <SculptedIsland
