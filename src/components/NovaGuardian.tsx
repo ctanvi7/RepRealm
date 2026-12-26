@@ -55,6 +55,7 @@ export default function NovaGuardian() {
   const busyRef = useRef(false);
   const pendingTranscriptRef = useRef<string | null>(null);
   const handleTurnRef = useRef<((input: Blob | string) => Promise<void>) | null>(null);
+  const requestProactiveRef = useRef<((prompt: string) => Promise<void>) | null>(null);
   const permissionAttemptedRef = useRef(false);
   const aliveRef = useRef(true);
   const sequenceRef = useRef(0);
@@ -447,10 +448,10 @@ export default function NovaGuardian() {
   }, [language, speak, stopAudio]);
 
   useEffect(() => {
-    const onArrival = () => { void requestProactive('A quest waypoint has just been reached. Welcome the player to this mission, explain the purpose of the objective in a fresh natural sentence, describe the exercise and the character demonstration, then ask whether they are ready. Do not begin the physical activity until the player confirms readiness.'); };
+    const onArrival = () => { void requestProactiveRef.current?.('A quest waypoint has just been reached. Welcome the player to this mission, explain the purpose of the objective in a fresh natural sentence, describe the exercise and the character demonstration, then ask whether they are ready. Do not begin the physical activity until the player confirms readiness.'); };
     window.addEventListener('reprealm:mission-arrival', onArrival);
     return () => window.removeEventListener('reprealm:mission-arrival', onArrival);
-  }, [language, requestProactive]);
+  }, [language]);
 
   const requestProactive = useCallback(async (prompt: string) => {
     if (!sarvamAvailable || mutedRef.current || busyRef.current) return;
@@ -498,6 +499,8 @@ export default function NovaGuardian() {
       busyRef.current = false;
     }
   }, [call, language, sarvamAvailable, speak]);
+
+  requestProactiveRef.current = requestProactive;
 
   useEffect(() => {
     let lastEventAt = 0;
@@ -645,9 +648,6 @@ export default function NovaGuardian() {
     }).catch(() => { setSarvamAvailable(false); setStatus('Cannot reach the Sarvam service. Gameplay remains available.'); });
     const saved = localStorage.getItem('reprealm.language.v1') as LanguageCode | null;
     if (saved && LANGUAGES.some((item) => item.code === saved)) setLanguage(saved);
-    if (screen === 'playing' && stage === 'ready' && !mutedRef.current && !streamRef.current && !permissionAttemptedRef.current && localStorage.getItem('reprealm.nova.mic-denied.v1') !== '1') {
-      void beginListening();
-    }
     return () => {
       aliveRef.current = false;
       cancelAnimationFrame(frameRef.current);
@@ -663,7 +663,13 @@ export default function NovaGuardian() {
       soundEngine.setDucked(false);
       playerBus.novaMood = 'idle';
     };
-  }, [apiBase, screen, stage, beginListening, setLanguage, setSarvamAvailable]);
+  }, [apiBase, setLanguage, setSarvamAvailable]);
+
+  useEffect(() => {
+    if (screen === 'playing' && stage === 'ready' && !muted && !streamRef.current && !permissionAttemptedRef.current && localStorage.getItem('reprealm.nova.mic-denied.v1') !== '1') {
+      void beginListening();
+    }
+  }, [screen, stage, muted, beginListening]);
 
   useEffect(() => {
     if (muted) {
