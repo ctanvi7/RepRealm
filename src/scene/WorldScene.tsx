@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { playerBus } from '../game/playerBus';
+import { playerBus, triggerCameraCue } from '../game/playerBus';
 import { useGameStore } from '../state/gameStore';
 import Adventurer from './Adventurer';
 import CameraRig from './CameraRig';
@@ -952,6 +952,9 @@ function MissionMarker() {
   const ref = useRef<THREE.Mesh>(null);
   const step = useGameStore((s) => (s.preview || s.world).step);
   const missionPhase = useGameStore((s) => s.missionPhase);
+  const overlay = useGameStore((s) => s.overlay);
+  const screen = useGameStore((s) => s.screen);
+  const arrivalHandled = useRef(false);
 
   useFrame(({ clock }) => {
     const active = missionPhase === 'introducing' || missionPhase === 'active';
@@ -959,10 +962,22 @@ function MissionMarker() {
     ref.current.visible = active;
     if (active) {
       const t = clock.elapsedTime;
-      ref.current.position.set(playerBus.questTarget[0], playerBus.questTarget[1], playerBus.questTarget[2]);
+      ref.current.position.set(playerBus.questTarget[0], playerBus.questTarget[1] + 0.12, playerBus.questTarget[2]);
       ref.current.scale.setScalar(0.9 + Math.sin(t * 5) * 0.1);
       const mat = ref.current.material as THREE.MeshBasicMaterial;
       mat.opacity = 0.35 + Math.sin(t * 6) * 0.15;
+      const distance = Math.hypot(
+        playerBus.x - playerBus.questTarget[0],
+        playerBus.z - playerBus.questTarget[2],
+      );
+      if (missionPhase === 'introducing' && screen === 'playing' && overlay === null && distance < 3.6 && !arrivalHandled.current) {
+        arrivalHandled.current = true;
+        playerBus.controlsEnabled = false;
+        triggerCameraCue(playerBus.questTarget, [0, 2.5, 6.5], 2.4);
+        useGameStore.getState().setOverlay('mission');
+      }
+    } else {
+      arrivalHandled.current = false;
     }
   });
 
