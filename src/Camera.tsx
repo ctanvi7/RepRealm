@@ -171,9 +171,6 @@ export default function Camera({
         </svg>
         <span>{exercise === 'squat' ? 'Use a front or slight oblique view to show both knees and ankles. A single view cannot verify every alignment detail.' : exercise === 'wall_press' ? 'Use a side or slight oblique view so shoulders, elbows and wrists remain visible.' : exercise.includes('march') ? 'Use a front or slight oblique view with hips, knees and ankles visible.' : 'Use a front view with shoulders, elbows and wrists visible. Avoid strong backlight.'} Keep your full movement area in frame.</span>
       </div>
-      <button type="button" className="alt-toggle" onClick={() => setPreviewVisible(v => !v)}>
-        {previewVisible ? 'Hide camera preview' : 'Show camera preview'}
-      </button>
       <div className="motion-camera-preview" hidden={!previewVisible}>
         <video ref={video} muted playsInline />
         <canvas ref={overlay} width="640" height="480" />
