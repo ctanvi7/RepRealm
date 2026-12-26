@@ -179,6 +179,11 @@ export default function NovaGuardian() {
         } else if (command === 'slow') {
           window.dispatchEvent(new CustomEvent('reprealm:slow-demonstration'));
         } else if (command === 'easier') {
+          const mission = DAWN_ATOLL_MISSIONS[(state.preview || state.world).step];
+          if (mission) {
+            try { localStorage.setItem(`reprealm.workout.v5.${mission.id}.alt`, '1'); } catch {}
+          }
+          state.setInputMode('keyboard');
           window.dispatchEvent(new CustomEvent('reprealm:easier-exercise'));
         } else if (command === 'next') {
           reply = state.executeNovaTool({ tool: 'get_current_objectives' });
