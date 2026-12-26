@@ -475,21 +475,38 @@ export default function NovaGuardian() {
         completedMissionIds: state.completedMissionIds,
         language,
       };
+      const mission = DAWN_ATOLL_MISSIONS[active.step];
       const result = await call('command', {
         text: prompt,
         language,
         phase: active.phase,
         objective: String(context.objective),
-        context,
-        history: state.novaMessages.slice(-6).map((message) => ({
+        context: {
+          ...context,
+          currentMission: mission ? {
+            id: mission.id, title: mission.title, subtitle: mission.subtitle,
+            activityId: mission.activityId, instructions: mission.instructions,
+            targetValue: mission.targetValue, unitLabel: mission.unitLabel,
+            worldEffect: mission.worldEffect, energyType: mission.energyType,
+          } : null,
+        },
+        session_summary: state.novaMessages.slice(-8).map((message) =>
+          `${message.role === 'player' ? 'Player' : message.role === 'nova' ? 'NOVA' : 'Context'}: ${message.text.slice(0, 220)}`
+        ).join('\n').slice(0, 1400) || null,
+        history: state.novaMessages.slice(-10).filter((message) => message.role !== 'system').map((message) => ({
           role: message.role === 'player' ? 'user' : 'assistant',
           content: message.text,
         })),
       });
-      const reply = typeof result.reply === 'string' ? result.reply.trim() : '';
+      const actionReply = result.tool ? state.executeNovaTool(result) : '';
+      const reply = typeof result.reply === 'string' && result.reply.trim()
+        ? result.reply.trim()
+        : typeof actionReply === 'string' && actionReply.trim()
+          ? actionReply.trim()
+          : '';
       if (reply && aliveRef.current) {
         state.pushNovaMessage({ role: 'system', text: prompt, language });
-        state.pushNovaMessage({ role: 'nova', text: reply, language, live: true });
+        state.pushNovaMessage({ role: 'nova', text: reply, language, action: result.tool, live: true });
         setSubtitle(reply);
         await speak(reply);
       }
