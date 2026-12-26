@@ -202,6 +202,12 @@ export function createMotionAnalyzer(exercise, options = {}) {
           }
           phase = 'ready';
           phaseAt = 0;
+        } else if (phase === 'active' && excursion <= threshold * 0.28) {
+          // A partial movement returned before reaching the calibrated range.
+          // Disarm it without counting so the next full cycle can start cleanly.
+          phase = 'ready';
+          phaseAt = 0;
+          feedback = 'Move through a comfortable, complete range before returning to start.';
         } else if (phase !== 'ready' && now - phaseAt > config.maxCycleMs) {
           phase = 'ready'; phaseAt = 0;
           feedback = 'Return to your comfortable starting position and try a controlled movement.';
