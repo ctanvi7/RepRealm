@@ -7,7 +7,6 @@ import {
   Flame,
   Map as MapIcon,
   Menu,
-  Mic,
   Mountain,
   Pause,
   Sparkles,
@@ -179,17 +178,15 @@ export default function GameHUD() {
     kingdomRestoration,
     missionPhase,
     audio,
-    language,
-    setAudio,
+      setAudio,
     setOverlay,
     openMainMenu,
-    startMissionWorkout,
+    introduceMission,
     beginMission,
     deferMission,
     declineMission,
     pauseMission,
-    sarvamAvailable,
-  } = useGameStore();
+    } = useGameStore();
 
   const activeWorld = preview || world;
   const chapter = CHAPTER_ATLAS[activeWorld.chapter] || CHAPTER_ATLAS[0];
@@ -216,9 +213,9 @@ export default function GameHUD() {
   const handlePrimaryAction = () => {
     if (nearby) {
       if (activeWorld.step >= 4) setOverlay('atlas');
-      else startMissionWorkout(activeWorld.step);
+      else introduceMission(activeWorld.step);
     } else if (activeWorld.step < 4) {
-      startMissionWorkout(activeWorld.step);
+      introduceMission(activeWorld.step);
     } else {
       setOverlay('atlas');
     }
@@ -348,26 +345,6 @@ export default function GameHUD() {
             <Pause size={15} />
           </button>
         </div>
-      </div>
-
-      {/* Bottom-Right: Glowing NOVA Voice Companion Orb */}
-      <div className="hud-bottom-right">
-        <button
-          className={`nova-orb-btn ${sarvamAvailable ? 'is-live' : ''}`}
-          onClick={() => {
-            soundEngine.ensureStarted();
-            soundEngine.playUiClick();
-            setOverlay('nova');
-          }}
-          aria-label="Open NOVA Voice Companion"
-        >
-          <span className="nova-orb-ring" />
-          <Mic size={19} />
-          <span className="nova-orb-meta">
-            <strong>NOVA</strong>
-            <small>{language.split('-')[0].toUpperCase()} · {sarvamAvailable ? 'LIVE' : 'AI'}</small>
-          </span>
-        </button>
       </div>
 
       {/* Mobile Touch Controls */}

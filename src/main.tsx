@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import GameHUD from './components/GameHUD';
 import LoadingScreen from './components/LoadingScreen';
 import MainMenu from './components/MainMenu';
-import NovaPanel from './components/NovaPanel';
+import NovaGuardian from './components/NovaGuardian';
 import {
   AchievementsOverlay,
   CelebrationOverlay,
@@ -46,7 +46,11 @@ function App() {
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'Escape') {
         const s = useGameStore.getState();
-        if (s.overlay) {
+        if (s.overlay === 'intro') {
+          s.completeIntroCinematic();
+        } else if (s.overlay === 'welcome') {
+          s.completeWelcome();
+        } else if (s.overlay) {
           s.setOverlay(null);
         } else if (s.screen === 'playing') {
           s.openMainMenu();
@@ -70,21 +74,22 @@ function App() {
     <div className="game-viewport">
       {/* Persistent Full-Screen 3D World — NEVER reloads between menu and gameplay */}
       <WorldScene />
+      <NovaGuardian />
 
       {/* Stage 1: Cinematic Loading Screen */}
       {screen === 'loading' && <LoadingScreen />}
 
       {/* Stage 2: Translucent Frosted Glass Main Menu */}
-      {screen === 'menu' && <MainMenu />}
+      {screen === 'menu' && overlay !== 'intro' && overlay !== 'welcome' && <MainMenu />}
 
       {/* Stage 3: Game-Native Minimal HUD */}
-      {screen === 'playing' && <GameHUD />}
+      {screen === 'playing' && overlay !== 'intro' && <GameHUD />}
 
       {/* Floating Game Overlays */}
       {overlay === 'workout' && <WorkoutOverlay />}
       {overlay === 'mission' && <MissionCinematic />}
+      {overlay === 'welcome' && <IntroCinematic welcome />}
       {overlay === 'intro' && <IntroCinematic />}
-      {overlay === 'nova' && <NovaPanel />}
       {overlay === 'atlas' && <RealmAtlasOverlay />}
       {overlay === 'profile' && <ProfileOverlay />}
       {overlay === 'research' && <ResearchOverlay />}
@@ -96,7 +101,7 @@ function App() {
       {overlay === 'dailyRestoration' && <DailyRestoration />}
 
       {/* Transient Reward / Status Toast */}
-      {toast && (
+      {toast && overlay !== 'intro' && overlay !== 'welcome' && (
         <div className={`game-toast is-${toast.kind || 'info'}`} role="status" aria-live="polite">
           {toast.text}
         </div>

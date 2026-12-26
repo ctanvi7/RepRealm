@@ -1,3 +1,25 @@
+## V5 — Immersive Gameplay and Motion Coaching (in progress)
+
+V4 NOVA was merged to `main` through PR #5 before V5 branch creation. V5 is being developed on `v5/immersive-motion-coaching`; it is not merged or deployed.
+
+Implemented on the feature branch:
+- Compact, non-blocking quest arrival and workout HUD; waypoint proximity triggers the mission invitation; player readiness gates activity.
+- Event-driven mission progression on verified mission completion, without the previous fixed recovery timeout.
+- On-device MediaPipe Pose Landmarker Lite with GPU/CPU fallback, adaptive inference cadence, confidence gating, smoothing, exercise-specific state machines, tracking recovery, and deterministic feedback.
+- Squat, sit-to-stand, seated knee extension, marching, shoulder mobility, seated arm raise, and wall-press analyzers.
+- English/Hindi/Telugu/Kannada deterministic voice commands for readiness, wait, pause, stop, repeat, easier movement, next objective, breaks, and pain/dizziness.
+- Procedural character exercise-guide animations and incremental per-movement world energy/bridge charge.
+- Local partial-session progress persistence and explicit player-confirmed/manual attribution.
+- Synthetic motion and multilingual command tests; documentation in `docs/V5_MOTION_COACHING.md`.
+
+Acceptance still pending:
+- Full CI/browser journey on the latest V5 commit.
+- Real-camera testing with consenting participants and observed accuracy measurements.
+- Desktop/mobile device latency benchmark, camera/microphone denial, network interruption, lighting, distance, clothing, and camera-angle matrix.
+- Full release PR review. No merge or Render deployment has been performed for V5.
+
+Known limitations: the analyzer is not clinical-grade; squat knee alignment is explicitly not assessed; inference remains on the main browser thread at an adaptive cadence; manual confirmation and timer modes are not camera-verified. See the V5 motion-coaching document for thresholds and acceptance details.
+
 # RepRealm handoff
 
 ## Latest handoff
@@ -35,3 +57,11 @@ Rest-to-Quest puzzles, full RealmBuilder editing, RepGhost and BodySync remain o
 3. Configure REALM_ACCESS_TOKEN, SARVAM_API_KEY and durable checkpoint storage in the existing Render service. Verify live voice and remote checkpoints. The service uses manual deployment from main.
 4. Complete claim-by-claim source and qualified activity review before enabling any evidence-grounded recommendations. Verify calibration and accessibility with consenting participants.
 5. Use the demo shot list and draft copy under docs/submission. Publish or submit only with the owner's separate authorization.
+
+See [overnight release progress](../OVERNIGHT_PROGRESS.md) for the current baseline and camera regression work.
+
+The camera reward fix and seated extension interaction merged in PR #3. See [the release log](../OVERNIGHT_PROGRESS.md) for CI, limitations and live guest voice evidence.
+
+## Master directive release
+
+The simplified launch is live at `fcfbe708` on Render deploy `dep-dcnpojd6e07s738ocvqg`. A fresh production browser at 640×360 verified keyboard focus and hit testing of the last launch control. PR #11 carries the launch language into NOVA onboarding. The automated fitness profile and physical microphone and camera acceptance remain open. See [release log](../OVERNIGHT_PROGRESS.md).

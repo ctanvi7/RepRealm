@@ -231,7 +231,7 @@ export function ProfileOverlay() {
           <input value={access} onChange={(e) => setAccess(e.target.value)} placeholder="e.g., seated options preferred, avoid overhead reach" maxLength={180} />
         </label>
         <div className="modal-footer-actions">
-          <button type="button" className="ghost-btn" onClick={() => setOverlay(null)}>Cancel</button>
+          <button type="button" className="ghost-btn" onClick={() => profile ? setOverlay(null) : enterGameplay(true)}>{profile ? 'Cancel' : 'Skip profile'}</button>
           <button type="submit" className="gold-btn">Save &amp; Enter Dawn Atoll</button>
         </div>
       </form>
@@ -402,6 +402,7 @@ export function AchievementsOverlay() {
 /** Graphics, Audio, Language & System Settings */
 export function SettingsOverlay() {
   const {
+    introSeen,
     graphics,
     audio,
     language,
@@ -417,6 +418,7 @@ export function SettingsOverlay() {
 
   return (
     <ModalShell eyebrow="Performance · Audio · Language" title="Settings" onClose={() => setOverlay(null)}>
+      {introSeen && <button className="ghost-btn" onClick={() => setOverlay('intro')}>Replay story</button>}
       <div className="settings-section">
         <h4>Graphics Preset</h4>
         <div className="preset-row">
@@ -517,7 +519,7 @@ export function HowToPlayOverlay() {
         You never lose progress for taking a rest day.
       </p>
       <div className="modal-footer-actions">
-        <button className="gold-btn" onClick={enterGameplay}><Play size={14} /> Start Exploring</button>
+        <button className="gold-btn" onClick={() => enterGameplay()}><Play size={14} /> Start Exploring</button>
       </div>
     </ModalShell>
   );

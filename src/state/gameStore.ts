@@ -22,6 +22,7 @@ export type OverlayMode =
   | 'howto'
   | 'workout'
   | 'mission'
+  | 'welcome'
   | 'intro'
   | 'celebration'
   | 'dailyRestoration';
@@ -170,6 +171,7 @@ export interface GameState {
   addKingdomRestoration: (amount: number) => void;
   unlockRegion: (region: string) => void;
   completeIntroCinematic: () => void;
+  completeWelcome: () => void;
 
   // Daily Restoration (V6)
   generateDailyQuest: () => void;
@@ -187,7 +189,7 @@ export interface GameState {
   handleWorkoutComplete: (missionId: string) => void;
 
   // Core game loop
-  enterGameplay: () => void;
+  enterGameplay: (skipProfile?: boolean) => void;
   openMainMenu: () => void;
   actWorld: (action: string) => string;
   startMissionWorkout: (step?: number) => void;
@@ -366,9 +368,9 @@ export const useGameStore = create<GameState>((set, get) => ({
   screen: 'loading',
   overlay: null,
   activeMissionStep: null,
-  language: 'en-IN',
+  language: (() => { try { const saved = localStorage.getItem('reprealm.language.v1'); return saved === 'hi-IN' || saved === 'te-IN' || saved === 'kn-IN' ? saved : 'en-IN'; } catch { return 'en-IN'; } })(),
   token: '',
-  inputMode: 'keyboard',
+  inputMode: 'camera',
 
   ...initialRpg,
 
@@ -409,7 +411,10 @@ export const useGameStore = create<GameState>((set, get) => ({
     set({ profile });
   },
 
-  setLanguage: (language) => set({ language }),
+  setLanguage: (language) => {
+    try { localStorage.setItem('reprealm.language.v1', language); } catch {}
+    set({ language });
+  },
   setToken: (token) => set({ token }),
   setInputMode: (inputMode) => set({ inputMode }),
   setPreview: (preview) => set({ preview }),
@@ -529,7 +534,16 @@ export const useGameStore = create<GameState>((set, get) => ({
     });
   },
 
+  completeWelcome: () => {
+    try { localStorage.setItem('reprealm.welcome.v1', '1'); } catch {}
+    get().setOverlay('profile');
+  },
+
   completeIntroCinematic: () => {
+    if (get().introSeen) {
+      get().setOverlay(null);
+      return;
+    }
     set({ introSeen: true, overlay: null, missionPhase: 'idle' });
     persistRpg(get());
     get().introduceMission(0);
@@ -621,25 +635,11 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (s.completedMissionIds.includes(mission.id)) return;
     if (Date.now() < s.deferUntil) return;
     s.cancelMissionIntro();
+    // The waypoint is now the invitation: keep exploration live until the
+    // player physically reaches it. The compact arrival prompt then asks consent.
     set({ missionPhase: 'introducing', manuallyStartedMission: false, overlay: 'mission' });
-    playerBus.controlsEnabled = false;
-    triggerCameraCue(playerBus.questTarget, [0, 2.5, 6.5], 3.2);
-    const { token, language, sarvamAvailable } = s;
-    if (sarvamAvailable || token) {
-      void (async () => {
-        try {
-          const apiBase = getApiBase();
-          const endpoint = token ? `${apiBase}/voice/speak` : `${apiBase}/guest/voice/speak`;
-          const headers = { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) };
-          const res = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify({ text: mission.narration, language }) });
-          if (res.ok) {
-            const data = await res.json();
-            const audio = new Audio(`data:audio/wav;base64,${data.audio}`);
-            await audio.play();
-          }
-        } catch { /* narration unavailable; mission text remains */ }
-      })();
-    }
+    playerBus.controlsEnabled = s.screen === 'playing';
+
   },
 
   beginMission: (stepOverride) => {
@@ -684,27 +684,29 @@ export const useGameStore = create<GameState>((set, get) => ({
     s.addVitalis(mission.vitalisReward);
     s.addKingdomRestoration(mission.restorationReward);
     s.unlockRegion(mission.regionUnlocked);
-    set({ missionPhase: 'recovering' });
     s.cancelMissionIntro();
-    const timer = window.setTimeout(() => {
-      const current = get();
-      if (current.missionPhase !== 'recovering' || current.deferUntil > Date.now()) return;
-      const nextStep = (current.preview || current.world).step;
-      if (nextStep < 4) {
-        current.introduceMission(nextStep);
-      } else {
-        set({ missionPhase: 'complete' });
-        get().showToast('Chapter I complete — Dawn Atoll shines bright.', 'reward');
-      }
-    }, 7000);
-    set({ missionIntroTimer: timer });
+    // Progression is event-driven: the verified completion advances the
+    // chapter and reveals the next waypoint immediately, without a fake delay.
+    const nextStep = (get().preview || get().world).step;
+    if (nextStep < 4) {
+      get().introduceMission(nextStep);
+    } else {
+      set({ missionPhase: 'complete', overlay: null });
+      get().showToast('Chapter I complete — Dawn Atoll shines bright.', 'reward');
+    }
   },
 
-  enterGameplay: () => {
+  enterGameplay: (skipProfile = false) => {
     soundEngine.ensureStarted();
     soundEngine.playUiClick();
     const s = get();
     const active = s.preview || s.world;
+    if (!s.profile && !s.preview && !skipProfile) {
+      let welcomed = false;
+      try { welcomed = localStorage.getItem('reprealm.welcome.v1') === '1'; } catch {}
+      s.setOverlay(welcomed ? 'profile' : 'welcome');
+      return;
+    }
     if (!s.profile) {
       persistWorld(DEFAULT_PROFILE, s.world);
       set({ profile: DEFAULT_PROFILE });
@@ -985,6 +987,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   resetAllLocal: () => {
     try {
+      localStorage.removeItem('reprealm.welcome.v1');
       localStorage.removeItem(WORLD_KEY);
       localStorage.removeItem(RPG_KEY);
       localStorage.removeItem('reprealm.owner');
@@ -1023,6 +1026,11 @@ export const useGameStore = create<GameState>((set, get) => ({
     playerBus.restorationVisual = 0;
     playerBus.bridgeVisual = 0;
     playerBus.crystalCollectedVisual = 0;
+    playerBus.bridgeCharge = 0;
+    playerBus.beaconCharge = 0;
+    playerBus.crystalCharge = 0;
+    playerBus.heartCharge = 0;
+    playerBus.energyPulse = 0;
     playerBus.bonusShardsCollected = 0;
   },
 }));
