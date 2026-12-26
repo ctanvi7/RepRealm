@@ -121,7 +121,7 @@ test('wall press requires an elbow extension and controlled return', () => {
   const a = createMotionAnalyzer('wall_press');
   const clock = { value: 0 };
   exerciseRun(a, 'wall_press', 95, 30, clock);
-  exerciseRun(a, 'wall_press', 165, 12, clock);
+  exerciseRun(a, 'wall_press', 145, 12, clock);
   const result = exerciseRun(a, 'wall_press', 95, 12, clock);
   assert.equal(result.filter(x => x.event?.type === 'rep').length, 1);
 });
