@@ -83,7 +83,7 @@ try {
   const partialSession = await page.evaluate(() => localStorage.getItem('reprealm.workout.v5.dawn-step-0-beacon'));
   assert.equal(partialSession, null, 'completed session checkpoint should be cleared');
   const worldAfterFirstMission = await page.evaluate(() => JSON.parse(localStorage.getItem('reprealm.world.v1') || '{}'));
-  assert.ok(Number(worldAfterFirstMission.step) >= 1, 'first mission should advance the chapter from its completion event');
+  assert.ok(Number(worldAfterFirstMission.world?.step) >= 1, 'first mission should advance the chapter from its completion event');
 
   // Verify saved world and RPG progression survive a reload.
   await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
