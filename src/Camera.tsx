@@ -38,7 +38,7 @@ export default function Camera({
     let inferenceInterval = 75;
     let lastVideoTime = -1;
     let lastFeedback = '';
-    let lastFeedbackAt = 0;
+    let lastFeedbackAt = 0;\n    let countdownUntil = 0;\n    let countdownAnnounced = false;
     let analyzer: ReturnType<typeof createMotionAnalyzer>;
     try {
       analyzer = createMotionAnalyzer(exercise);
@@ -127,13 +127,18 @@ export default function Camera({
                 if (analysis.status === 'lost') report(analysis.feedback || 'Tracking paused. Reposition so the required joints are visible.');
                 else if (analysis.status === 'recovering') report('Tracking is recovering. Hold a steady position…');
                 else if (analysis.status === 'calibrating') report(analysis.feedback);
-                else report(analysis.quality === 'good' ? `Tracking · good visibility · ${Math.round(inferenceMs)} ms inference` : `Tracking · fair visibility · ${Math.round(inferenceMs)} ms inference`);
+                else report(time < countdownUntil ? 'Calibration complete · NOVA countdown' : analysis.quality === 'good' ? `Tracking · good visibility · ${Math.round(inferenceMs)} ms inference` : `Tracking · fair visibility · ${Math.round(inferenceMs)} ms inference`);
+                if (analysis.status === 'tracking' && !countdownAnnounced) {
+                  countdownAnnounced = true;
+                  countdownUntil = time + 3000;
+                  callbacks.current.onFeedback?.("Three, two, one. Begin when you're ready.");
+                }
                 if (analysis.feedback && (analysis.feedback !== lastFeedback || time - lastFeedbackAt > 5000)) {
                   lastFeedback = analysis.feedback;
                   lastFeedbackAt = time;
                   callbacks.current.onFeedback?.(analysis.feedback);
                 }
-                if (analysis.event?.type === 'rep') callbacks.current.activate(analysis.event);
+                if (analysis.event?.type === 'rep' && time >= countdownUntil) callbacks.current.activate(analysis.event);
               } else {
                 report('No full-body pose detected. Move farther back into view.');
               }
