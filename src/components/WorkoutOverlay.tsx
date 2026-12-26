@@ -21,7 +21,7 @@ export default function WorkoutOverlay() {
   const [chairStand, setChairStand] = useState(false);
   const [progress, setProgress] = useState(() => Math.min(mission.targetValue, Math.max(0, Number(localStorage.getItem(sessionKey)) || 0)));
   const [secondsToStart, setSecondsToStart] = useState(() => Number(localStorage.getItem(sessionKey)) > 0 ? 0 : 3);
-  const [cameraStatus, setCameraStatus] = useState('Camera off · manual controls available');
+  const [cameraStatus, setCameraStatus] = useState('Camera off · manual controls available');\n  const [formFeedback, setFormFeedback] = useState('');
   const [voiceNote, setVoiceNote] = useState('');
   const [speaking, setSpeaking] = useState(false);
   const [slowDemo, setSlowDemo] = useState(false);
@@ -250,7 +250,7 @@ export default function WorkoutOverlay() {
         exercise={exercise}
         activate={onCameraRep}
         onStatus={setCameraStatus}
-        onFeedback={(feedback) => { setCameraStatus(feedback); window.dispatchEvent(new CustomEvent('reprealm:motion-feedback', { detail: { text: feedback } })); }}
+        onFeedback={(feedback) => { setFormFeedback(feedback); window.dispatchEvent(new CustomEvent('reprealm:motion-feedback', { detail: { text: feedback } })); }}
         showPreview={showPreview}
       />
       )}
@@ -263,6 +263,7 @@ export default function WorkoutOverlay() {
           <button className={`workout-hud-action ${chairStand ? 'is-active' : ''}`} onClick={() => setChairStand(true)}>Supported sit-to-stand</button>
         </div>
       )}
+      {formFeedback && <p className="workout-hud-form-feedback" role="status">{formFeedback}</p>}
       {voiceNote && <p className="workout-hud-note" role="status">{voiceNote}</p>}
       <details className="workout-hud-details" open={showDetails} onToggle={e => setShowDetails((e.currentTarget as HTMLDetailsElement).open)}>
         <summary>Exercise guidance &amp; safety</summary>
