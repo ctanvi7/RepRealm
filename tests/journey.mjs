@@ -11,7 +11,7 @@ const browser = await chromium.launch({
   args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
 });
 
-const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+const context = await browser.newContext({ viewport: { width: 640, height: 960 } });
 const page = await context.newPage();
 const errors = [];
 const consoleErrors = [];
@@ -62,46 +62,44 @@ try {
     if (beat < 3) await page.waitForTimeout(300);
   }
 
-  // The autonomous director introduces the first mission after the intro.
-  const beginWorkout = page.getByRole('button', { name: /Begin Vitalis Workout/i });
-  await beginWorkout.waitFor({ state: 'visible', timeout: 20000 });
-  await page.screenshot({ path: `${dir}/mission-1-intro.png` });
+  // The first waypoint is world-space and does not block exploration.
+  await page.waitForTimeout(3200);
+  // The first portal is within the initial spawn's discovery radius.
+  const ready = page.getByRole('button', { name: /I'm ready/i });
+  await ready.waitFor({ state: 'visible', timeout: 20000 });
+  await page.screenshot({ path: `${dir}/mission-1-waypoint.png` });
+  await ready.click();
 
-  const runMission = async () => {
-    // The director schedules each subsequent mission after a recovery interval.
-    await beginWorkout.waitFor({ state: 'visible', timeout: 20000 });
-    await beginWorkout.click();
-    await page.getByRole('button', { name: /Confirm Complete & Channel Energy/i })
-      .waitFor({ state: 'visible', timeout: 10000 });
-    await page.getByRole('button', { name: /Confirm Complete & Channel Energy/i }).click();
-    // Recovery is intentionally part of the game loop; allow the next mission
-    // to be introduced rather than racing the director's seven-second delay.
-    await page.waitForTimeout(7500);
-  };
-
-  // Step 0 -> Step 1 -> Step 2 (bridge restored).
-  await runMission();
-  await runMission();
-  await page.screenshot({ path: `${dir}/bridge-restored.png` });
-
-  // Step 2 -> Step 3 -> chapter celebration.
-  await runMission();
-  await runMission();
-  await page.getByRole('heading', { name: /Dawn Atoll Restored/i })
-    .waitFor({ state: 'visible', timeout: 15000 });
-  await page.screenshot({ path: `${dir}/celebration.png` });
-  await page.getByRole('button', { name: /Admire Dawn Atoll/i }).click();
+  // The first mission is timer-based. Readiness gates the countdown and the
+  // mission completes from the timer event without a claim-reward click.
+  await page.locator('.workout-hud').waitFor({ state: 'visible', timeout: 10000 });
+  assert.equal(await page.locator('[role="dialog"]').count(), 0, 'workout should not use a blocking dialog');
+  await page.waitForFunction(() => {
+    const rpg = JSON.parse(localStorage.getItem('reprealm.rpg.v2') || '{}');
+    return Array.isArray(rpg.completedLog) && rpg.completedLog.length >= 1;
+  }, { timeout: 60000 });
+  await page.screenshot({ path: `${dir}/first-mission-complete.png` });
+  assert.equal(await page.locator('.workout-hud').count(), 0, 'workout HUD should dismiss after completion');
+  const partialSession = await page.evaluate(() => localStorage.getItem('reprealm.workout.v5.dawn-step-0-beacon'));
+  assert.equal(partialSession, null, 'completed session checkpoint should be cleared');
+  const worldAfterFirstMission = await page.evaluate(() => JSON.parse(localStorage.getItem('reprealm.world.v1') || '{}'));
+  assert.ok(Number(worldAfterFirstMission.world?.step) >= 1, 'first mission should advance the chapter from its completion event');
 
   // Verify saved world and RPG progression survive a reload.
   await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.getByRole('button', { name: /Continue Adventure/i })
     .waitFor({ state: 'visible', timeout: 30000 });
-  const saved = await page.evaluate(() => localStorage.getItem('reprealm.world.v1'));
-  assert.ok(saved && saved.includes('Sky crystal'), 'world progress should persist after reload');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('reprealm.world.v1') || 'null'));
+  assert.ok(saved?.world && Number(saved.world.step) >= 1, 'world progression should persist after reload');
+  assert.ok(Array.isArray(saved.world.inventory), 'saved world should retain its inventory structure');
   const rpg = await page.evaluate(() => localStorage.getItem('reprealm.rpg.v2'));
   assert.ok(rpg && /vitalis|kingdomRestoration/i.test(rpg), 'Vitalis/restoration progress should persist');
 
-  // Mobile layout width check.
+  // Desktop and mobile layout width checks. The browser starts in the low
+  // graphics preset to keep software-rendered CI responsive.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const desktopNoOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  assert.equal(desktopNoOverflow, true, 'desktop layout should not overflow horizontally');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: /Continue Adventure/i }).click();
   await page.waitForTimeout(400);

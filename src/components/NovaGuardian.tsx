@@ -5,6 +5,7 @@ import { DAWN_ATOLL_MISSIONS } from '../game/data';
 import { playerBus } from '../game/playerBus';
 import { LanguageCode, useGameStore } from '../state/gameStore';
 import { soundEngine } from '../game/audio';
+import { matchVoiceCommand } from '../game/voiceCommands.mjs';
 
 const LANGUAGES: Array<{ code: LanguageCode; native: string; english: string }> = [
   { code: 'en-IN', native: 'English', english: 'English' },
@@ -113,6 +114,86 @@ export default function NovaGuardian() {
       if (!text) return;
       setSubtitle(text);
       const state = useGameStore.getState();
+      const command = matchVoiceCommand(text, language);
+      if (command) {
+        const replies: Record<LanguageCode, Record<string, string>> = {
+          'en-IN': {
+            ready: "You're ready. We'll begin gently. You can pause at any time.",
+            wait: "Of course. Take your time. The waypoint will wait.",
+            pause: "Adventure paused. Rest for as long as you need.",
+            stop: "This session is stopped. Your completed progress is safe.",
+            repeat: "I'll repeat the movement demonstration.",
+            slow: "I'll slow the demonstration down.",
+            easier: "Let's switch to an accessible, gentler option.",
+            next: "I'll guide you to the current glowing objective.",
+            break: "Take a break. We'll continue only when you're ready.",
+            pain: "Let's stop the movement now. Rest, and ask someone nearby for help if you feel unwell or symptoms continue.",
+          },
+          'hi-IN': {
+            ready: "ठीक है। हम धीरे-धीरे शुरू करेंगे। आप कभी भी विराम ले सकते हैं।",
+            wait: "बिल्कुल। आराम से समय लें। रास्ता यहीं रहेगा।",
+            pause: "आपका सफ़र रोक दिया गया है। जितना समय चाहिए आराम करें।",
+            stop: "सत्र रोक दिया गया है। आपकी पूरी हुई प्रगति सुरक्षित है।",
+            repeat: "मैं गतिविधि का प्रदर्शन फिर से दोहराऊँगी।",
+            easier: "आइए, एक आसान और सुविधाजनक विकल्प चुनें।",
+            next: "मैं आपको अगले चमकते उद्देश्य तक ले चलूँगी।",
+            break: "आराम करें। तैयार होने पर ही आगे बढ़ेंगे।",
+            pain: "अभी गतिविधि रोकते हैं। आराम करें और अस्वस्थ महसूस होने पर पास के किसी व्यक्ति से मदद लें।",
+          },
+          'te-IN': {
+            ready: "సరే. మనం నెమ్మదిగా ప్రారంభిద్దాం. ఎప్పుడైనా విరామం తీసుకోవచ్చు.",
+            wait: "పర్వాలేదు. మీకు సమయం తీసుకోండి. మార్గసూచిక వేచి ఉంటుంది.",
+            pause: "ఆటను నిలిపివేశాం. మీకు కావలసినంత విశ్రాంతి తీసుకోండి.",
+            stop: "ఈ సెషన్ ఆగింది. పూర్తయిన పురోగతి భద్రంగా ఉంది.",
+            repeat: "కదలిక ప్రదర్శనను మళ్లీ చూపిస్తాను.",
+            easier: "సులభమైన, అనుకూలమైన ఎంపికకు మారుదాం.",
+            next: "ప్రస్తుత లక్ష్యానికి నేను మార్గనిర్దేశం చేస్తాను.",
+            break: "విరామం తీసుకోండి. మీరు సిద్ధమైనప్పుడే కొనసాగిద్దాం.",
+            pain: "ఇప్పుడే కదలికను ఆపుదాం. విశ్రాంతి తీసుకోండి; అస్వస్థత కొనసాగితే దగ్గరలోని వ్యక్తి సహాయం తీసుకోండి.",
+          },
+          'kn-IN': {
+            ready: "ಸರಿ. ನಿಧಾನವಾಗಿ ಪ್ರಾರಂಭಿಸೋಣ. ಯಾವಾಗ ಬೇಕಾದರೂ ವಿರಾಮ ಪಡೆಯಬಹುದು.",
+            wait: "ಖಂಡಿತ. ಸಮಯ ತೆಗೆದುಕೊಳ್ಳಿ. ಮಾರ್ಗಸೂಚಿ ಕಾಯುತ್ತದೆ.",
+            pause: "ಆಟವನ್ನು ವಿರಾಮಗೊಳಿಸಲಾಗಿದೆ. ನಿಮಗೆ ಬೇಕಾದಷ್ಟು ವಿಶ್ರಾಂತಿ ಪಡೆಯಿರಿ.",
+            stop: "ಈ ಅವಧಿ ನಿಲ್ಲಿಸಲಾಗಿದೆ. ಪೂರ್ಣಗೊಂಡ ಪ್ರಗತಿ ಸುರಕ್ಷಿತವಾಗಿದೆ.",
+            repeat: "ಚಲನೆಯ ಪ್ರದರ್ಶನವನ್ನು ಮತ್ತೆ ತೋರಿಸುತ್ತೇನೆ.",
+            easier: "ಸುಲಭವಾದ ಮತ್ತು ಅನುಕೂಲಕರ ಆಯ್ಕೆಗೆ ಬದಲಾಯಿಸೋಣ.",
+            next: "ಪ್ರಸ್ತುತ ಗುರಿಯತ್ತ ನಾನು ಮಾರ್ಗದರ್ಶನ ನೀಡುತ್ತೇನೆ.",
+            break: "ವಿರಾಮ ತೆಗೆದುಕೊಳ್ಳಿ. ನೀವು ಸಿದ್ಧರಾದಾಗ ಮಾತ್ರ ಮುಂದುವರಿಯೋಣ.",
+            pain: "ಈಗ ಚಲನೆಯನ್ನು ನಿಲ್ಲಿಸೋಣ. ವಿಶ್ರಾಂತಿ ಪಡೆಯಿರಿ; ಅಸ್ವಸ್ಥತೆ ಮುಂದುವರಿದರೆ ಹತ್ತಿರದವರ ಸಹಾಯ ಪಡೆಯಿರಿ.",
+          },
+        };
+        let reply = replies[language][command];
+        if (command === 'ready') {
+          if (state.missionPhase === 'introducing' && state.overlay === 'mission') state.beginMission();
+          else reply = language === 'en-IN' ? 'Follow the glowing waypoint first. I will ask when the mission is ready.' : reply;
+        } else if (command === 'wait') {
+          if (state.missionPhase === 'introducing') state.deferMission(30);
+          else if (state.overlay === 'workout') state.pauseMission();
+        } else if (command === 'pause' || command === 'break' || command === 'pain') {
+          if (state.overlay === 'workout' || state.missionPhase === 'introducing') state.pauseMission();
+        } else if (command === 'stop') {
+          state.executeNovaTool({ tool: 'stop_game' });
+        } else if (command === 'repeat') {
+          window.dispatchEvent(new CustomEvent('reprealm:repeat-demonstration'));
+        } else if (command === 'slow') {
+          window.dispatchEvent(new CustomEvent('reprealm:slow-demonstration'));
+        } else if (command === 'easier') {
+          const mission = DAWN_ATOLL_MISSIONS[(state.preview || state.world).step];
+          if (mission) {
+            try { localStorage.setItem(`reprealm.workout.v5.${mission.id}.alt`, '1'); } catch {}
+          }
+          state.setInputMode('keyboard');
+          window.dispatchEvent(new CustomEvent('reprealm:easier-exercise'));
+        } else if (command === 'next') {
+          reply = state.executeNovaTool({ tool: 'get_current_objectives' });
+        }
+        state.pushNovaMessage({ role: 'player', text, language });
+        state.pushNovaMessage({ role: 'nova', text: reply, language, live: true });
+        setSubtitle(reply);
+        await speak(reply);
+        return;
+      }
       const active = state.preview || state.world;
       const context = {
         player: { x: playerBus.x, y: playerBus.y, z: playerBus.z, yaw: playerBus.yaw },
@@ -161,6 +242,81 @@ export default function NovaGuardian() {
       }
     }
   }, [call, language, muted, speak]);
+
+  useEffect(() => {
+    let lastText = '';
+    let lastAt = 0;
+    const translations: Record<string, Record<LanguageCode, string>> = {
+      "Three, two, one. Begin when you're ready.": {
+        'en-IN': "Three, two, one. Begin when you're ready.",
+        'hi-IN': 'तीन, दो, एक। जब आप तैयार हों, शुरू करें।',
+        'te-IN': 'మూడు, రెండు, ఒకటి. మీరు సిద్ధమైనప్పుడు ప్రారంభించండి.',
+        'kn-IN': 'ಮೂರು, ಎರಡು, ಒಂದು. ನೀವು ಸಿದ್ಧರಾದಾಗ ಪ್ರಾರಂಭಿಸಿ.',
+      },
+      'Try moving a little more slowly.': {
+        'en-IN': 'Try moving a little more slowly.',
+        'hi-IN': 'थोड़ा और धीरे चलने की कोशिश करें।',
+        'te-IN': 'కొంచెం నెమ్మదిగా కదలడానికి ప్రయత్నించండి.',
+        'kn-IN': 'ಸ್ವಲ್ಪ ನಿಧಾನವಾಗಿ ಚಲಿಸಲು ಪ್ರಯತ್ನಿಸಿ.',
+      },
+      'Keep your torso steady and stay within a comfortable range.': {
+        'en-IN': 'Keep your torso steady and stay within a comfortable range.',
+        'hi-IN': 'धड़ को स्थिर रखें और आरामदायक सीमा में ही चलें।',
+        'te-IN': 'మీ శరీర మధ్యభాగాన్ని స్థిరంగా ఉంచి సౌకర్యవంతమైన పరిధిలో కదలండి.',
+        'kn-IN': 'ದೇಹದ ಮಧ್ಯಭಾಗವನ್ನು ಸ್ಥಿರವಾಗಿಟ್ಟು ಆರಾಮದಾಯಕ ವ್ಯಾಪ್ತಿಯಲ್ಲಿ ಚಲಿಸಿ.',
+      },
+      'Move through a comfortable, complete range before returning to start.': {
+        'en-IN': 'Move through a comfortable, complete range before returning to start.',
+        'hi-IN': 'शुरुआती स्थिति में लौटने से पहले आरामदायक पूरी गति करें।',
+        'te-IN': 'ప్రారంభ స్థితికి తిరిగే ముందు సౌకర్యవంతమైన పూర్తి కదలిక చేయండి.',
+        'kn-IN': 'ಆರಂಭಿಕ ಸ್ಥಿತಿಗೆ ಮರಳುವ ಮೊದಲು ಆರಾಮದಾಯಕ ಪೂರ್ಣ ಚಲನೆಯನ್ನು ಮಾಡಿ.',
+      },
+      'That repetition was completed. Well done.': {
+        'en-IN': 'That repetition was completed. Well done.',
+        'hi-IN': 'यह दोहराव पूरा हुआ। बहुत अच्छा।',
+        'te-IN': 'ఈ పునరావృతం పూర్తయింది. బాగా చేశారు.',
+        'kn-IN': 'ಈ ಪುನರಾವರ್ತನೆ ಪೂರ್ಣಗೊಂಡಿದೆ. ಚೆನ್ನಾಗಿದೆ.',
+      },
+      'I cannot see the joints needed for this movement. Reposition the camera.': {
+        'en-IN': "I can't see the joints needed for this movement. Reposition the camera.",
+        'hi-IN': 'इस गतिविधि के लिए ज़रूरी जोड़ दिखाई नहीं दे रहे। कैमरे की स्थिति बदलें।',
+        'te-IN': 'ఈ కదలికకు అవసరమైన కీళ్లు కనిపించడం లేదు. కెమెరా స్థానాన్ని మార్చండి.',
+        'kn-IN': 'ಈ ಚಲನೆಗೆ ಬೇಕಾದ ಕೀಲುಗಳು ಕಾಣುತ್ತಿಲ್ಲ. ಕ್ಯಾಮೆರಾದ ಸ್ಥಾನವನ್ನು ಬದಲಿಸಿ.',
+      },
+      'Hold still briefly while tracking recovers.': {
+        'en-IN': 'Hold still briefly while tracking recovers.',
+        'hi-IN': 'ट्रैकिंग ठीक होने तक थोड़ी देर स्थिर रहें।',
+        'te-IN': 'ట్రాకింగ్ తిరిగి స్థిరపడే వరకు కొద్దిసేపు కదలకుండా ఉండండి.',
+        'kn-IN': 'ಟ್ರ್ಯಾಕಿಂಗ್ ಮರಳಿ ಸ್ಥಿರವಾಗುವವರೆಗೆ ಸ್ವಲ್ಪ ಹೊತ್ತು ಸ್ಥಿರವಾಗಿರಿ.',
+      },
+    };
+    const onFeedback = (event: Event) => {
+      const text = (event as CustomEvent).detail?.text;
+      if (typeof text !== 'string' || !text) return;
+      const now = Date.now();
+      if (text === lastText && now - lastAt < 5000) return;
+      if (now - lastAt < 2800) return;
+      lastText = text;
+      lastAt = now;
+      const spoken = translations[text]?.[language] || text;
+      stopAudio();
+      void speak(spoken);
+    };
+    window.addEventListener('reprealm:motion-feedback', onFeedback);
+    return () => window.removeEventListener('reprealm:motion-feedback', onFeedback);
+  }, [language, speak, stopAudio]);
+
+  useEffect(() => {
+    const prompts: Record<LanguageCode, string> = {
+      'en-IN': "We've reached the objective. I'll demonstrate the movement first. Are you ready? Say I'm ready, or tell me to wait.",
+      'hi-IN': 'हम उद्देश्य तक पहुँच गए हैं। पहले मैं गतिविधि दिखाऊँगी। क्या आप तैयार हैं? तैयार होने पर कहें, या मुझे रुकने के लिए कहें।',
+      'te-IN': 'మనం లక్ష్యానికి చేరుకున్నాం. ముందుగా కదలికను చూపిస్తాను. మీరు సిద్ధంగా ఉన్నారా? సిద్ధమైతే చెప్పండి, లేదా వేచి ఉండమని చెప్పండి.',
+      'kn-IN': 'ನಾವು ಗುರಿಯನ್ನು ತಲುಪಿದ್ದೇವೆ. ಮೊದಲು ಚಲನೆಯನ್ನು ತೋರಿಸುತ್ತೇನೆ. ನೀವು ಸಿದ್ಧರಿದ್ದೀರಾ? ಸಿದ್ಧವಾದಾಗ ಹೇಳಿ ಅಥವಾ ಕಾಯಲು ಹೇಳಿ.',
+    };
+    const onArrival = () => { void speak(prompts[language]); };
+    window.addEventListener('reprealm:mission-arrival', onArrival);
+    return () => window.removeEventListener('reprealm:mission-arrival', onArrival);
+  }, [language, speak]);
 
   const requestProactive = useCallback(async (prompt: string) => {
     if (!sarvamAvailable || !streamRef.current || mutedRef.current || busyRef.current) return;
