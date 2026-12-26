@@ -179,7 +179,7 @@ export function createMotionAnalyzer(exercise, options = {}) {
       const direction = exercise === 'sit_to_stand' || exercise === 'seated_knee_extension' || exercise === 'wall_press' ? 1 : -1;
       const excursion = delta * direction;
       const now = timestamp;
-      const frameDelta = previousPrimary === null ? 0 : Math.abs(f.primary - previousPrimary);
+      const frameDelta = previousPrimary === null ? 0 : Math.abs(f.primary - previousPrimary) / (exercise === 'squat' ? f.torso : 1);
       previousPrimary = f.primary;
       const unstableFrame = exercise === 'squat' ? frameDelta > config.maxFrameNormalizedDelta : angleExercise && frameDelta > config.maxFrameAngleDelta;
       if (unstableFrame) feedback = 'Try moving a little more slowly.';
