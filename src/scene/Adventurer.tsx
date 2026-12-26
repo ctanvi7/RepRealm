@@ -216,7 +216,9 @@ export default function Adventurer() {
     } else if (activeMission !== null) {
       const exerciseAnimations = ['squat', 'march', 'stretch', 'interact', 'wall_press', 'sit_to_stand', 'seated_knee_extension', 'seated_marching', 'seated_arm_raise', 'seated_press'];
       if (!exerciseAnimations.includes(playerBus.anim)) {
-        playerBus.anim = activeMission === 1 ? 'squat' : activeMission === 0 ? 'march' : activeMission === 2 ? 'stretch' : 'wall_press';
+        playerBus.anim = playerBus.exerciseAnim !== 'idle'
+          ? playerBus.exerciseAnim
+          : activeMission === 1 ? 'squat' : activeMission === 0 ? 'march' : activeMission === 2 ? 'stretch' : 'wall_press';
       }
     } else if (!playerBus.grounded) {
       playerBus.anim = 'jump';
