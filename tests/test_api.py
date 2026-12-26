@@ -161,6 +161,20 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("links the islands", response.json()["reply"])
 
+    def test_nova_preserves_plain_text_chat_answer_without_game_action(self):
+        body = {
+            "text": "Why are we restoring the bridge?",
+            "language": "en-IN",
+            "phase": "playing",
+            "objective": "Broken Crossing",
+        }
+        result = {"choices": [{"message": {"content": "The bridge reconnects the islands and restores the flow of energy."}}]}
+        with patch("backend.app.provider", new=AsyncMock(return_value=result)):
+            response = self.client.post("/guest/voice/command", json=body)
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.json()["tool"])
+        self.assertIn("reconnects the islands", response.json()["reply"])
+
     def test_nova_can_still_return_validated_game_action(self):
         import json
         body = {
