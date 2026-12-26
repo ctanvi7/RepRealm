@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Compass, Clock, Sparkles } from 'lucide-react';
 import { DAWN_ATOLL_MISSIONS, ENERGY_META } from '../game/data';
 import { useGameStore } from '../state/gameStore';
@@ -10,6 +10,10 @@ export default function MissionCinematic() {
   const mission = DAWN_ATOLL_MISSIONS[activeWorld.step];
   if (!mission) return null;
   const meta = ENERGY_META[mission.energyType];
+
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('reprealm:mission-arrival', { detail: { missionId: mission.id } }));
+  }, [mission.id]);
 
   return (
     <aside className="quest-arrival" role="region" aria-label={`Quest discovered: ${mission.title}`}>
