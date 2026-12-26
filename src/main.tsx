@@ -99,7 +99,7 @@ function App() {
       {overlay === 'celebration' && <CelebrationOverlay />}
 
       {/* Transient Reward / Status Toast */}
-      {toast && (
+      {toast && overlay !== 'intro' && overlay !== 'welcome' && (
         <div className={`game-toast is-${toast.kind || 'info'}`} role="status" aria-live="polite">
           {toast.text}
         </div>
