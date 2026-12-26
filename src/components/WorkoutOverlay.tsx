@@ -16,10 +16,11 @@ export default function WorkoutOverlay() {
   const step = activeMissionStep ?? (preview || world).step;
   const mission = DAWN_ATOLL_MISSIONS[Math.min(step, DAWN_ATOLL_MISSIONS.length - 1)];
   const meta = ENERGY_META[mission.energyType];
-  const [useAlt, setUseAlt] = useState(profile?.position === 'Seated');
+  const sessionKey = `reprealm.workout.v5.${mission.id}`;
+  const [useAlt, setUseAlt] = useState(() => profile?.position === 'Seated' || localStorage.getItem(`${sessionKey}.alt`) === '1');
   const [chairStand, setChairStand] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [secondsToStart, setSecondsToStart] = useState(3);
+  const [progress, setProgress] = useState(() => Math.min(mission.targetValue, Math.max(0, Number(localStorage.getItem(sessionKey)) || 0)));
+  const [secondsToStart, setSecondsToStart] = useState(() => Number(localStorage.getItem(sessionKey)) > 0 ? 0 : 3);
   const [cameraStatus, setCameraStatus] = useState('Camera off · manual controls available');
   const [voiceNote, setVoiceNote] = useState('');
   const [speaking, setSpeaking] = useState(false);
@@ -40,12 +41,12 @@ export default function WorkoutOverlay() {
 
   const done = progress >= mission.targetValue;
   const pct = Math.min(100, Math.round(progress / mission.targetValue * 100));
-  const progressRef = useRef(0);
+  const progressRef = useRef(progress);
   const recordProgress = (next: number) => {
     const bounded = Math.min(mission.targetValue, Math.max(0, next));
     progressRef.current = bounded;
     setProgress(bounded);
-    const charge = bounded / mission.targetValue;
+    try { localStorage.setItem(sessionKey, String(bounded)); } catch {}\n    const charge = bounded / mission.targetValue;
     if (step === 0) playerBus.beaconCharge = Math.max(playerBus.beaconCharge, charge * 0.92);
     else if (step === 1) playerBus.bridgeCharge = Math.max(playerBus.bridgeCharge, charge * 0.94);
     else if (step === 2) playerBus.crystalCharge = Math.max(playerBus.crystalCharge, charge * 0.92);
@@ -86,8 +87,8 @@ export default function WorkoutOverlay() {
           : 'Player-confirmed accessible activity',
       alternativeUsed: useAlt,
     });
-    if (result.awarded) soundEngine.playQuestComplete();
-  }, [done, completeMissionWorkout, mission.id, mission.mode, preview, inputMode, useAlt]);
+    try { localStorage.removeItem(sessionKey); localStorage.removeItem(`${sessionKey}.alt`); } catch {}\n    if (result.awarded) soundEngine.playQuestComplete();
+  }, [done, completeMissionWorkout, mission.id, mission.mode, preview, inputMode, useAlt, sessionKey]);
 
   const addManual = () => {
     if (done || mission.mode !== 'reps' || inputMode === 'camera' && !useAlt) return;
@@ -193,7 +194,7 @@ export default function WorkoutOverlay() {
           </button>
         )}
         <button className="workout-hud-action" onClick={speakInstructions}><Volume2 size={14}/>{speaking ? 'Stop NOVA' : 'Hear guidance'}</button>
-        <button className={`workout-hud-action ${useAlt ? 'is-active' : ''}`} onClick={() => { setUseAlt(v => !v); setInputMode('keyboard'); }}>
+        <button className={`workout-hud-action ${useAlt ? 'is-active' : ''}`} onClick={() => { setUseAlt(v => { const next = !v; try { localStorage.setItem(`${sessionKey}.alt`, next ? '1' : '0'); } catch {} return next; }); setInputMode('keyboard'); }}>
           <Accessibility size={14}/>{useAlt ? 'Accessible mode' : 'Easier option'}
         </button>
       </div>
