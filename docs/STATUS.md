@@ -61,3 +61,7 @@ Rest-to-Quest puzzles, full RealmBuilder editing, RepGhost and BodySync remain o
 See [overnight release progress](../OVERNIGHT_PROGRESS.md) for the current baseline and camera regression work.
 
 The camera reward fix and seated extension interaction merged in PR #3. See [the release log](../OVERNIGHT_PROGRESS.md) for CI, limitations and live guest voice evidence.
+
+## Master directive release
+
+The simplified launch is live at `fcfbe708` on Render deploy `dep-dcnpojd6e07s738ocvqg`. A fresh production browser at 640×360 verified keyboard focus and hit testing of the last launch control. PR #11 carries the launch language into NOVA onboarding. The automated fitness profile and physical microphone and camera acceptance remain open. See [release log](../OVERNIGHT_PROGRESS.md).
