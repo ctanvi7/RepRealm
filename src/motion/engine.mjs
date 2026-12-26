@@ -1,0 +1,222 @@
+/**
+ * RepRealm motion engine V5.
+ * Deterministic, exercise-specific analysis over MediaPipe Pose Landmarker points.
+ * All coordinates are normalized image coordinates; joint angles are computed
+ * from landmarks, never from a single landmark's absolute position.
+ */
+export const MOTION_CONFIG = Object.freeze({
+  minVisibility: 0.68,
+  calibrationFrames: 24,
+  smoothingAlpha: 0.38,
+  inferenceIntervalMs: 75,
+  minCycleMs: 550,
+  maxCycleMs: 6500,
+  repCooldownMs: 800,
+  minAngleExcursion: 18,
+  minNormalizedExcursion: 0.16,
+});
+
+const LANDMARKS = {
+  squat: [[24, 26, 28], [23, 25, 27], [12, 24], [11, 23]],
+  sit_to_stand: [[24, 26, 28], [23, 25, 27], [12, 24], [11, 23]],
+  marching: [[23, 25, 27], [24, 26, 28], [11, 23], [12, 24]],
+  shoulder_mobility: [[11, 13, 15], [12, 14, 16], [11, 12]],
+  wall_press: [[11, 13, 15], [12, 14, 16], [11, 23], [12, 24]],
+  seated_knee_extension: [[24, 26, 28], [23, 25, 27], [11, 23], [12, 24]],
+  seated_marching: [[23, 25, 27], [24, 26, 28], [11, 23], [12, 24]],
+  seated_arm_raise: [[11, 13, 15], [12, 14, 16], [11, 12]],
+};
+
+export function jointAngle(a, b, c) {
+  if (![a, b, c].every((p) => p && Number.isFinite(p.x) && Number.isFinite(p.y))) return null;
+  const ax = a.x - b.x, ay = a.y - b.y;
+  const cx = c.x - b.x, cy = c.y - b.y;
+  const lengths = Math.hypot(ax, ay) * Math.hypot(cx, cy);
+  if (lengths < 1e-6) return null;
+  const cosine = Math.max(-1, Math.min(1, (ax * cx + ay * cy) / lengths));
+  return Math.acos(cosine) * 180 / Math.PI;
+}
+
+function pointOk(p, minVisibility) {
+  return !!p && Number.isFinite(p.x) && Number.isFinite(p.y) &&
+    (p.visibility ?? p.presence ?? 0) >= minVisibility;
+}
+
+function featureFor(exercise, p) {
+  const rightKnee = jointAngle(p[24], p[26], p[28]);
+  const leftKnee = jointAngle(p[23], p[25], p[27]);
+  const rightElbow = jointAngle(p[12], p[14], p[16]);
+  const leftElbow = jointAngle(p[11], p[13], p[15]);
+  const shoulderSpan = Math.max(0.08, Math.hypot(p[11].x - p[12].x, p[11].y - p[12].y));
+  const torso = Math.max(0.08, (Math.hypot(p[11].x - p[23].x, p[11].y - p[23].y) +
+    Math.hypot(p[12].x - p[24].x, p[12].y - p[24].y)) / 2);
+  switch (exercise) {
+    case 'squat': return { primary: rightKnee ?? leftKnee, secondary: leftKnee, torso, shoulderSpan };
+    case 'sit_to_stand': return { primary: rightKnee ?? leftKnee, secondary: leftKnee, torso, shoulderSpan };
+    case 'seated_knee_extension': return { primary: rightKnee ?? leftKnee, secondary: leftKnee, torso, shoulderSpan };
+    case 'wall_press': return { primary: rightElbow ?? leftElbow, secondary: leftElbow, torso, shoulderSpan };
+    case 'marching':
+    case 'seated_marching': {
+      const rightLift = (p[24].y - p[26].y) / torso;
+      const leftLift = (p[23].y - p[25].y) / torso;
+      return { rightLift, leftLift, primary: Math.max(rightLift, leftLift), torso, shoulderSpan };
+    }
+    case 'shoulder_mobility':
+    case 'seated_arm_raise': {
+      const rightLift = (p[11].y - p[15].y) / shoulderSpan;
+      const leftLift = (p[12].y - p[16].y) / shoulderSpan;
+      return { rightLift, leftLift, primary: Math.max(rightLift, leftLift), torso, shoulderSpan };
+    }
+    default: return { primary: null, torso, shoulderSpan };
+  }
+}
+
+function requiredFor(exercise) {
+  return LANDMARKS[exercise] || [];
+}
+
+export function createMotionAnalyzer(exercise, options = {}) {
+  if (!LANDMARKS[exercise]) throw new Error(`Unsupported exercise: ${exercise}`);
+  const config = { ...MOTION_CONFIG, ...options };
+  let smoothed = null;
+  let neutral = null;
+  let samples = 0;
+  let phase = 'calibrating';
+  let phaseAt = 0;
+  let lastRepAt = -Infinity;
+  let reps = 0;
+  let lastSide = '';
+  let liftState = { right: 'down', left: 'down' };
+  let lostAt = null;
+  let lastTimestamp = -Infinity;
+  let stableFrames = 0;
+
+  const resetCycle = () => { phase = 'ready'; phaseAt = 0; };
+  const lost = (timestamp, reason) => {
+    if (lostAt === null) lostAt = timestamp;
+    phase = 'tracking-lost';
+    stableFrames = 0;
+    return { status: 'lost', phase, reps, quality: 'poor', feedback: reason, event: null, metrics: {} };
+  };
+
+  return {
+    exercise,
+    reset() {
+      smoothed = null; neutral = null; samples = 0; phase = 'calibrating';
+      phaseAt = 0; lastRepAt = -Infinity; reps = 0; lastSide = '';
+      liftState = { right: 'down', left: 'down' }; lostAt = null;
+      lastTimestamp = -Infinity; stableFrames = 0;
+    },
+    push(landmarks, timestamp = performance.now()) {
+      if (!Number.isFinite(timestamp) || timestamp <= lastTimestamp) {
+        return lost(Number.isFinite(timestamp) ? timestamp : 0, 'Waiting for a fresh camera frame.');
+      }
+      const dt = timestamp - lastTimestamp;
+      lastTimestamp = timestamp;
+      if (dt > 1200 && samples >= config.calibrationFrames) {
+        lostAt = timestamp;
+        phase = 'tracking-lost';
+      }
+      const needed = [...new Set(requiredFor(exercise).flat())];
+      const visible = needed.filter((i) => pointOk(landmarks?.[i], config.minVisibility));
+      const ratio = visible.length / needed.length;
+      if (ratio < 0.78) return lost(timestamp, 'I cannot see the joints needed for this movement. Reposition the camera.');
+      if (lostAt !== null) {
+        stableFrames += 1;
+        if (stableFrames < 8) return { status: 'recovering', phase: 'tracking-lost', reps, quality: 'fair', feedback: 'Hold still briefly while tracking recovers.', event: null, metrics: {} };
+        lostAt = null;
+        smoothed = null;
+        neutral = null;
+        samples = 0;
+        phase = 'calibrating';
+        stableFrames = 0;
+      }
+      const next = landmarks.map((point, i) => {
+        if (!pointOk(point, config.minVisibility)) return point;
+        const previous = smoothed?.[i];
+        if (!previous || !pointOk(previous, config.minVisibility)) return { ...point };
+        return {
+          ...point,
+          x: previous.x + config.smoothingAlpha * (point.x - previous.x),
+          y: previous.y + config.smoothingAlpha * (point.y - previous.y),
+        };
+      });
+      smoothed = next;
+      const f = featureFor(exercise, smoothed);
+      if (!Number.isFinite(f.primary)) return lost(timestamp, 'The camera angle does not show the required joints clearly.');
+      const quality = ratio >= 0.95 ? 'good' : 'fair';
+      if (samples < config.calibrationFrames) {
+        const candidate = f.primary;
+        if (neutral && Math.abs(candidate - neutral.primary) > (exercise.includes('march') || exercise.includes('raise') || exercise === 'shoulder_mobility' ? 0.09 : 9)) {
+          neutral = null; samples = 0;
+          return { status: 'calibrating', phase, reps, quality, feedback: 'Hold a comfortable starting position to calibrate.', event: null, metrics: {} };
+        }
+        if (!neutral) neutral = { primary: candidate, rightLift: f.rightLift, leftLift: f.leftLift };
+        else {
+          neutral.primary += (candidate - neutral.primary) / (samples + 1);
+          if (Number.isFinite(f.rightLift)) neutral.rightLift += (f.rightLift - neutral.rightLift) / (samples + 1);
+          if (Number.isFinite(f.leftLift)) neutral.leftLift += (f.leftLift - neutral.leftLift) / (samples + 1);
+        }
+        samples += 1;
+        phase = 'calibrating';
+        return { status: 'calibrating', phase, reps, quality, feedback: `Calibrating · ${samples}/${config.calibrationFrames}`, event: null, metrics: {} };
+      }
+
+      const delta = f.primary - neutral.primary;
+      let event = null, feedback = '';
+      const angleExercise = ['squat', 'sit_to_stand', 'seated_knee_extension', 'wall_press'].includes(exercise);
+      const threshold = angleExercise ? (options.minAngleExcursion ?? config.minAngleExcursion) : (options.minNormalizedExcursion ?? config.minNormalizedExcursion);
+      const direction = exercise === 'sit_to_stand' || exercise === 'seated_knee_extension' || exercise === 'wall_press' ? 1 : -1;
+      const excursion = delta * direction;
+      const now = timestamp;
+
+      if (exercise === 'marching' || exercise === 'seated_marching' || exercise === 'shoulder_mobility' || exercise === 'seated_arm_raise') {
+        const right = exercise.includes('march') ? f.rightLift - neutral.rightLift : f.rightLift - neutral.rightLift;
+        const left = exercise.includes('march') ? f.leftLift - neutral.leftLift : f.leftLift - neutral.leftLift;
+        const sides = [{ name: 'right', value: right }, { name: 'left', value: left }];
+        for (const side of sides) {
+          const raised = side.value >= threshold;
+          if (liftState[side.name] === 'down' && raised) {
+            liftState[side.name] = 'up'; phaseAt = now;
+          } else if (liftState[side.name] === 'up' && !raised && now - phaseAt >= config.minCycleMs / 2) {
+            liftState[side.name] = 'down';
+            if (now - lastRepAt >= config.repCooldownMs && (!lastSide || lastSide !== side.name)) {
+              reps += 1; lastRepAt = now; lastSide = side.name;
+              event = { type: 'rep', exercise, reps, side: side.name };
+              feedback = 'That movement was completed. Well done.';
+            }
+          }
+        }
+        phase = liftState.right === 'up' || liftState.left === 'up' ? 'moving' : 'ready';
+      } else {
+        if (phase === 'ready' && excursion >= threshold * 0.62) {
+          phase = 'active'; phaseAt = now;
+        } else if (phase === 'active' && excursion >= threshold) {
+          phase = 'peak';
+        } else if (phase === 'peak' && excursion <= threshold * 0.28) {
+          const duration = now - phaseAt;
+          if (duration >= config.minCycleMs && duration <= config.maxCycleMs && now - lastRepAt >= config.repCooldownMs) {
+            reps += 1; lastRepAt = now;
+            event = { type: 'rep', exercise, reps };
+            feedback = 'That repetition was completed. Well done.';
+          }
+          phase = 'ready';
+          phaseAt = 0;
+        } else if (phase !== 'ready' && now - phaseAt > config.maxCycleMs) {
+          phase = 'ready'; phaseAt = 0;
+          feedback = 'Return to your comfortable starting position and try a controlled movement.';
+        }
+      }
+      return {
+        status: 'tracking', phase, reps, quality, feedback, event,
+        metrics: {
+          jointAngle: angleExercise ? Math.round(f.primary) : undefined,
+          normalizedExcursion: Number.isFinite(excursion) ? Number(excursion.toFixed(3)) : undefined,
+          visibleLandmarks: visible.length,
+          requiredLandmarks: needed.length,
+        },
+      };
+    },
+    getProgress() { return { reps, phase, calibrated: samples >= config.calibrationFrames }; },
+  };
+}
