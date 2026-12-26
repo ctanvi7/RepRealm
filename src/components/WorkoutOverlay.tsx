@@ -16,7 +16,8 @@ export default function WorkoutOverlay() {
   const step = activeMissionStep ?? (preview || world).step;
   const mission = DAWN_ATOLL_MISSIONS[Math.min(step, DAWN_ATOLL_MISSIONS.length - 1)];
   const meta = ENERGY_META[mission.energyType];
-  const [useAlt, setUseAlt] = useState(profile?.position === 'Seated');\n  const [chairStand, setChairStand] = useState(false);
+  const [useAlt, setUseAlt] = useState(profile?.position === 'Seated');
+  const [chairStand, setChairStand] = useState(false);
   const [progress, setProgress] = useState(0);
   const [secondsToStart, setSecondsToStart] = useState(3);
   const [cameraStatus, setCameraStatus] = useState('Camera off · manual controls available');
