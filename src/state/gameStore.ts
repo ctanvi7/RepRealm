@@ -522,9 +522,10 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (s.completedMissionIds.includes(mission.id)) return;
     if (Date.now() < s.deferUntil) return;
     s.cancelMissionIntro();
-    set({ missionPhase: 'introducing', manuallyStartedMission: false, overlay: 'mission' });
-    playerBus.controlsEnabled = false;
-    triggerCameraCue(playerBus.questTarget, [0, 2.5, 6.5], 3.2);
+    // The waypoint is now the invitation: keep exploration live until the
+    // player physically reaches it. The compact arrival prompt then asks consent.
+    set({ missionPhase: 'introducing', manuallyStartedMission: false, overlay: null });
+    playerBus.controlsEnabled = s.screen === 'playing';
     const { token, language, sarvamAvailable } = s;
     if (sarvamAvailable || token) {
       void (async () => {
@@ -585,20 +586,16 @@ export const useGameStore = create<GameState>((set, get) => ({
     s.addVitalis(mission.vitalisReward);
     s.addKingdomRestoration(mission.restorationReward);
     s.unlockRegion(mission.regionUnlocked);
-    set({ missionPhase: 'recovering' });
     s.cancelMissionIntro();
-    const timer = window.setTimeout(() => {
-      const current = get();
-      if (current.missionPhase !== 'recovering' || current.deferUntil > Date.now()) return;
-      const nextStep = (current.preview || current.world).step;
-      if (nextStep < 4) {
-        current.introduceMission(nextStep);
-      } else {
-        set({ missionPhase: 'complete' });
-        get().showToast('Chapter I complete — Dawn Atoll shines bright.', 'reward');
-      }
-    }, 7000);
-    set({ missionIntroTimer: timer });
+    // Progression is event-driven: the verified completion advances the
+    // chapter and reveals the next waypoint immediately, without a fake delay.
+    const nextStep = (get().preview || get().world).step;
+    if (nextStep < 4) {
+      get().introduceMission(nextStep);
+    } else {
+      set({ missionPhase: 'complete', overlay: null });
+      get().showToast('Chapter I complete — Dawn Atoll shines bright.', 'reward');
+    }
   },
 
   enterGameplay: () => {
