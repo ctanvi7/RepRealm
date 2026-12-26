@@ -8,7 +8,7 @@ function pose(kneeAngle = 180, options = {}) {
   const visibility = options.visibility ?? 1;
   const set = (i, x, y) => { p[i] = { x, y, visibility }; };
   set(11, .44, .18); set(12, .56, .18);
-  set(23, .44, .35); set(24, .56, .35);
+  const hipDrop = Math.max(0, (180 - kneeAngle) / 50 * .06);\n  set(23, .44, .35 + hipDrop); set(24, .56, .35 + hipDrop);
   set(25, .44, .58); set(26, .56, .58);
   const rad = (180 - kneeAngle) * Math.PI / 180;
   set(27, .44 + Math.sin(rad) * .23, .58 + Math.cos(rad) * .23);
