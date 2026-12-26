@@ -13,7 +13,7 @@ export const MOTION_CONFIG = Object.freeze({
   maxCycleMs: 6500,
   repCooldownMs: 800,
   minAngleExcursion: 18,
-  minNormalizedExcursion: 0.16,
+  minNormalizedExcursion: 0.16,\n  maxFrameAngleDelta: 14,\n  maxTorsoDeviation: 25,
 });
 
 const LANDMARKS = {
@@ -50,11 +50,14 @@ function featureFor(exercise, p) {
   const shoulderSpan = Math.max(0.08, Math.hypot(p[11].x - p[12].x, p[11].y - p[12].y));
   const torso = Math.max(0.08, (Math.hypot(p[11].x - p[23].x, p[11].y - p[23].y) +
     Math.hypot(p[12].x - p[24].x, p[12].y - p[24].y)) / 2);
+  const shoulderX = (p[11].x + p[12].x) / 2, shoulderY = (p[11].y + p[12].y) / 2;
+  const hipX = (p[23].x + p[24].x) / 2, hipY = (p[23].y + p[24].y) / 2;
+  const torsoTilt = Math.atan2(shoulderX - hipX, hipY - shoulderY) * 180 / Math.PI;
   switch (exercise) {
-    case 'squat': return { primary: rightKnee ?? leftKnee, secondary: leftKnee, torso, shoulderSpan };
-    case 'sit_to_stand': return { primary: rightKnee ?? leftKnee, secondary: leftKnee, torso, shoulderSpan };
-    case 'seated_knee_extension': return { primary: rightKnee ?? leftKnee, secondary: leftKnee, torso, shoulderSpan };
-    case 'wall_press': return { primary: rightElbow ?? leftElbow, secondary: leftElbow, torso, shoulderSpan };
+    case 'squat': return { primary: rightKnee ?? leftKnee, secondary: leftKnee, torso, torsoTilt, shoulderSpan };
+    case 'sit_to_stand': return { primary: rightKnee ?? leftKnee, secondary: leftKnee, torso, torsoTilt, shoulderSpan };
+    case 'seated_knee_extension': return { primary: rightKnee ?? leftKnee, secondary: leftKnee, torso, torsoTilt, shoulderSpan };
+    case 'wall_press': return { primary: rightElbow ?? leftElbow, secondary: leftElbow, torso, torsoTilt, shoulderSpan };
     case 'marching':
     case 'seated_marching': {
       const rightLift = (p[24].y - p[26].y) / torso;
@@ -89,7 +92,7 @@ export function createMotionAnalyzer(exercise, options = {}) {
   let liftState = { right: 'down', left: 'down' };
   let lostAt = null;
   let lastTimestamp = -Infinity;
-  let stableFrames = 0;
+  let stableFrames = 0;\n  let previousPrimary = null;\n  let cycleStable = true;
 
   const resetCycle = () => { phase = 'ready'; phaseAt = 0; };
   const lost = (timestamp, reason) => {
@@ -105,7 +108,7 @@ export function createMotionAnalyzer(exercise, options = {}) {
       smoothed = null; neutral = null; samples = 0; phase = 'calibrating';
       phaseAt = 0; lastRepAt = -Infinity; reps = 0; lastSide = '';
       liftState = { right: 'down', left: 'down' }; lostAt = null;
-      lastTimestamp = -Infinity; stableFrames = 0;
+      lastTimestamp = -Infinity; stableFrames = 0; previousPrimary = null; cycleStable = true;
     },
     push(landmarks, timestamp = performance.now()) {
       if (!Number.isFinite(timestamp) || timestamp <= lastTimestamp) {
@@ -151,11 +154,11 @@ export function createMotionAnalyzer(exercise, options = {}) {
           neutral = null; samples = 0;
           return { status: 'calibrating', phase, reps, quality, feedback: 'Hold a comfortable starting position to calibrate.', event: null, metrics: {} };
         }
-        if (!neutral) neutral = { primary: candidate, rightLift: f.rightLift, leftLift: f.leftLift };
+        if (!neutral) neutral = { primary: candidate, rightLift: f.rightLift, leftLift: f.leftLift, torsoTilt: f.torsoTilt };
         else {
           neutral.primary += (candidate - neutral.primary) / (samples + 1);
           if (Number.isFinite(f.rightLift)) neutral.rightLift += (f.rightLift - neutral.rightLift) / (samples + 1);
-          if (Number.isFinite(f.leftLift)) neutral.leftLift += (f.leftLift - neutral.leftLift) / (samples + 1);
+          if (Number.isFinite(f.leftLift)) neutral.leftLift += (f.leftLift - neutral.leftLift) / (samples + 1);\n          if (Number.isFinite(f.torsoTilt)) neutral.torsoTilt += (f.torsoTilt - neutral.torsoTilt) / (samples + 1);
         }
         samples += 1;
         phase = 'calibrating';
@@ -169,6 +172,14 @@ export function createMotionAnalyzer(exercise, options = {}) {
       const direction = exercise === 'sit_to_stand' || exercise === 'seated_knee_extension' || exercise === 'wall_press' ? 1 : -1;
       const excursion = delta * direction;
       const now = timestamp;
+      const frameDelta = previousPrimary === null ? 0 : Math.abs(f.primary - previousPrimary);
+      previousPrimary = f.primary;
+      const unstableFrame = angleExercise && frameDelta > config.maxFrameAngleDelta;
+      if (unstableFrame) feedback = 'Try moving a little more slowly.';
+      const torsoDeviation = Number.isFinite(f.torsoTilt) && Number.isFinite(neutral.torsoTilt)
+        ? Math.abs(f.torsoTilt - neutral.torsoTilt) : null;
+      const torsoIssue = (exercise === 'squat' || exercise === 'sit_to_stand') &&
+        torsoDeviation !== null && torsoDeviation > config.maxTorsoDeviation;
 
       if (exercise === 'marching' || exercise === 'seated_marching' || exercise === 'shoulder_mobility' || exercise === 'seated_arm_raise') {
         const right = exercise.includes('march') ? f.rightLift - neutral.rightLift : f.rightLift - neutral.rightLift;
@@ -195,7 +206,7 @@ export function createMotionAnalyzer(exercise, options = {}) {
           phase = 'peak';
         } else if (phase === 'peak' && excursion <= threshold * 0.28) {
           const duration = now - phaseAt;
-          if (duration >= config.minCycleMs && duration <= config.maxCycleMs && now - lastRepAt >= config.repCooldownMs) {
+          if (cycleStable && !torsoIssue && duration >= config.minCycleMs && duration <= config.maxCycleMs && now - lastRepAt >= config.repCooldownMs) {
             reps += 1; lastRepAt = now;
             event = { type: 'rep', exercise, reps };
             feedback = 'That repetition was completed. Well done.';
@@ -207,14 +218,21 @@ export function createMotionAnalyzer(exercise, options = {}) {
           // Disarm it without counting so the next full cycle can start cleanly.
           phase = 'ready';
           phaseAt = 0;
-          feedback = 'Move through a comfortable, complete range before returning to start.';
+          feedback = 'Move through a comfortable, complete range before returning to start.';\n          cycleStable = true;
         } else if (phase !== 'ready' && now - phaseAt > config.maxCycleMs) {
           phase = 'ready'; phaseAt = 0;
           feedback = 'Return to your comfortable starting position and try a controlled movement.';
         }
       }
+      if (torsoIssue && !feedback) feedback = 'Keep your torso steady and stay within a comfortable range.';
       return {
         status: 'tracking', phase, reps, quality, feedback, event,
+        form: {
+          torsoDeviationDegrees: torsoDeviation === null ? null : Math.round(torsoDeviation),
+          torsoObservable: torsoDeviation !== null,
+          kneeAlignment: exercise === 'squat' ? 'not_assessed_single_camera' : 'not_applicable',
+          movementStable: !unstableFrame && cycleStable,
+        },
         metrics: {
           jointAngle: angleExercise ? Math.round(f.primary) : undefined,
           normalizedExcursion: Number.isFinite(excursion) ? Number(excursion.toFixed(3)) : undefined,
