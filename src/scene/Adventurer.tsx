@@ -192,7 +192,7 @@ export default function Adventurer() {
         if (nearby.step >= 4) {
           state.setOverlay('atlas');
         } else {
-          state.startMissionWorkout(nearby.step);
+          state.introduceMission(nearby.step);
         }
       } else {
         playerBus.interactRequested = false;
