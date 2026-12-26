@@ -160,6 +160,12 @@ export default function WorkoutOverlay() {
   };
   useEffect(() => stopNarration, []);
 
+  useEffect(() => {
+    if (mission.mode !== 'reps' || done) return;
+    const id = window.setTimeout(() => { void speakInstructions(); }, 450);
+    return () => window.clearTimeout(id);
+  }, [mission.id, exercise]);
+
   const speakInstructions = async () => {
     if (speaking) { stopNarration(); return; }
     if (!sarvamAvailable && !token) {
@@ -240,6 +246,10 @@ export default function WorkoutOverlay() {
         <div><strong>{progress}</strong><span> / {mission.targetValue} {mission.unitLabel}</span></div>
         <div className="workout-hud-track"><span style={{ width: `${pct}%`, background: meta.color }} /></div>
       </div>
+      <div className="workout-hud-primary-instructions">
+        <strong>WATCH THE GUARDIAN · THEN FOLLOW AT YOUR PACE</strong>
+        <p>{(useAlt ? mission.alternativeInstructions : mission.instructions).join(' ')}</p>
+      </div>
       {mission.mode === 'timer' ? (
         <p className="workout-hud-status">{secondsToStart > 0 ? `NOVA countdown · ${secondsToStart}` : 'Timer mode · self-paced, not camera-verified. Move comfortably.'}</p>
       ) : (
@@ -264,7 +274,12 @@ export default function WorkoutOverlay() {
         <Camera
         exercise={exercise}
         activate={onCameraRep}
-        onStatus={setCameraStatus}
+        onStatus={(status) => {
+          setCameraStatus(status);
+          if (/permission.*(denied|not granted)|camera access is not available|camera unavailable/i.test(status)) {
+            setInputMode('keyboard');
+          }
+        }}
         onFeedback={(feedback) => { setFormFeedback(feedback); window.dispatchEvent(new CustomEvent('reprealm:motion-feedback', { detail: { text: feedback } })); }}
         showPreview={showPreview}
       />
