@@ -8,7 +8,6 @@ import {
   Map as MapIcon,
   Play,
   Settings,
-  Sparkles,
   User,
 } from 'lucide-react';
 import { soundEngine } from '../game/audio';
