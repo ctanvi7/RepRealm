@@ -499,6 +499,10 @@ export const useGameStore = create<GameState>((set, get) => ({
   },
 
   completeIntroCinematic: () => {
+    if (get().introSeen) {
+      get().setOverlay(null);
+      return;
+    }
     set({ introSeen: true, overlay: null, missionPhase: 'idle' });
     persistRpg(get());
     get().introduceMission(0);

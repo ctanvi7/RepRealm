@@ -77,10 +77,10 @@ function App() {
       {screen === 'loading' && <LoadingScreen />}
 
       {/* Stage 2: Translucent Frosted Glass Main Menu */}
-      {screen === 'menu' && <MainMenu />}
+      {screen === 'menu' && overlay !== 'intro' && <MainMenu />}
 
       {/* Stage 3: Game-Native Minimal HUD */}
-      {screen === 'playing' && <GameHUD />}
+      {screen === 'playing' && overlay !== 'intro' && <GameHUD />}
 
       {/* Floating Game Overlays */}
       {overlay === 'workout' && <WorkoutOverlay />}

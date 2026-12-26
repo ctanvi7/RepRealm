@@ -402,6 +402,7 @@ export function AchievementsOverlay() {
 /** Graphics, Audio, Language & System Settings */
 export function SettingsOverlay() {
   const {
+    introSeen,
     graphics,
     audio,
     language,
@@ -417,6 +418,7 @@ export function SettingsOverlay() {
 
   return (
     <ModalShell eyebrow="Performance · Audio · Language" title="Settings" onClose={() => setOverlay(null)}>
+      {introSeen && <button className="ghost-btn" onClick={() => setOverlay('intro')}>Replay story</button>}
       <div className="settings-section">
         <h4>Graphics Preset</h4>
         <div className="preset-row">
