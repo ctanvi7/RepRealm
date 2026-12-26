@@ -14,7 +14,12 @@ export type AnimState =
   | 'celebrate'
   | 'squat'
   | 'march'
-  | 'stretch'\n  | 'wall_press'\n  | 'sit_to_stand'\n  | 'seated_knee_extension'\n  | 'seated_marching'\n  | 'seated_arm_raise';
+  | 'stretch'
+  | 'wall_press'
+  | 'sit_to_stand'
+  | 'seated_knee_extension'
+  | 'seated_marching'
+  | 'seated_arm_raise';
 
 export interface CameraCue {
   target: [number, number, number];
@@ -55,7 +60,12 @@ export interface PlayerBusState {
   restorationVisual: number;
   bridgeVisual: number;
   beaconPulse: number;
-  crystalCollectedVisual: number;\n  bridgeCharge: number;\n  beaconCharge: number;\n  crystalCharge: number;\n  heartCharge: number;\n  energyPulse: number;
+  crystalCollectedVisual: number;
+  bridgeCharge: number;
+  beaconCharge: number;
+  crystalCharge: number;
+  heartCharge: number;
+  energyPulse: number;
   bonusShardsCollected: number;
   respawnFlash: number;
 
@@ -108,7 +118,12 @@ export const playerBus: PlayerBusState = {
   restorationVisual: 0,
   bridgeVisual: 0,
   beaconPulse: 0,
-  crystalCollectedVisual: 0,\n  bridgeCharge: 0,\n  beaconCharge: 0,\n  crystalCharge: 0,\n  heartCharge: 0,\n  energyPulse: 0,
+  crystalCollectedVisual: 0,
+  bridgeCharge: 0,
+  beaconCharge: 0,
+  crystalCharge: 0,
+  heartCharge: 0,
+  energyPulse: 0,
   bonusShardsCollected: 0,
   respawnFlash: 0,
 
