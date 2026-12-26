@@ -6,7 +6,8 @@ type CameraProps = {
   pause?: () => void;
   exercise?: string;
   showPreview?: boolean;
-  onStatus?: (status: string) => void;\n  onFeedback?: (feedback: string) => void;
+  onStatus?: (status: string) => void;
+  onFeedback?: (feedback: string) => void;
 };
 
 /**
@@ -35,7 +36,9 @@ export default function Camera({
     let frame = 0;
     let lastInference = 0;
     let inferenceInterval = 75;
-    let lastVideoTime = -1;\n    let lastFeedback = '';\n    let lastFeedbackAt = 0;
+    let lastVideoTime = -1;
+    let lastFeedback = '';
+    let lastFeedbackAt = 0;
     let analyzer: ReturnType<typeof createMotionAnalyzer>;
     try {
       analyzer = createMotionAnalyzer(exercise);
