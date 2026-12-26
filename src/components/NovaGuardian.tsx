@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Mic, MicOff, Sparkles, Volume2 } from 'lucide-react';
 import { getApiBase } from '../game/apiBase';
+import { DAWN_ATOLL_MISSIONS } from '../game/data';
 import { playerBus } from '../game/playerBus';
 import { LanguageCode, useGameStore } from '../state/gameStore';
 import { soundEngine } from '../game/audio';
@@ -118,7 +119,7 @@ export default function NovaGuardian() {
         chapter: active.chapter,
         missionStep: active.step,
         missionPhase: state.missionPhase,
-        objective: active.step < 4 ? active.step : 'Dawn Atoll restored',
+        objective: DAWN_ATOLL_MISSIONS[active.step]?.title || 'Dawn Atoll restored',
         worldPhase: active.phase,
         restorationPercent: state.kingdomRestoration,
         vitalis: state.vitalis,
@@ -175,6 +176,7 @@ export default function NovaGuardian() {
       analyserRef.current = analyser;
       setStage('ready');
       localStorage.setItem('reprealm.nova.onboarded.v1', '1');
+      localStorage.setItem('reprealm.nova.mic-consent.v1', '1');
       setStatus('NOVA is here. Speak naturally; pause briefly when you finish.');
       await speak(INTRO[language]);
       const data = new Uint8Array(analyser.fftSize);
@@ -231,6 +233,9 @@ export default function NovaGuardian() {
     }).catch(() => { setSarvamAvailable(false); setStatus('Cannot reach the Sarvam service. Gameplay remains available.'); });
     const saved = localStorage.getItem('reprealm.language.v1') as LanguageCode | null;
     if (saved && LANGUAGES.some((item) => item.code === saved)) setLanguage(saved);
+    if (stage === 'ready' && localStorage.getItem('reprealm.nova.mic-consent.v1') === '1' && !streamRef.current) {
+      void beginListening();
+    }
     return () => {
       aliveRef.current = false;
       cancelAnimationFrame(frameRef.current);
@@ -249,6 +254,8 @@ export default function NovaGuardian() {
       if (recorderRef.current?.state === 'recording') recorderRef.current.stop();
       streamRef.current?.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
+      void audioContextRef.current?.close();
+      audioContextRef.current = null;
       stopAudio();
     }
   }, [muted, stopAudio]);
@@ -297,7 +304,7 @@ export default function NovaGuardian() {
           {subtitle && <small>{subtitle}</small>}
         </div>
         <span className="nova-connection">{sarvamAvailable ? 'SARVAM LIVE' : 'OFFLINE'}</span>
-        <button aria-label={muted ? 'Enable microphone' : 'Mute microphone'} onClick={() => {
+        <button aria-label={streamRef.current ? 'Mute microphone' : 'Enable microphone'} onClick={() => {
             if (streamRef.current) setMuted(true);
             else { setMuted(false); void beginListening(); }
           }}>
