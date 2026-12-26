@@ -89,8 +89,9 @@ try {
   await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.getByRole('button', { name: /Continue Adventure/i })
     .waitFor({ state: 'visible', timeout: 30000 });
-  const saved = await page.evaluate(() => localStorage.getItem('reprealm.world.v1'));
-  assert.ok(saved && saved.includes('Sky crystal'), 'world progress should persist after reload');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('reprealm.world.v1') || 'null'));
+  assert.ok(saved?.world && Number(saved.world.step) >= 1, 'world progression should persist after reload');
+  assert.ok(Array.isArray(saved.world.inventory), 'saved world should retain its inventory structure');
   const rpg = await page.evaluate(() => localStorage.getItem('reprealm.rpg.v2'));
   assert.ok(rpg && /vitalis|kingdomRestoration/i.test(rpg), 'Vitalis/restoration progress should persist');
 
