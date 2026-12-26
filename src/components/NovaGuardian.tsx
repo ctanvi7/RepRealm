@@ -100,7 +100,7 @@ export default function NovaGuardian() {
         await new Promise<void>((resolve, reject) => {
           const socketUrl = new URL(`${apiBase}/guest/voice/tts-stream`, window.location.href);
           socketUrl.protocol = socketUrl.protocol === 'https:' ? 'wss:' : 'ws:';
-          socketUrl.searchParams.set('language', 'auto');
+          socketUrl.searchParams.set('language', language);
           const socket = new WebSocket(socketUrl.toString());
           ttsSocketRef.current = socket;
           const mediaSource = new MediaSource();
