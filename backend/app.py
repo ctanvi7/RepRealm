@@ -3,7 +3,7 @@ import json
 import os
 import time
 from collections import defaultdict, deque
-from typing import Literal
+from typing import Any, Literal
 
 import httpx
 from dotenv import load_dotenv
@@ -74,15 +74,24 @@ class Speech(BaseModel):
     language: Language = "en-IN"
 
 
+class ConversationMessage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=1000)
+
+
 class Request(Speech):
     objective: str = Field(max_length=120)
     phase: Literal["ready", "playing", "paused", "complete"]
+    context: dict[str, Any] = Field(default_factory=dict)
+    history: list[ConversationMessage] = Field(default_factory=list, max_length=8)
 
 
 class Decision(BaseModel):
     model_config = ConfigDict(extra="forbid")
     tool: Tool
     value: Literal["en-IN", "hi-IN", "te-IN", "kn-IN", "keyboard", "camera"] | None = None
+    reply: str | None = Field(default=None, max_length=1000)
 
 
 async def provider(path, **kwargs):
@@ -107,22 +116,29 @@ async def provider(path, **kwargs):
 
 async def _run_command(body: Request) -> Decision:
     schema = Decision.model_json_schema()
+    messages = [
+        {
+            "role": "system",
+            "content": (
+                "You are NOVA, the calm, confident guardian companion inside RepRealm: The Floating Kingdoms. "
+                "Choose a game tool only when supported by the player's words and supplied authoritative game context. "
+                "Never invent mission progress, rewards, exercise verification, player position, or unlocked content. "
+                "For ambiguous input use get_current_objectives. "
+                "Write a concise, natural spoken reply in the player's selected language. "
+                "Return one JSON object with tool, optional value, and reply matching " + json.dumps(schema)
+            ),
+        },
+        *[message.model_dump() for message in body.history[-8:]],
+        {
+            "role": "user",
+            "content": body.model_dump_json(exclude={"history"}),
+        },
+    ]
     result = await provider(
         "v1/chat/completions",
         json={
             "model": os.getenv("SARVAM_CHAT_MODEL", "sarvam-105b"),
-            "messages": [
-                {
-                    "role": "system",
-                    "content": (
-                        "You are NOVA, companion for RepRealm: The Floating Kingdoms. "
-                        "Choose a game tool only for an explicit request. "
-                        "For ambiguous input use get_current_objectives. "
-                        "Return a single JSON object matching " + json.dumps(schema)
-                    ),
-                },
-                {"role": "user", "content": body.model_dump_json()},
-            ],
+            "messages": messages,
         },
     )
     try:
@@ -138,6 +154,9 @@ async def _run_speak(body: Speech):
             "text": body.text,
             "language_code": body.language,
             "model": os.getenv("SARVAM_TTS_MODEL", "bulbul:v3"),
+            "speaker": os.getenv("SARVAM_TTS_SPEAKER", "ishita"),
+            "pace": 0.96,
+            "temperature": 0.65,
         },
     )
     audio = result.get("audios")

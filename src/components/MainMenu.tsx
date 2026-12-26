@@ -8,7 +8,6 @@ import {
   Map as MapIcon,
   Play,
   Settings,
-  Sparkles,
   User,
 } from 'lucide-react';
 import { soundEngine } from '../game/audio';
@@ -58,7 +57,6 @@ export default function MainMenu() {
     { label: 'Realm Atlas', icon: <MapIcon size={16} />, onClick: () => openPanel('atlas') },
     { label: 'Fitness Profile', icon: <User size={16} />, onClick: () => openPanel('profile') },
     { label: 'Research Library', icon: <BookOpen size={16} />, onClick: () => openPanel('research'), badge: '29 sources' },
-    { label: 'NOVA Companion', icon: <Sparkles size={16} />, onClick: () => openPanel('nova'), badge: 'AI Voice' },
     { label: 'Inventory', icon: <Backpack size={16} />, onClick: () => openPanel('inventory'), badge: `${world.inventory.length}/5` },
     { label: 'Achievements', icon: <Award size={16} />, onClick: () => openPanel('achievements') },
     { label: 'Settings', icon: <Settings size={16} />, onClick: () => openPanel('settings') },

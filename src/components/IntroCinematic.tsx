@@ -2,26 +2,34 @@ import React, { useEffect, useState } from 'react';
 import { ArrowRight, Pause, Play, Sparkles, X } from 'lucide-react';
 import { soundEngine } from '../game/audio';
 import { getApiBase } from '../game/apiBase';
-import { useGameStore } from '../state/gameStore';
+import { LanguageCode, useGameStore } from '../state/gameStore';
 
-const STORY_BEATS = [
-  {
-    title: 'The Floating Kingdoms',
-    body: 'Long ago, the sky realms were bound together by Vitalis — a luminous energy that lit every bridge, crystal, and hearth.',
-  },
-  {
-    title: 'The Silence',
-    body: 'Vitalis vanished. Bridges collapsed, crystals went dormant, and the kingdoms fell into disconnection.',
-  },
-  {
-    title: 'The Last Realm Guardian',
-    body: 'You are the final Guardian of Dawn Atoll. Every real-world movement you make generates Vitalis, restoring the kingdom one workout at a time.',
-  },
-  {
-    title: 'Your First Task',
-    body: 'The ancient waygate at the island\'s edge lies dormant. Awaken it, and your adventure begins.',
-  },
-];
+const STORY_BEATS: Record<LanguageCode, Array<{ title: string; body: string }>> = {
+  'en-IN': [
+    { title: 'The Floating Kingdoms', body: 'Long ago, the sky realms were bound together by Vitalis — a luminous energy that lit every bridge, crystal, and hearth.' },
+    { title: 'The Silence', body: 'Vitalis vanished. Bridges collapsed, crystals went dormant, and the kingdoms fell into disconnection.' },
+    { title: 'The Last Realm Guardian', body: 'You are the final Guardian of Dawn Atoll. Every real-world movement you make generates Vitalis, restoring the kingdom one workout at a time.' },
+    { title: 'Your First Task', body: "The ancient waygate at the island's edge lies dormant. Awaken it, and your adventure begins." },
+  ],
+  'hi-IN': [
+    { title: 'आकाश में तैरते राज्य', body: 'बहुत समय पहले, Vitalis नाम की दिव्य ऊर्जा ने आकाश के सभी राज्यों को जोड़े रखा था। उसी से हर पुल, क्रिस्टल और दीपक रोशन रहता था।' },
+    { title: 'खामोशी', body: 'Vitalis गायब हो गया। पुल टूट गए, क्रिस्टल बुझ गए और राज्य एक-दूसरे से कट गए।' },
+    { title: 'अंतिम रक्षक', body: 'आप Dawn Atoll के अंतिम रक्षक हैं। आपकी हर वास्तविक गतिविधि Vitalis ऊर्जा बनाती है और धीरे-धीरे इस राज्य को फिर से जीवंत करती है।' },
+    { title: 'आपका पहला लक्ष्य', body: 'द्वीप के किनारे का प्राचीन द्वार निष्क्रिय पड़ा है। उसे जगाइए और अपना सफर शुरू कीजिए।' },
+  ],
+  'te-IN': [
+    { title: 'ఆకాశంలో తేలియాడే రాజ్యాలు', body: 'చాలా కాలం క్రితం, Vitalis అనే ప్రకాశవంతమైన శక్తి ఆకాశ రాజ్యాలన్నింటినీ కలిపి ఉంచేది. ప్రతి వంతెన, స్ఫటికం, దీపం దాని వెలుగుతో మెరిసేవి.' },
+    { title: 'నిశ్శబ్దం', body: 'Vitalis అదృశ్యమైంది. వంతెనలు కూలిపోయాయి, స్ఫటికాలు వెలుతురు కోల్పోయాయి, రాజ్యాల మధ్య అనుబంధం తెగిపోయింది.' },
+    { title: 'చివరి రాజ్య రక్షకుడు', body: 'మీరు Dawn Atoll యొక్క చివరి రక్షకులు. మీరు చేసే ప్రతి నిజమైన శారీరక కదలిక Vitalis శక్తిని సృష్టించి ఈ రాజ్యాన్ని మళ్లీ జీవంతో నింపుతుంది.' },
+    { title: 'మీ మొదటి లక్ష్యం', body: 'ద్వీపం అంచున ఉన్న పురాతన ద్వారం నిద్రాణంగా ఉంది. దాన్ని మేల్కొలిపి మీ సాహసయాత్రను ప్రారంభించండి.' },
+  ],
+  'kn-IN': [
+    { title: 'ಆಕಾಶದಲ್ಲಿ ತೇಲುವ ರಾಜ್ಯಗಳು', body: 'ಬಹಳ ಹಿಂದೆಯೇ, Vitalis ಎಂಬ ಪ್ರಕಾಶಮಾನ ಶಕ್ತಿ ಆಕಾಶದ ರಾಜ್ಯಗಳನ್ನು ಒಂದಾಗಿ ಕೊಂಡಿತ್ತು. ಪ್ರತಿಯೊಂದು ಸೇತುವೆ, ಸ್ಫಟಿಕ ಮತ್ತು ದೀಪವೂ ಅದರ ಬೆಳಕಿನಿಂದ ಹೊಳೆಯುತ್ತಿತ್ತು.' },
+    { title: 'ಮೌನ', body: 'Vitalis ಕಣ್ಮರೆಯಾಯಿತು. ಸೇತುವೆಗಳು ಕುಸಿದವು, ಸ್ಫಟಿಕಗಳು ನಂದಿದವು ಮತ್ತು ರಾಜ್ಯಗಳ ನಡುವಿನ ಸಂಪರ್ಕ ಕಡಿದುಹೋಯಿತು.' },
+    { title: 'ಕೊನೆಯ ರಾಜ್ಯ ರಕ್ಷಕ', body: 'ನೀವು Dawn Atoll‌ನ ಕೊನೆಯ ರಕ್ಷಕರು. ನಿಮ್ಮ ಪ್ರತಿಯೊಂದು ನೈಜ ಚಲನೆಯೂ Vitalis ಶಕ್ತಿಯನ್ನು ಸೃಷ್ಟಿಸಿ ಈ ರಾಜ್ಯವನ್ನು ಮತ್ತೆ ಜೀವಂತಗೊಳಿಸುತ್ತದೆ.' },
+    { title: 'ನಿಮ್ಮ ಮೊದಲ ಗುರಿ', body: 'ದ್ವೀಪದ ಅಂಚಿನಲ್ಲಿರುವ ಪುರಾತನ ದ್ವಾರ ನಿಷ್ಕ್ರಿಯವಾಗಿದೆ. ಅದನ್ನು ಎಚ್ಚರಿಸಿ ನಿಮ್ಮ ಸಾಹಸವನ್ನು ಆರಂಭಿಸಿ.' },
+  ],
+};
 
 export default function IntroCinematic() {
   const {
@@ -37,8 +45,9 @@ export default function IntroCinematic() {
   const [speaking, setSpeaking] = useState(false);
   const [voiceNote, setVoiceNote] = useState('');
 
-  const beat = STORY_BEATS[index];
-  const last = index === STORY_BEATS.length - 1;
+  const beats = STORY_BEATS[language];
+  const beat = beats[index];
+  const last = index === beats.length - 1;
 
   const speak = async () => {
     setSpeaking(true);
