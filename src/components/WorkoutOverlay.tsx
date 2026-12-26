@@ -81,7 +81,7 @@ export default function WorkoutOverlay() {
       missionId: mission.id,
       method: preview ? 'Demonstration preview' : mission.mode === 'timer'
         ? 'Timer-based self-paced activity'
-        : inputMode === 'camera' && !useAlt
+        : inputMode === 'camera' && (!useAlt || step === 1)
           ? 'On-device exercise-specific pose analysis'
           : 'Player-confirmed accessible activity',
       alternativeUsed: useAlt,
