@@ -334,7 +334,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   activeMissionStep: null,
   language: (() => { try { const saved = localStorage.getItem('reprealm.language.v1'); return saved === 'hi-IN' || saved === 'te-IN' || saved === 'kn-IN' ? saved : 'en-IN'; } catch { return 'en-IN'; } })(),
   token: '',
-  inputMode: 'keyboard',
+  inputMode: 'camera',
 
   ...initialRpg,
 
@@ -526,22 +526,10 @@ export const useGameStore = create<GameState>((set, get) => ({
     // player physically reaches it. The compact arrival prompt then asks consent.
     set({ missionPhase: 'introducing', manuallyStartedMission: false, overlay: null });
     playerBus.controlsEnabled = s.screen === 'playing';
-    const { token, language, sarvamAvailable } = s;
-    if (sarvamAvailable || token) {
-      void (async () => {
-        try {
-          const apiBase = getApiBase();
-          const endpoint = token ? `${apiBase}/voice/speak` : `${apiBase}/guest/voice/speak`;
-          const headers = { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) };
-          const res = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify({ text: mission.narration, language }) });
-          if (res.ok) {
-            const data = await res.json();
-            const audio = new Audio(`data:audio/wav;base64,${data.audio}`);
-            await audio.play();
-          }
-        } catch { /* narration unavailable; mission text remains */ }
-      })();
-    }
+    // The mission overlay is event-driven: it appears as soon as the director
+    // introduces the quest. NOVA handles the spoken arrival through its live
+    // conversational path; do not launch a competing one-off TTS request.
+    set({ overlay: 'mission' });
   },
 
   beginMission: (stepOverride) => {
