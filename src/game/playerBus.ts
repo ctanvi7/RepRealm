@@ -55,7 +55,7 @@ export interface PlayerBusState {
   restorationVisual: number;
   bridgeVisual: number;
   beaconPulse: number;
-  crystalCollectedVisual: number;
+  crystalCollectedVisual: number;\n  bridgeCharge: number;\n  beaconCharge: number;\n  crystalCharge: number;\n  heartCharge: number;\n  energyPulse: number;
   bonusShardsCollected: number;
   respawnFlash: number;
 
@@ -108,7 +108,7 @@ export const playerBus: PlayerBusState = {
   restorationVisual: 0,
   bridgeVisual: 0,
   beaconPulse: 0,
-  crystalCollectedVisual: 0,
+  crystalCollectedVisual: 0,\n  bridgeCharge: 0,\n  beaconCharge: 0,\n  crystalCharge: 0,\n  heartCharge: 0,\n  energyPulse: 0,
   bonusShardsCollected: 0,
   respawnFlash: 0,
 
