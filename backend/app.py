@@ -154,9 +154,30 @@ async def _run_command(body: Request) -> Decision:
         },
     )
     try:
-        return Decision.model_validate_json(result["choices"][0]["message"]["content"])
-    except (KeyError, IndexError, TypeError, ValidationError) as exc:
-        raise HTTPException(502, "NOVA received an invalid command.") from exc
+        content = result["choices"][0]["message"]["content"]
+        if isinstance(content, list):
+            content = "".join(
+                item.get("text", "") for item in content
+                if isinstance(item, dict) and isinstance(item.get("text"), str)
+            )
+        if not isinstance(content, str) or not content.strip():
+            raise ValueError("Empty model response")
+        cleaned = content.strip()
+        if cleaned.startswith("```"):
+            cleaned = cleaned.split("\n", 1)[-1].rsplit("```", 1)[0].strip()
+        try:
+            payload = json.loads(cleaned)
+        except json.JSONDecodeError:
+            # Some chat deployments return natural language despite the JSON
+            # instruction. Preserve that useful answer; only structured JSON
+            # is ever allowed to request a game action.
+            start, end = cleaned.find("{"), cleaned.rfind("}")
+            if start < 0 or end <= start:
+                return Decision(tool=None, reply=cleaned[:1000])
+            payload = json.loads(cleaned[start:end + 1])
+        return Decision.model_validate(payload)
+    except (KeyError, IndexError, TypeError, ValueError, ValidationError) as exc:
+        raise HTTPException(502, "NOVA received an unreadable response. Please try again.") from exc
 
 
 async def _run_speak(body: Speech):

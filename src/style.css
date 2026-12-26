@@ -1703,3 +1703,65 @@ input, textarea, select {
 .landing-sarvam-flow span{color:#eff8f5;font-size:.88rem;line-height:1.35;font-weight:600}
 .landing-sarvam-flow>b{color:#7affdf;font-size:1.35rem}
 @media(max-width:900px){.landing-sarvam-flow{align-items:flex-start;flex-direction:column;gap:.55rem}.landing-sarvam-flow>b{transform:rotate(90deg);font-size:1rem;margin-left:.5rem}.landing-sarvam-flow div{width:100%}.landing-sarvam-stack{margin:.8rem 0;padding:.85rem}}
+
+/* Touch-free coaching pass: prioritize readable instruction and a large live view. */
+.quest-arrival {
+  width:min(540px,calc(100vw - 2.3rem));
+  padding:1.25rem 1.35rem;
+  border-width:2px;
+  box-shadow:0 18px 54px rgba(0,0,0,.52),0 0 32px rgba(245,204,120,.14);
+}
+.quest-arrival-top span:not(.quest-arrival-icon) { font-size:.78rem; }
+.quest-arrival-top strong { font-size:clamp(1.35rem,2vw,1.8rem); }
+.quest-arrival p { font-size:1.08rem; line-height:1.55; }
+.quest-arrival-objective { font-size:.98rem; padding:.7rem .8rem; }
+.quest-arrival-actions .gold-btn,.quest-arrival-actions .ghost-btn { padding:.72rem 1rem; font-size:.95rem; }
+.quest-arrival small { font-size:.88rem; line-height:1.5; color:#f0eee4; }
+.workout-hud {
+  width:min(700px,calc(100vw - 2rem));
+  max-height:88vh;
+  padding:1.1rem 1.2rem;
+  border-width:2px;
+  background:rgba(4,19,27,.94);
+}
+.workout-hud-heading span { font-size:.78rem; }
+.workout-hud-heading strong { font-size:clamp(1.35rem,2vw,1.8rem); }
+.workout-hud-heading small { font-size:1rem; color:#f0eee4; }
+.workout-hud-progress { margin:.9rem 0 .65rem; }
+.workout-hud-progress strong { font-size:2rem; }
+.workout-hud-progress span { font-size:1rem; color:#f0eee4; }
+.workout-hud-track { height:10px; }
+.workout-hud-status { font-size:1rem; line-height:1.5; color:#fff; }
+.workout-hud-primary-instructions {
+  margin:.75rem 0;
+  padding:.8rem .9rem;
+  border-left:4px solid var(--gold);
+  border-radius:0 12px 12px 0;
+  background:rgba(245,204,120,.11);
+}
+.workout-hud-primary-instructions strong { display:block; color:#ffe7a8; font-size:.82rem; letter-spacing:.1em; }
+.workout-hud-primary-instructions p { margin:.42rem 0 0; color:#fff; font-size:1.12rem; font-weight:650; line-height:1.55; }
+.workout-hud-action { padding:.65rem .82rem; font-size:.88rem; }
+.workout-hud-form-feedback { font-size:1rem; padding:.65rem .75rem; }
+.motion-camera { margin-top:.8rem; padding:.8rem; border-width:2px; }
+.motion-camera-status { font-size:1rem; line-height:1.45; }
+.motion-camera-status>span { width:12px; height:12px; flex-basis:12px; }
+.motion-position-guide { gap:.8rem; padding:.7rem; }
+.motion-position-guide svg { width:56px; height:86px; flex-basis:56px; }
+.motion-position-guide span { color:#fff; font-size:.94rem; line-height:1.5; }
+.motion-camera-preview { aspect-ratio:16/9; margin-top:.7rem; border:2px solid rgba(98,255,212,.42); border-radius:12px; }
+.nova-guardian-hud { width:min(820px,calc(100vw - 1.5rem)); padding:.8rem 1rem; }
+.nova-guardian-copy strong { font-size:1rem; }
+.nova-guardian-copy span { font-size:.86rem; }
+.nova-guardian-copy small { font-size:1rem; white-space:normal; line-height:1.35; }
+.nova-guardian-hud button { width:42px; height:42px; }
+@media (max-width:760px) {
+  .quest-arrival { left:.6rem; bottom:5.4rem; width:calc(100vw - 1.2rem); padding:.9rem; }
+  .quest-arrival-top strong { font-size:1.22rem; }
+  .quest-arrival p { font-size:.96rem; }
+  .quest-arrival-objective { font-size:.85rem; }
+  .workout-hud { left:.5rem; bottom:.5rem; width:calc(100vw - 1rem); max-height:84vh; padding:.85rem; }
+  .workout-hud-primary-instructions p { font-size:1rem; }
+  .motion-camera-preview { aspect-ratio:4/3; }
+  .nova-guardian-hud { bottom:.35rem; }
+}

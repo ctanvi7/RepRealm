@@ -55,6 +55,8 @@ export default function NovaGuardian() {
   const busyRef = useRef(false);
   const pendingTranscriptRef = useRef<string | null>(null);
   const handleTurnRef = useRef<((input: Blob | string) => Promise<void>) | null>(null);
+  const requestProactiveRef = useRef<((prompt: string) => Promise<void>) | null>(null);
+  const permissionAttemptedRef = useRef(false);
   const aliveRef = useRef(true);
   const sequenceRef = useRef(0);
   const apiBase = getApiBase();
@@ -269,7 +271,7 @@ export default function NovaGuardian() {
         };
         let reply = replies[language][command];
         if (command === 'ready') {
-          if (state.missionPhase === 'introducing' && state.overlay === 'mission') state.beginMission();
+          if (state.missionPhase === 'introducing') state.beginMission();
           else reply = language === 'en-IN' ? 'Follow the glowing waypoint first. I will ask when the mission is ready.' : reply;
         } else if (command === 'wait') {
           if (state.missionPhase === 'introducing') state.deferMission(30);
@@ -354,7 +356,9 @@ export default function NovaGuardian() {
       const actionReply = decision.tool ? state.executeNovaTool(decision) : '';
       const reply = typeof decision.reply === 'string' && decision.reply.trim()
         ? decision.reply.trim()
-        : actionReply;
+        : typeof actionReply === 'string' && actionReply.trim()
+          ? actionReply.trim()
+          : (language === 'hi-IN' ? 'मैंने आपकी बात सुनी, लेकिन जवाब तैयार नहीं हो पाया। क्या आप एक बार फिर कहेंगे?' : language === 'te-IN' ? 'మీ మాట విన్నాను, కానీ సమాధానం సిద్ధం కాలేదు. మరోసారి చెప్పగలరా?' : language === 'kn-IN' ? 'ನಿಮ್ಮ ಮಾತು ಕೇಳಿದೆ, ಆದರೆ ಉತ್ತರ ಸಿದ್ಧವಾಗಲಿಲ್ಲ. ಮತ್ತೊಮ್ಮೆ ಹೇಳುವಿರಾ?' : 'I heard you, but my response did not come through. Could you say that once more?');
       setSubtitle(reply);
       setStatus(`Voice turn · ${Math.round(performance.now() - started)} ms (speech recognition + reasoning; excludes audio playback)`);
       state.pushNovaMessage({ role: 'player', text, language });
@@ -363,7 +367,9 @@ export default function NovaGuardian() {
     } catch (error) {
       setMood('offline');
       playerBus.novaMood = 'idle';
+      const fallback = language === 'hi-IN' ? 'माफ़ कीजिए, मेरा जवाब बीच में रुक गया। कृपया एक बार फिर कहें।' : language === 'te-IN' ? 'క్షమించండి, నా సమాధానం మధ్యలో ఆగిపోయింది. దయచేసి మరోసారి చెప్పండి.' : language === 'kn-IN' ? 'ಕ್ಷಮಿಸಿ, ನನ್ನ ಉತ್ತರ ಮಧ್ಯದಲ್ಲೇ ನಿಂತಿತು. ದಯವಿಟ್ಟು ಮತ್ತೊಮ್ಮೆ ಹೇಳಿ.' : 'Sorry, my reply was interrupted by a connection issue. Please say that again.';
       setStatus(error instanceof Error ? error.message : 'Voice turn failed. You can continue playing.');
+      void speak(fallback);
     } finally {
       busyRef.current = false;
       const pending = pendingTranscriptRef.current;
@@ -442,19 +448,13 @@ export default function NovaGuardian() {
   }, [language, speak, stopAudio]);
 
   useEffect(() => {
-    const prompts: Record<LanguageCode, string> = {
-      'en-IN': "We've reached the objective. I'll demonstrate the movement first. Are you ready? Say I'm ready, or tell me to wait.",
-      'hi-IN': 'हम उद्देश्य तक पहुँच गए हैं। पहले मैं गतिविधि दिखाऊँगी। क्या आप तैयार हैं? तैयार होने पर कहें, या मुझे रुकने के लिए कहें।',
-      'te-IN': 'మనం లక్ష్యానికి చేరుకున్నాం. ముందుగా కదలికను చూపిస్తాను. మీరు సిద్ధంగా ఉన్నారా? సిద్ధమైతే చెప్పండి, లేదా వేచి ఉండమని చెప్పండి.',
-      'kn-IN': 'ನಾವು ಗುರಿಯನ್ನು ತಲುಪಿದ್ದೇವೆ. ಮೊದಲು ಚಲನೆಯನ್ನು ತೋರಿಸುತ್ತೇನೆ. ನೀವು ಸಿದ್ಧರಿದ್ದೀರಾ? ಸಿದ್ಧವಾದಾಗ ಹೇಳಿ ಅಥವಾ ಕಾಯಲು ಹೇಳಿ.',
-    };
-    const onArrival = () => { void speak(prompts[language]); };
+    const onArrival = () => { void requestProactiveRef.current?.('A quest waypoint has just been reached. Welcome the player to this mission, explain the purpose of the objective in a fresh natural sentence, describe the exercise and the character demonstration, then ask whether they are ready. Do not begin the physical activity until the player confirms readiness.'); };
     window.addEventListener('reprealm:mission-arrival', onArrival);
     return () => window.removeEventListener('reprealm:mission-arrival', onArrival);
-  }, [language, speak]);
+  }, [language]);
 
   const requestProactive = useCallback(async (prompt: string) => {
-    if (!sarvamAvailable || !streamRef.current || mutedRef.current || busyRef.current) return;
+    if (sarvamAvailable === false || mutedRef.current || busyRef.current) return;
     busyRef.current = true;
     try {
       const state = useGameStore.getState();
@@ -475,27 +475,51 @@ export default function NovaGuardian() {
         completedMissionIds: state.completedMissionIds,
         language,
       };
+      const mission = DAWN_ATOLL_MISSIONS[active.step];
       const result = await call('command', {
         text: prompt,
         language,
         phase: active.phase,
         objective: String(context.objective),
-        context,
-        history: state.novaMessages.slice(-6).map((message) => ({
+        context: {
+          ...context,
+          currentMission: mission ? {
+            id: mission.id, title: mission.title, subtitle: mission.subtitle,
+            activityId: mission.activityId, instructions: mission.instructions,
+            targetValue: mission.targetValue, unitLabel: mission.unitLabel,
+            worldEffect: mission.worldEffect, energyType: mission.energyType,
+          } : null,
+        },
+        session_summary: state.novaMessages.slice(-8).map((message) =>
+          `${message.role === 'player' ? 'Player' : message.role === 'nova' ? 'NOVA' : 'Context'}: ${message.text.slice(0, 220)}`
+        ).join('\n').slice(0, 1400) || null,
+        history: state.novaMessages.slice(-10).filter((message) => message.role !== 'system').map((message) => ({
           role: message.role === 'player' ? 'user' : 'assistant',
           content: message.text,
         })),
       });
-      if (typeof result.reply === 'string' && result.reply.trim() && aliveRef.current) {
-        setSubtitle(result.reply.trim());
-        await speak(result.reply.trim());
+      const actionReply = result.tool ? state.executeNovaTool(result) : '';
+      const reply = typeof result.reply === 'string' && result.reply.trim()
+        ? result.reply.trim()
+        : typeof actionReply === 'string' && actionReply.trim()
+          ? actionReply.trim()
+          : '';
+      if (reply && aliveRef.current) {
+        state.pushNovaMessage({ role: 'system', text: prompt, language });
+        state.pushNovaMessage({ role: 'nova', text: reply, language, action: result.tool, live: true });
+        setSubtitle(reply);
+        await speak(reply);
       }
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'NOVA could not prepare guidance.');
+      const fallback = language === 'hi-IN' ? 'मिशन की जानकारी अभी नहीं मिल रही। आप चमकते हुए लक्ष्य की ओर बढ़ते रहें।' : language === 'te-IN' ? 'మిషన్ వివరాలు ఇప్పుడే అందడం లేదు. మెరుస్తున్న లక్ష్యం వైపు కొనసాగండి.' : language === 'kn-IN' ? 'ಮಿಷನ್ ವಿವರಗಳು ಈಗ ಲಭ್ಯವಿಲ್ಲ. ಹೊಳೆಯುವ ಗುರಿಯತ್ತ ಮುಂದುವರಿಯಿರಿ.' : 'I could not reach the mission guide just now. Keep following the glowing objective; I am still here.';
+      await speak(fallback);
     } finally {
       busyRef.current = false;
     }
   }, [call, language, sarvamAvailable, speak]);
+
+  requestProactiveRef.current = requestProactive;
 
   useEffect(() => {
     let lastEventAt = 0;
@@ -513,6 +537,7 @@ export default function NovaGuardian() {
   }, [requestProactive]);
 
   const beginListening = useCallback(async () => {
+    permissionAttemptedRef.current = true;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
@@ -626,7 +651,8 @@ export default function NovaGuardian() {
       };
       frameRef.current = requestAnimationFrame(tick);
     } catch {
-      setStatus('Microphone permission was not granted. You can still explore; enable NOVA voice later in settings.');
+      try { localStorage.setItem('reprealm.nova.mic-denied.v1', '1'); } catch {}
+      setStatus('Microphone permission was not granted. Voice is off; you can still explore and use the visible controls.');
       setStage('ready');
       localStorage.setItem('reprealm.nova.onboarded.v1', '1');
       setMood('offline');
@@ -641,9 +667,6 @@ export default function NovaGuardian() {
     }).catch(() => { setSarvamAvailable(false); setStatus('Cannot reach the Sarvam service. Gameplay remains available.'); });
     const saved = localStorage.getItem('reprealm.language.v1') as LanguageCode | null;
     if (saved && LANGUAGES.some((item) => item.code === saved)) setLanguage(saved);
-    if (stage === 'ready' && localStorage.getItem('reprealm.nova.mic-consent.v1') === '1' && !streamRef.current) {
-      void beginListening();
-    }
     return () => {
       aliveRef.current = false;
       cancelAnimationFrame(frameRef.current);
@@ -660,6 +683,12 @@ export default function NovaGuardian() {
       playerBus.novaMood = 'idle';
     };
   }, [apiBase, setLanguage, setSarvamAvailable]);
+
+  useEffect(() => {
+    if (screen === 'playing' && stage === 'ready' && !muted && !streamRef.current && !permissionAttemptedRef.current && localStorage.getItem('reprealm.nova.mic-denied.v1') !== '1') {
+      void beginListening();
+    }
+  }, [screen, stage, muted, beginListening]);
 
   useEffect(() => {
     if (muted) {
@@ -681,7 +710,7 @@ export default function NovaGuardian() {
   const chooseLanguage = (code: LanguageCode) => {
     setLanguage(code);
     localStorage.setItem('reprealm.language.v1', code);
-    setStage('consent');
+    setStage('ready');
   };
 
   return (
