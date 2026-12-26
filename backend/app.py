@@ -3,7 +3,7 @@ import json
 import os
 import time
 from collections import defaultdict, deque
-from typing import Literal
+from typing import Any, Literal
 
 import httpx
 from dotenv import load_dotenv
@@ -77,12 +77,15 @@ class Speech(BaseModel):
 class Request(Speech):
     objective: str = Field(max_length=120)
     phase: Literal["ready", "playing", "paused", "complete"]
+    context: dict[str, Any] = Field(default_factory=dict)
+    history: list[dict[str, str]] = Field(default_factory=list, max_length=12)
 
 
 class Decision(BaseModel):
     model_config = ConfigDict(extra="forbid")
     tool: Tool
     value: Literal["en-IN", "hi-IN", "te-IN", "kn-IN", "keyboard", "camera"] | None = None
+    reply: str | None = Field(default=None, max_length=1000)
 
 
 async def provider(path, **kwargs):
@@ -115,13 +118,18 @@ async def _run_command(body: Request) -> Decision:
                 {
                     "role": "system",
                     "content": (
-                        "You are NOVA, companion for RepRealm: The Floating Kingdoms. "
-                        "Choose a game tool only for an explicit request. "
+                        "You are NOVA, the calm, confident guardian companion inside RepRealm: The Floating Kingdoms. "
+                        "Choose a game tool only when supported by the player's words and supplied authoritative game context. "
+                        "Never invent mission progress, rewards, exercise verification, player position, or unlocked content. "
                         "For ambiguous input use get_current_objectives. "
-                        "Return a single JSON object matching " + json.dumps(schema)
+                        "Write a concise, natural spoken reply in the player's selected language. "
+                        "Return one JSON object with tool, optional value, and reply matching " + json.dumps(schema)
                     ),
                 },
                 {"role": "user", "content": body.model_dump_json()},
+                *body.history[-8:],
+                {"role": "user", "content": "Authoritative live game context: " + json.dumps(body.context, ensure_ascii=False)},
+
             ],
         },
     )
@@ -138,6 +146,9 @@ async def _run_speak(body: Speech):
             "text": body.text,
             "language_code": body.language,
             "model": os.getenv("SARVAM_TTS_MODEL", "bulbul:v3"),
+            "speaker": os.getenv("SARVAM_TTS_SPEAKER", "priya"),
+            "pace": 0.96,
+            "temperature": 0.65,
         },
     )
     audio = result.get("audios")
