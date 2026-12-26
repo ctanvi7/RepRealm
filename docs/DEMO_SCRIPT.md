@@ -31,3 +31,9 @@
    - Open Daily Restoration: a fresh, date-seeded 3–5 minute session adapted to the player's energy, with streak and collectible rewards — a reason to return tomorrow.
    - Close with the three Sarvam integrations (Saaras STT → Sarvam 105B → Bulbul TTS), the unique value proposition (movement as magical power), and the live deployment link.
 
+
+## Synthetic demonstrator and evidence requirements
+
+For the movement sequence, feed timed exercise footage into Chromium's virtual camera or OBS and capture the actual RepRealm preview, MediaPipe landmarks, tracking status and workout counter. Keep the disclosure “AI-generated exercise footage processed by RepRealm's actual computer vision engine” visible for generated input. Start from a disclosed mission checkpoint with zero movement credit. Show rewards and restoration only after an accepted camera event. Keep failed takes in the technical report. Use the same demonstrator across exercises when generation access permits. Include “Simulated player input. Live Sarvam processing” for generated speech. Distinguish observed endpoint decisions from tools actually executed in gameplay.
+
+The first production trial exposed the V6 legacy gesture event regression. PR #19 restored the exercise-specific camera contract and passed branch and main CI. Render deploy dep-dcnu87l9fdbs73f3jng0 is live at 9cca578c. A synthetic knee-extension take reached calibration and tracking recovery on the hosted camera feed with no accepted reps. The unchanged analyzer accepted zero on both the 202-frame synthetic seated replay and the 134-frame licensed squat replay. A separately captured live Sarvam round trip returned a seated-alternative decision and Telugu language switch with actual Bulbul audio. The release evidence cut makes no claim of physical acceptance or camera-earned restoration.
