@@ -82,25 +82,114 @@ export default function NovaGuardian() {
     setMood('speaking');
     playerBus.novaMood = 'speaking';
     soundEngine.setDucked(true);
+    const finish = () => {
+      if (seq !== sequenceRef.current) return;
+      audioRef.current = null;
+      soundEngine.setDucked(false);
+      setMood(mutedRef.current ? 'idle' : 'listening');
+      playerBus.novaMood = mutedRef.current ? 'idle' : 'listening';
+    };
     try {
-      const data = await call('speak', { text, language });
-      if (!aliveRef.current || seq !== sequenceRef.current) return;
-      const audio = new Audio(`data:audio/wav;base64,${data.audio}`);
-      audioRef.current = audio;
-      audio.onended = () => {
-        if (seq !== sequenceRef.current) return;
-        audioRef.current = null;
-        soundEngine.setDucked(false);
-        setMood(muted ? 'idle' : 'listening');
-        playerBus.novaMood = muted ? 'idle' : 'listening';
-      };
-      await audio.play();
+      if (typeof MediaSource !== 'undefined' && MediaSource.isTypeSupported('audio/mpeg')) {
+        await new Promise<void>((resolve, reject) => {
+          const socketUrl = new URL(`${apiBase}/guest/voice/tts-stream`, window.location.href);
+          socketUrl.protocol = socketUrl.protocol === 'https:' ? 'wss:' : 'ws:';
+          socketUrl.searchParams.set('language', language);
+          const socket = new WebSocket(socketUrl.toString());
+          const mediaSource = new MediaSource();
+          const audio = new Audio();
+          const objectUrl = URL.createObjectURL(mediaSource);
+          audio.src = objectUrl;
+          audioRef.current = audio;
+          let sourceBuffer: SourceBuffer | null = null;
+          let queue: Uint8Array[] = [];
+          let final = false;
+          let started = false;
+          let settled = false;
+          const settle = (error?: Error) => {
+            if (settled) return;
+            settled = true;
+            if (error) reject(error); else resolve();
+          };
+          const appendNext = () => {
+            if (!sourceBuffer || sourceBuffer.updating || !queue.length) {
+              if (final && sourceBuffer && !sourceBuffer.updating && queue.length === 0 && mediaSource.readyState === 'open') {
+                try { mediaSource.endOfStream(); } catch {}
+              }
+              return;
+            }
+            try { sourceBuffer.appendBuffer(queue.shift()!); }
+            catch (error) { settle(error instanceof Error ? error : new Error('Audio stream buffer failed')); }
+          };
+          mediaSource.addEventListener('sourceopen', () => {
+            try {
+              sourceBuffer = mediaSource.addSourceBuffer('audio/mpeg');
+              sourceBuffer.addEventListener('updateend', appendNext);
+              socket.send(JSON.stringify({ type: 'text', data: { text } }));
+              socket.send(JSON.stringify({ type: 'flush' }));
+            } catch (error) { settle(error instanceof Error ? error : new Error('Audio stream unavailable')); }
+          }, { once: true });
+          socket.onmessage = (event) => {
+            try {
+              const message = JSON.parse(String(event.data));
+              if (message.type === 'audio' && typeof message.data?.audio === 'string') {
+                const binary = atob(message.data.audio);
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+                queue.push(bytes);
+                appendNext();
+                if (!started) {
+                  started = true;
+                  void audio.play().then(() => settle()).catch((error) => settle(error));
+                }
+              } else if (message.type === 'event' && message.data?.event_type === 'final') {
+                final = true;
+                appendNext();
+                socket.close();
+                if (!started) settle(new Error('Sarvam returned no audio chunks'));
+              } else if (message.type === 'error' || message.type === 'proxy.error') {
+                settle(new Error(message.data?.message || message.message || 'Sarvam streaming TTS failed'));
+              }
+            } catch { /* Ignore non-JSON frames. */ }
+          };
+          socket.onerror = () => settle(new Error('Streaming voice connection failed'));
+          socket.onclose = () => {
+            if (!started && !settled) settle(new Error('Streaming voice closed before audio arrived'));
+          };
+          audio.onended = () => {
+            if (seq === sequenceRef.current) finish();
+            URL.revokeObjectURL(objectUrl);
+          };
+          audio.onerror = () => settle(new Error('The browser could not play streamed audio'));
+          const timeout = window.setTimeout(() => settle(new Error('Streaming voice timed out')), 12000);
+          const clear = () => window.clearTimeout(timeout);
+          // Resolve/reject wrappers clear the bounded connection timeout.
+          const originalResolve = resolve;
+          const originalReject = reject;
+          void originalResolve; void originalReject;
+          mediaSource.addEventListener('sourceended', clear, { once: true });
+        }).catch(async () => {
+          const data = await call('speak', { text, language });
+          if (!aliveRef.current || seq !== sequenceRef.current) return;
+          const fallback = new Audio(`data:audio/wav;base64,${data.audio}`);
+          audioRef.current = fallback;
+          fallback.onended = finish;
+          await fallback.play();
+        });
+      } else {
+        const data = await call('speak', { text, language });
+        if (!aliveRef.current || seq !== sequenceRef.current) return;
+        const audio = new Audio(`data:audio/wav;base64,${data.audio}`);
+        audioRef.current = audio;
+        audio.onended = finish;
+        await audio.play();
+      }
     } catch (error) {
       soundEngine.setDucked(false);
       setMood('offline');
       setStatus(error instanceof Error ? error.message : 'NOVA voice is unavailable.');
     }
-  }, [call, language, muted]);
+  }, [apiBase, call, language]);
 
   const handleTurn = useCallback(async (input: Blob | string) => {
     if (!aliveRef.current || busyRef.current || mutedRef.current || blob.size === 0) return;
