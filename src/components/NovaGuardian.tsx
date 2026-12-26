@@ -454,7 +454,7 @@ export default function NovaGuardian() {
   }, [language]);
 
   const requestProactive = useCallback(async (prompt: string) => {
-    if (!sarvamAvailable || mutedRef.current || busyRef.current) return;
+    if (sarvamAvailable === false || mutedRef.current || busyRef.current) return;
     busyRef.current = true;
     try {
       const state = useGameStore.getState();
@@ -512,6 +512,8 @@ export default function NovaGuardian() {
       }
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'NOVA could not prepare guidance.');
+      const fallback = language === 'hi-IN' ? 'मिशन की जानकारी अभी नहीं मिल रही। आप चमकते हुए लक्ष्य की ओर बढ़ते रहें।' : language === 'te-IN' ? 'మిషన్ వివరాలు ఇప్పుడే అందడం లేదు. మెరుస్తున్న లక్ష్యం వైపు కొనసాగండి.' : language === 'kn-IN' ? 'ಮಿಷನ್ ವಿವರಗಳು ಈಗ ಲಭ್ಯವಿಲ್ಲ. ಹೊಳೆಯುವ ಗುರಿಯತ್ತ ಮುಂದುವರಿಯಿರಿ.' : 'I could not reach the mission guide just now. Keep following the glowing objective; I am still here.';
+      await speak(fallback);
     } finally {
       busyRef.current = false;
     }
