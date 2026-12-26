@@ -67,17 +67,24 @@ export default function Camera({
           'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/wasm',
         );
         if (closed) return;
-        pose = await PoseLandmarker.createFromOptions(wasm, {
+        const options = {
           baseOptions: {
             modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
-            delegate: 'GPU',
           },
           runningMode: 'VIDEO',
           numPoses: 1,
           minPoseDetectionConfidence: 0.55,
           minPosePresenceConfidence: 0.55,
           minTrackingConfidence: 0.55,
-        });
+        };
+        try {
+          pose = await PoseLandmarker.createFromOptions(wasm, {
+            ...options, baseOptions: { ...options.baseOptions, delegate: 'GPU' },
+          });
+        } catch {
+          // Fall back for devices/browsers without a compatible WebGL delegate.
+          pose = await PoseLandmarker.createFromOptions(wasm, options);
+        }
         if (closed) { pose.close(); return; }
         report('Calibrating your comfortable starting position…');
 
@@ -146,7 +153,14 @@ export default function Camera({
         <span className={status.startsWith('Tracking · good') ? 'tracking-good' : status.startsWith('Tracking') ? 'tracking-fair' : 'tracking-neutral'} />
         <strong>{status}</strong>
       </div>
-      <p>Keep the full movement area visible. Camera frames are analyzed on this device and are not uploaded by the pose tracker.</p>
+      <div className="motion-position-guide" aria-label="Camera positioning guide">
+        <svg viewBox="0 0 72 112" role="img" aria-label="Full-body positioning silhouette">
+          <circle cx="36" cy="13" r="8" fill="none" stroke="currentColor" strokeWidth="2.5"/>
+          <path d="M36 23 L36 60 M36 32 L19 49 M36 32 L53 49 M36 60 L21 91 M36 60 L51 91" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round"/>
+          <path d="M10 102 H62" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 3" opacity=".6"/>
+        </svg>
+        <span>Frame your full body for standing movements. For seated movements, keep hips, knees and ankles in view. Avoid strong backlight.</span>
+      </div>
       <button type="button" className="alt-toggle" onClick={() => setPreviewVisible(v => !v)}>
         {previewVisible ? 'Hide camera preview' : 'Show camera preview'}
       </button>
