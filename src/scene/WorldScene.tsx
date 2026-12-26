@@ -975,7 +975,7 @@ function MissionMarker() {
         playerBus.x - playerBus.questTarget[0],
         playerBus.z - playerBus.questTarget[2],
       );
-      if (missionPhase === 'introducing' && screen === 'playing' && overlay === null && distance < 3.6 && !arrivalHandled.current) {
+      if (missionPhase === 'introducing' && screen === 'playing' && overlay === null && distance < 5.2 && !arrivalHandled.current) {
         arrivalHandled.current = true;
         playerBus.controlsEnabled = false;
         triggerCameraCue(playerBus.questTarget, [0, 2.5, 6.5], 2.4);
