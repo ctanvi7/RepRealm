@@ -43,7 +43,8 @@ export default function WorkoutOverlay() {
     return 'squat';
   }, [mission.anim, step, useAlt, chairStand]);
 
-  const exerciseLabel = useAlt ? mission.alternativeName : ({ squat: 'Squat', march: 'Gentle marching', stretch: 'Shoulder mobility', interact: 'Wall press' } as Record<string, string>)[mission.anim] || 'Guided movement';\n  const done = progress >= mission.targetValue;
+  const exerciseLabel = useAlt ? mission.alternativeName : ({ squat: 'Squat', march: 'Gentle marching', stretch: 'Shoulder mobility', interact: 'Wall press' } as Record<string, string>)[mission.anim] || 'Guided movement';
+  const done = progress >= mission.targetValue;
   const pct = Math.min(100, Math.round(progress / mission.targetValue * 100));
   const progressRef = useRef(progress);
   const recordProgress = (next: number) => {
@@ -204,7 +205,8 @@ export default function WorkoutOverlay() {
         <div className="workout-hud-mark" style={{ color: meta.color }}>✦</div>
         <div className="workout-hud-heading">
           <span>VITALIS QUEST · {meta.label.toUpperCase()}</span>
-          <strong>{mission.title}</strong>\n          <small>{exerciseLabel}</small>
+          <strong>{mission.title}</strong>
+          <small>{exerciseLabel}</small>
         </div>
         <button className="workout-hud-icon" onClick={pause} aria-label="Pause adventure" title="Pause adventure"><Pause size={16}/></button>
       </div>
@@ -255,7 +257,9 @@ export default function WorkoutOverlay() {
         <summary>Exercise guidance &amp; safety</summary>
         <p>{(useAlt ? mission.alternativeInstructions : mission.instructions).join(' ')}</p>
         <small>{mission.safetyNote}</small>
-        <small>Why this activity: {mission.whySelected}</small>\n        <small>Reward: {mission.energyReward} {meta.label} · {mission.xpReward} XP · {mission.vitalisReward} Vitalis</small>\n        <small>Research references: {mission.sourceIds.join(', ')}</small>
+        <small>Why this activity: {mission.whySelected}</small>
+        <small>Reward: {mission.energyReward} {meta.label} · {mission.xpReward} XP · {mission.vitalisReward} Vitalis</small>
+        <small>Research references: {mission.sourceIds.join(', ')}</small>
       </details>
       {done && <p className="workout-hud-complete" role="status">Energy channelled · the realm is responding…</p>}
     </section>
