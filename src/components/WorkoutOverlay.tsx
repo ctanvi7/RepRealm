@@ -7,6 +7,10 @@ import { getApiBase } from '../game/apiBase';
 import { DAWN_ATOLL_MISSIONS, ENERGY_META } from '../game/data';
 import { useGameStore } from '../state/gameStore';
 
+function readSessionValue(key: string): string | null {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+
 /** Compact, non-blocking workout HUD. Optional detail is deliberately tucked away. */
 export default function WorkoutOverlay() {
   const {
@@ -17,10 +21,10 @@ export default function WorkoutOverlay() {
   const mission = DAWN_ATOLL_MISSIONS[Math.min(step, DAWN_ATOLL_MISSIONS.length - 1)];
   const meta = ENERGY_META[mission.energyType];
   const sessionKey = `reprealm.workout.v5.${mission.id}`;
-  const [useAlt, setUseAlt] = useState(() => profile?.position === 'Seated' || localStorage.getItem(`${sessionKey}.alt`) === '1');
+  const [useAlt, setUseAlt] = useState(() => { const saved = readSessionValue(`${sessionKey}.alt`); return saved === null ? profile?.position === 'Seated' : saved === '1'; });
   const [chairStand, setChairStand] = useState(false);
-  const [progress, setProgress] = useState(() => Math.min(mission.targetValue, Math.max(0, Number(localStorage.getItem(sessionKey)) || 0)));
-  const [secondsToStart, setSecondsToStart] = useState(() => Number(localStorage.getItem(sessionKey)) > 0 ? 0 : 3);
+  const [progress, setProgress] = useState(() => Math.min(mission.targetValue, Math.max(0, Number(readSessionValue(sessionKey)) || 0)));
+  const [secondsToStart, setSecondsToStart] = useState(() => Number(readSessionValue(sessionKey)) > 0 ? 0 : 3);
   const [cameraStatus, setCameraStatus] = useState('Camera off · manual controls available');
   const [formFeedback, setFormFeedback] = useState('');
   const [voiceNote, setVoiceNote] = useState('');
