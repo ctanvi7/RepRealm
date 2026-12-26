@@ -1,3 +1,4 @@
+import { playSpeech } from '../game/speech.mjs';
 import React, { useEffect, useRef, useState } from 'react';
 import { Mic, MicOff, Send, Sparkles, Square, Volume2, X } from 'lucide-react';
 import { soundEngine } from '../game/audio';
@@ -221,7 +222,7 @@ export default function NovaPanel() {
         playerBus.novaMood = 'idle';
         soundEngine.setDucked(false);
       };
-      await audioRef.current.play();
+      await playSpeech(audioRef.current);
     } catch (err) {
       setStatus(err instanceof Error ? err.message : 'Voice playback failed.');
       setSpeaking(false);

@@ -136,7 +136,7 @@ export default function Camera({
                   countdownUntil = time + 3000;
                   callbacks.current.onFeedback?.("Three, two, one. Begin when you're ready.");
                 }
-                if (analysis.feedback && (analysis.feedback !== lastFeedback || time - lastFeedbackAt > 5000)) {
+                if (analysis.event?.type !== 'rep' && analysis.feedback && (analysis.feedback !== lastFeedback || time - lastFeedbackAt > 5000)) {
                   lastFeedback = analysis.feedback;
                   lastFeedbackAt = time;
                   callbacks.current.onFeedback?.(analysis.feedback);
@@ -180,7 +180,7 @@ export default function Camera({
           <path d="M36 23 L36 60 M36 32 L19 49 M36 32 L53 49 M36 60 L21 91 M36 60 L51 91" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round"/>
           <path d="M10 102 H62" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 3" opacity=".6"/>
         </svg>
-        <span>{exercise === 'squat' ? 'Use a front or slight oblique view to show both knees and ankles. A single view cannot verify every alignment detail.' : exercise === 'wall_press' ? 'Use a side or slight oblique view so shoulders, elbows and wrists remain visible.' : exercise.includes('march') ? 'Use a front or slight oblique view with hips, knees and ankles visible.' : 'Use a front view with shoulders, elbows and wrists visible. Avoid strong backlight.'} Keep your full movement area in frame.</span>
+        <span>{exercise === 'squat' ? 'Use a front or slight oblique view to show both knees and ankles. A single view cannot verify every alignment detail.' : exercise === 'seated_knee_extension' ? 'Sit side-on so your hip, knee and ankle are visible. Begin with your foot resting.' : exercise === 'sit_to_stand' ? 'Use a slight angle with both hips, knees and ankles in frame. Start seated.' : exercise === 'wall_press' ? 'Use a side or slight oblique view so shoulders, elbows and wrists remain visible.' : exercise.includes('march') ? 'Use a front or slight oblique view with hips, knees and ankles visible.' : 'Use a front view with shoulders, elbows and wrists visible. Avoid strong backlight.'} Keep your full movement area in frame.</span>
       </div>
       <div className="motion-camera-preview" hidden={!previewVisible}>
         <video ref={video} muted playsInline />

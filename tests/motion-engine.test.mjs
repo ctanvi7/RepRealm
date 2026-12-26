@@ -177,3 +177,16 @@ test('confidence gate is conservative and does not infer form from occluded land
   assert.equal(a.push(frame, clock.value += 75).status, 'lost');
   assert.equal(a.getProgress().reps, 0);
 });
+
+test('seated knee extension counts with only the camera-facing leg visible', () => {
+  const analyzer = createMotionAnalyzer('seated_knee_extension');
+  let time = 0;
+  const sample = (angle, frames) => Array.from({ length: frames }, () => {
+    const pose = poseFor('seated_knee_extension', angle);
+    return analyzer.push(pose.map((point, index) => [23, 25, 27].includes(index) ? point : null), time += 75);
+  });
+  sample(105, 30);
+  assert.equal(analyzer.getProgress().calibrated, true);
+  assert.equal(sample(165, 12).filter(result => result.event).length, 0);
+  assert.equal(sample(105, 12).filter(result => result.event?.type === 'rep').length, 1);
+});

@@ -1,3 +1,4 @@
+import { playSpeech } from '../game/speech.mjs';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pause, Play, SkipForward } from 'lucide-react';
 import { playerBus, triggerCameraCue } from '../game/playerBus';
@@ -119,7 +120,7 @@ export default function IntroCinematic({ welcome = false }: { welcome?: boolean 
       audio.onended = advance;
       audio.onerror = fallback;
       if (pausedRef.current) { waiting = false; clearTimeout(deadline); }
-      else await audio.play();
+      else await playSpeech(audio, 2);
     }).catch(fallback);
 
     return () => {
@@ -146,7 +147,7 @@ export default function IntroCinematic({ welcome = false }: { welcome?: boolean 
       soundEngine.setDucked(false);
     } else {
       const audio = audioRef.current;
-      if (audio) void audio.play().catch(() => audio.dispatchEvent(new Event('error')));
+      if (audio) void playSpeech(audio, 2).catch(() => audio.dispatchEvent(new Event('error')));
     }
   };
 

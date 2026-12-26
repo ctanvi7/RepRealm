@@ -1,3 +1,4 @@
+import { isSpeechPlaying, playSpeech } from '../game/speech.mjs';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Mic, MicOff, Sparkles, Volume2 } from 'lucide-react';
 import { getApiBase } from '../game/apiBase';
@@ -61,6 +62,8 @@ export default function NovaGuardian() {
   const aliveRef = useRef(true);
   const sequenceRef = useRef(0);
   const apiBase = getApiBase();
+  const stopRepSpeech = useRef(() => {});
+  const repPlayback = useRef<{ audio: HTMLAudioElement | null; controller: AbortController } | null>(null);
 
   const call = useCallback(async (path: string, body: unknown, form = false) => {
     const response = await fetch(`${apiBase}/guest/voice/${path}`, {
@@ -85,7 +88,9 @@ export default function NovaGuardian() {
   }, [muted]);
 
   const speak = useCallback(async (text: string) => {
-    if (!text || mutedRef.current || useGameStore.getState().overlay === 'intro') return;
+    if (!text || mutedRef.current || ['intro', 'welcome'].includes(useGameStore.getState().overlay ?? '')) return;
+    audioRef.current?.pause();
+    ttsSocketRef.current?.close();
     const seq = ++sequenceRef.current;
     setSubtitle(text);
     setMood('speaking');
@@ -148,9 +153,9 @@ export default function NovaGuardian() {
                 for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
                 queue.push(bytes);
                 appendNext();
-                if (!started) {
+                if (!started && seq === sequenceRef.current) {
                   started = true;
-                  void audio.play().then(() => settle()).catch((error) => settle(error));
+                  void playSpeech(audio).then(() => settle()).catch((error) => settle(error));
                 }
               } else if (message.type === 'event' && message.data?.event_type === 'final') {
                 final = true;
@@ -179,13 +184,16 @@ export default function NovaGuardian() {
           const originalReject = reject;
           void originalResolve; void originalReject;
           mediaSource.addEventListener('sourceended', clear, { once: true });
-        }).catch(async () => {
+        }).catch(async (error) => {
+          if (error?.name === 'AbortError' || seq !== sequenceRef.current) return;
+          audioRef.current?.pause();
+          ttsSocketRef.current?.close();
           const data = await call('speak', { text, language });
           if (!aliveRef.current || seq !== sequenceRef.current) return;
           const fallback = new Audio(`data:audio/wav;base64,${data.audio}`);
           audioRef.current = fallback;
           fallback.onended = finish;
-          await fallback.play();
+          await playSpeech(fallback);
         });
       } else {
         const data = await call('speak', { text, language });
@@ -193,10 +201,12 @@ export default function NovaGuardian() {
         const audio = new Audio(`data:audio/wav;base64,${data.audio}`);
         audioRef.current = audio;
         audio.onended = finish;
-        await audio.play();
+        await playSpeech(audio);
       }
     } catch (error) {
+      if (seq !== sequenceRef.current) return;
       soundEngine.setDucked(false);
+      if (error instanceof DOMException && error.name === 'AbortError') { finish(); return; }
       setMood('offline');
       setStatus(error instanceof Error ? error.message : 'NOVA voice is unavailable.');
     }
@@ -205,6 +215,83 @@ export default function NovaGuardian() {
   useEffect(() => {
     if (overlay === 'intro' && (audioRef.current || ttsSocketRef.current)) stopAudio();
   }, [overlay, stopAudio]);
+
+  useEffect(() => {
+    const tally: Record<LanguageCode, (count: number, target: number) => string> = {
+      'en-IN': (count, target) => count === target ? `${count}. Set complete.` : `${count}.`,
+      'hi-IN': (count, target) => count === target ? `${count}। सेट पूरा हुआ।` : `${count}।`,
+      'te-IN': (count, target) => count === target ? `${count}. సెట్ పూర్తి అయింది.` : `${count}.`,
+      'kn-IN': (count, target) => count === target ? `${count}. ಸೆಟ್ ಪೂರ್ಣವಾಯಿತು.` : `${count}.`,
+    };
+    let pending: { count: number; target: number } | null = null;
+    let closed = false;
+    const next = async () => {
+      if (closed || repPlayback.current || !pending) return;
+      const { count, target } = pending;
+      pending = null;
+      const controller = new AbortController();
+      const job = { audio: null as HTMLAudioElement | null, controller };
+      repPlayback.current = job;
+      let timeout = window.setTimeout(() => controller.abort(), 6500);
+      try {
+        const token = useGameStore.getState().token;
+        const response = await fetch(`${apiBase}/${token ? 'voice' : 'guest/voice'}/speak`, {
+          method: 'POST', signal: controller.signal,
+          headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+          body: JSON.stringify({ text: tally[language](count, target), language }),
+        });
+        if (!response.ok) throw new Error('NOVA could not read the rep count.');
+        const { audio: encoded } = await response.json();
+        if (closed || controller.signal.aborted) return;
+        if (typeof encoded !== 'string' || !encoded) throw new Error('NOVA returned no rep audio.');
+        window.clearTimeout(timeout);
+        const audio = new Audio(`data:audio/wav;base64,${encoded}`);
+        job.audio = audio;
+        await new Promise<void>((resolve, reject) => {
+          const finish = () => resolve();
+          const fail = () => reject(new Error('NOVA rep audio could not play.'));
+          audio.addEventListener('ended', finish, { once: true });
+          audio.addEventListener('error', fail, { once: true });
+          audio.addEventListener('speechinterrupted', finish, { once: true });
+          controller.signal.addEventListener('abort', finish, { once: true });
+          timeout = window.setTimeout(fail, 8000);
+          void playSpeech(audio, 1).catch(reject);
+        });
+      } catch (error) {
+        if (!closed && !controller.signal.aborted && !(error instanceof DOMException && error.name === 'AbortError')) {
+          setStatus('Rep audio unavailable. The on-screen count is still active.');
+        }
+      } finally {
+        window.clearTimeout(timeout);
+        job.audio?.pause();
+        if (repPlayback.current === job) repPlayback.current = null;
+        if (!closed) void next();
+      }
+    };
+    const onRep = (event: Event) => {
+      const { count, target } = (event as CustomEvent).detail ?? {};
+      if (!Number.isInteger(count) || !Number.isInteger(target) || count < 1 || count > target) return;
+      // Keep the spoken count current when several reps complete during synthesis.
+      pending = { count, target };
+      void next();
+    };
+    stopRepSpeech.current = () => {
+      pending = null;
+      repPlayback.current?.controller.abort();
+      repPlayback.current?.audio?.pause();
+    };
+    window.addEventListener('reprealm:rep-counted', onRep);
+    return () => {
+      closed = true;
+      window.removeEventListener('reprealm:rep-counted', onRep);
+      stopRepSpeech.current();
+      repPlayback.current = null;
+    };
+  }, [apiBase, language]);
+
+  useEffect(() => {
+    if (screen !== 'playing' || ['intro', 'welcome'].includes(overlay ?? '')) stopRepSpeech.current();
+  }, [screen, overlay]);
 
   const handleTurn = useCallback(async (input: Blob | string) => {
     if (!aliveRef.current || mutedRef.current || (typeof input !== 'string' && input.size === 0)) return;
@@ -438,7 +525,7 @@ export default function NovaGuardian() {
     };
     const onFeedback = (event: Event) => {
       const text = (event as CustomEvent).detail?.text;
-      if (typeof text !== 'string' || !text) return;
+      if (typeof text !== 'string' || !text || text.startsWith('Calibrating') || repPlayback.current) return;
       const now = Date.now();
       if (text === lastText && now - lastAt < 5000) return;
       if (now - lastAt < 2800) return;
@@ -629,7 +716,7 @@ export default function NovaGuardian() {
           bargeStartedRef.current = 0;
         }
         const recorder = recorderRef.current;
-        if (!realtimeActiveRef.current && !audioRef.current && !busyRef.current && rms > 0.035) {
+        if (!realtimeActiveRef.current && !isSpeechPlaying() && !busyRef.current && rms > 0.035) {
           lastVoiceRef.current = now;
           if (!speechStartedRef.current && typeof MediaRecorder !== 'undefined') {
             const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '';
@@ -768,7 +855,7 @@ export default function NovaGuardian() {
           }}>
           {streamRef.current ? <MicOff size={16} /> : <Mic size={16} />}
         </button>
-        <button aria-label="Stop NOVA speaking" onClick={stopAudio}><Volume2 size={16} /></button>
+        <button aria-label="Stop NOVA speaking" onClick={() => { stopAudio(); stopRepSpeech.current(); }}><Volume2 size={16} /></button>
       </div>
     </>
   );
