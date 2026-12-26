@@ -332,7 +332,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   screen: 'loading',
   overlay: null,
   activeMissionStep: null,
-  language: 'en-IN',
+  language: (() => { try { const saved = localStorage.getItem('reprealm.language.v1'); return saved === 'hi-IN' || saved === 'te-IN' || saved === 'kn-IN' ? saved : 'en-IN'; } catch { return 'en-IN'; } })(),
   token: '',
   inputMode: 'keyboard',
 
@@ -375,7 +375,10 @@ export const useGameStore = create<GameState>((set, get) => ({
     set({ profile });
   },
 
-  setLanguage: (language) => set({ language }),
+  setLanguage: (language) => {
+    try { localStorage.setItem('reprealm.language.v1', language); } catch {}
+    set({ language });
+  },
   setToken: (token) => set({ token }),
   setInputMode: (inputMode) => set({ inputMode }),
   setPreview: (preview) => set({ preview }),
