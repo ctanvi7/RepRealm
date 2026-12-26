@@ -81,9 +81,11 @@ export default function WorkoutOverlay() {
     playerBus.animTimer = 0;
     playerBus.controlsEnabled = false;
     return () => {
-      playerBus.anim = 'idle';
-      playerBus.exerciseAnim = 'idle';
-      playerBus.animTimer = 0;
+      if (!completed.current) {
+        playerBus.anim = 'idle';
+        playerBus.exerciseAnim = 'idle';
+        playerBus.animTimer = 0;
+      }
     };
   }, [exercise]);
 
