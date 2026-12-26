@@ -6,7 +6,11 @@
 - **V5 base / rollback commit (`main`):** `b2c71ec0042eabe6dbe4ea62701faf64431c1253` (NOVA V4 merged via PR #5)
 - **Production dependency:** Zero dependency on your local laptop — the app is self-contained inside the Render Docker image (procedural 3D world, textures, shaders, and Web Audio sound engine).
 
-## Current V5 handoff\n\nV5 adds compact cinematic quest UI, explicit readiness gating, waypoint-driven mission discovery, exercise-specific on-device motion analysis, multilingual deterministic voice commands, character exercise animations, and incremental world energy. See [V5 motion-coaching notes](V5_MOTION_COACHING.md) and [current status](STATUS.md). The branch is not merged or deployed. Real-camera acceptance is pending; do not treat synthetic CI as real-world accuracy evidence.\n\n## Safe Maintenance Tasks While Travelling
+## Current V5 handoff
+
+V5 adds compact cinematic quest UI, explicit readiness gating, waypoint-driven mission discovery, exercise-specific on-device motion analysis, multilingual deterministic voice commands, character exercise animations, and incremental world energy. See [V5 motion-coaching notes](V5_MOTION_COACHING.md) and [current status](STATUS.md). The branch is not merged or deployed. Real-camera acceptance is pending; do not treat synthetic CI as real-world accuracy evidence.
+
+## Safe Maintenance Tasks While Travelling
 
 If you wish to ship small, safe daily updates remotely:
 1. Tune Dawn Atoll mission copy or loading tips in `src/game/data.ts`.
