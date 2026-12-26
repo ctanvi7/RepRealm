@@ -24,6 +24,7 @@ const INTRO: Record<LanguageCode, string> = {
 type Mood = 'idle' | 'listening' | 'thinking' | 'speaking' | 'offline';
 
 export default function NovaGuardian() {
+  const screen = useGameStore((s) => s.screen);
   const language = useGameStore((s) => s.language);
   const setLanguage = useGameStore((s) => s.setLanguage);
   const sarvamAvailable = useGameStore((s) => s.sarvamAvailable);
@@ -40,6 +41,7 @@ export default function NovaGuardian() {
   const streamRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const realtimeSocketRef = useRef<WebSocket | null>(null);
+  const ttsSocketRef = useRef<WebSocket | null>(null);
   const realtimeActiveRef = useRef(false);
   const scriptProcessorRef = useRef<ScriptProcessorNode | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -70,6 +72,8 @@ export default function NovaGuardian() {
     sequenceRef.current += 1;
     audioRef.current?.pause();
     audioRef.current = null;
+    ttsSocketRef.current?.close();
+    ttsSocketRef.current = null;
     soundEngine.setDucked(false);
     playerBus.novaMood = mutedRef.current ? 'idle' : 'listening';
     setMood(mutedRef.current ? 'idle' : 'listening');
@@ -96,6 +100,7 @@ export default function NovaGuardian() {
           socketUrl.protocol = socketUrl.protocol === 'https:' ? 'wss:' : 'ws:';
           socketUrl.searchParams.set('language', language);
           const socket = new WebSocket(socketUrl.toString());
+          ttsSocketRef.current = socket;
           const mediaSource = new MediaSource();
           const audio = new Audio();
           const objectUrl = URL.createObjectURL(mediaSource);
@@ -154,6 +159,7 @@ export default function NovaGuardian() {
           };
           socket.onerror = () => settle(new Error('Streaming voice connection failed'));
           socket.onclose = () => {
+            if (ttsSocketRef.current === socket) ttsSocketRef.current = null;
             if (!started && !settled) settle(new Error('Streaming voice closed before audio arrived'));
           };
           audio.onended = () => {
@@ -672,7 +678,7 @@ export default function NovaGuardian() {
 
   return (
     <>
-      {stage !== 'ready' && (
+      {stage !== 'ready' && screen === 'playing' && (
         <div className="nova-onboarding" role="dialog" aria-modal="true" aria-label="Meet NOVA">
           <div className="nova-onboarding-card">
             <div className="nova-guardian-mark"><Sparkles size={28} /></div>
