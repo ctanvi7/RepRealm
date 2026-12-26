@@ -721,7 +721,7 @@ export default function NovaGuardian() {
 
   return (
     <>
-      {stage !== 'ready' && screen === 'playing' && (
+      {stage !== 'ready' && screen === 'playing' && !localStorage.getItem('reprealm.language.v1') && (
         <div className="nova-onboarding" role="dialog" aria-modal="true" aria-label="Meet NOVA">
           <div className="nova-onboarding-card">
             <div className="nova-guardian-mark"><Sparkles size={28} /></div>
