@@ -5,6 +5,7 @@ import { DAWN_ATOLL_MISSIONS } from '../game/data';
 import { playerBus } from '../game/playerBus';
 import { LanguageCode, useGameStore } from '../state/gameStore';
 import { soundEngine } from '../game/audio';
+import { matchVoiceCommand } from '../game/voiceCommands.mjs';
 
 const LANGUAGES: Array<{ code: LanguageCode; native: string; english: string }> = [
   { code: 'en-IN', native: 'English', english: 'English' },
@@ -113,6 +114,78 @@ export default function NovaGuardian() {
       if (!text) return;
       setSubtitle(text);
       const state = useGameStore.getState();
+      const command = matchVoiceCommand(text, language);
+      if (command) {
+        const replies: Record<LanguageCode, Record<string, string>> = {
+          'en-IN': {
+            ready: "You're ready. We'll begin gently. You can pause at any time.",
+            wait: "Of course. Take your time. The waypoint will wait.",
+            pause: "Adventure paused. Rest for as long as you need.",
+            stop: "This session is stopped. Your completed progress is safe.",
+            repeat: "I'll repeat the movement demonstration.",
+            easier: "Let's switch to an accessible, gentler option.",
+            next: "I'll guide you to the current glowing objective.",
+            break: "Take a break. We'll continue only when you're ready.",
+            pain: "Let's stop the movement now. Rest, and ask someone nearby for help if you feel unwell or symptoms continue.",
+          },
+          'hi-IN': {
+            ready: "ठीक है। हम धीरे-धीरे शुरू करेंगे। आप कभी भी विराम ले सकते हैं।",
+            wait: "बिल्कुल। आराम से समय लें। रास्ता यहीं रहेगा।",
+            pause: "आपका सफ़र रोक दिया गया है। जितना समय चाहिए आराम करें।",
+            stop: "सत्र रोक दिया गया है। आपकी पूरी हुई प्रगति सुरक्षित है।",
+            repeat: "मैं गतिविधि का प्रदर्शन फिर से दोहराऊँगी।",
+            easier: "आइए, एक आसान और सुविधाजनक विकल्प चुनें।",
+            next: "मैं आपको अगले चमकते उद्देश्य तक ले चलूँगी।",
+            break: "आराम करें। तैयार होने पर ही आगे बढ़ेंगे।",
+            pain: "अभी गतिविधि रोकते हैं। आराम करें और अस्वस्थ महसूस होने पर पास के किसी व्यक्ति से मदद लें।",
+          },
+          'te-IN': {
+            ready: "సరే. మనం నెమ్మదిగా ప్రారంభిద్దాం. ఎప్పుడైనా విరామం తీసుకోవచ్చు.",
+            wait: "పర్వాలేదు. మీకు సమయం తీసుకోండి. మార్గసూచిక వేచి ఉంటుంది.",
+            pause: "ఆటను నిలిపివేశాం. మీకు కావలసినంత విశ్రాంతి తీసుకోండి.",
+            stop: "ఈ సెషన్ ఆగింది. పూర్తయిన పురోగతి భద్రంగా ఉంది.",
+            repeat: "కదలిక ప్రదర్శనను మళ్లీ చూపిస్తాను.",
+            easier: "సులభమైన, అనుకూలమైన ఎంపికకు మారుదాం.",
+            next: "ప్రస్తుత లక్ష్యానికి నేను మార్గనిర్దేశం చేస్తాను.",
+            break: "విరామం తీసుకోండి. మీరు సిద్ధమైనప్పుడే కొనసాగిద్దాం.",
+            pain: "ఇప్పుడే కదలికను ఆపుదాం. విశ్రాంతి తీసుకోండి; అస్వస్థత కొనసాగితే దగ్గరలోని వ్యక్తి సహాయం తీసుకోండి.",
+          },
+          'kn-IN': {
+            ready: "ಸರಿ. ನಿಧಾನವಾಗಿ ಪ್ರಾರಂಭಿಸೋಣ. ಯಾವಾಗ ಬೇಕಾದರೂ ವಿರಾಮ ಪಡೆಯಬಹುದು.",
+            wait: "ಖಂಡಿತ. ಸಮಯ ತೆಗೆದುಕೊಳ್ಳಿ. ಮಾರ್ಗಸೂಚಿ ಕಾಯುತ್ತದೆ.",
+            pause: "ಆಟವನ್ನು ವಿರಾಮಗೊಳಿಸಲಾಗಿದೆ. ನಿಮಗೆ ಬೇಕಾದಷ್ಟು ವಿಶ್ರಾಂತಿ ಪಡೆಯಿರಿ.",
+            stop: "ಈ ಅವಧಿ ನಿಲ್ಲಿಸಲಾಗಿದೆ. ಪೂರ್ಣಗೊಂಡ ಪ್ರಗತಿ ಸುರಕ್ಷಿತವಾಗಿದೆ.",
+            repeat: "ಚಲನೆಯ ಪ್ರದರ್ಶನವನ್ನು ಮತ್ತೆ ತೋರಿಸುತ್ತೇನೆ.",
+            easier: "ಸುಲಭವಾದ ಮತ್ತು ಅನುಕೂಲಕರ ಆಯ್ಕೆಗೆ ಬದಲಾಯಿಸೋಣ.",
+            next: "ಪ್ರಸ್ತುತ ಗುರಿಯತ್ತ ನಾನು ಮಾರ್ಗದರ್ಶನ ನೀಡುತ್ತೇನೆ.",
+            break: "ವಿರಾಮ ತೆಗೆದುಕೊಳ್ಳಿ. ನೀವು ಸಿದ್ಧರಾದಾಗ ಮಾತ್ರ ಮುಂದುವರಿಯೋಣ.",
+            pain: "ಈಗ ಚಲನೆಯನ್ನು ನಿಲ್ಲಿಸೋಣ. ವಿಶ್ರಾಂತಿ ಪಡೆಯಿರಿ; ಅಸ್ವಸ್ಥತೆ ಮುಂದುವರಿದರೆ ಹತ್ತಿರದವರ ಸಹಾಯ ಪಡೆಯಿರಿ.",
+          },
+        };
+        let reply = replies[language][command];
+        if (command === 'ready') {
+          if (state.missionPhase === 'introducing' && state.overlay === 'mission') state.beginMission();
+          else reply = language === 'en-IN' ? 'Follow the glowing waypoint first. I will ask when the mission is ready.' : reply;
+        } else if (command === 'wait') {
+          if (state.missionPhase === 'introducing') state.deferMission(600);
+          else if (state.overlay === 'workout') state.pauseMission();
+        } else if (command === 'pause' || command === 'break' || command === 'pain') {
+          if (state.overlay === 'workout' || state.missionPhase === 'introducing') state.pauseMission();
+        } else if (command === 'stop') {
+          state.executeNovaTool({ tool: 'stop_game' });
+        } else if (command === 'repeat') {
+          window.dispatchEvent(new CustomEvent('reprealm:repeat-demonstration'));
+        } else if (command === 'easier') {
+          window.dispatchEvent(new CustomEvent('reprealm:easier-exercise'));
+        } else if (command === 'next') {
+          reply = state.executeNovaTool({ tool: 'get_current_objectives' });
+        }
+        state.pushNovaMessage({ role: 'player', text, language });
+        state.pushNovaMessage({ role: 'nova', text: reply, language, live: true });
+        setSubtitle(reply);
+        await speak(reply);
+        return;
+      }
       const active = state.preview || state.world;
       const context = {
         player: { x: playerBus.x, y: playerBus.y, z: playerBus.z, yaw: playerBus.yaw },
