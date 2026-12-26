@@ -63,6 +63,9 @@ try {
   // The first waypoint is world-space and does not block exploration.
   await page.waitForTimeout(3200);
   // The first portal is within the initial spawn's discovery radius.
+  const arrival = page.locator('.quest-arrival');
+  await arrival.waitFor({ state: 'visible', timeout: 20000 });
+  assert.match(await arrival.innerText(), /NEW OBJECTIVE/i, 'mission should surface automatically without opening a menu');
   const ready = page.getByRole('button', { name: /I'm ready/i });
   await ready.waitFor({ state: 'visible', timeout: 20000 });
   await page.screenshot({ path: `${dir}/mission-1-waypoint.png` });
