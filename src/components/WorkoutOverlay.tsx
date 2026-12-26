@@ -23,7 +23,7 @@ export default function WorkoutOverlay() {
   const [secondsToStart, setSecondsToStart] = useState(() => Number(localStorage.getItem(sessionKey)) > 0 ? 0 : 3);
   const [cameraStatus, setCameraStatus] = useState('Camera off · manual controls available');
   const [voiceNote, setVoiceNote] = useState('');
-  const [speaking, setSpeaking] = useState(false);
+  const [speaking, setSpeaking] = useState(false);\n  const [slowDemo, setSlowDemo] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [showPreview, setShowPreview] = useState(true);
   const completed = useRef(false);
@@ -167,16 +167,25 @@ export default function WorkoutOverlay() {
   };
 
   useEffect(() => {
+    playerBus.demoSpeed = slowDemo ? 0.58 : 1;
+    return () => { playerBus.demoSpeed = 1; };
+  }, [slowDemo]);
+
+  useEffect(() => {
     const repeat = () => { void speakInstructions(); };
+    const slow = () => {
+      setSlowDemo(true);
+      setVoiceNote('NOVA slowed the character demonstration.');
+    };
     const easier = () => {
       setUseAlt(true);
       setInputMode('keyboard');
       setVoiceNote('Accessible movement selected. Use the gentle instructions and confirm each completed movement.');
     };
-    window.addEventListener('reprealm:repeat-demonstration', repeat);
+    window.addEventListener('reprealm:repeat-demonstration', repeat);\n    window.addEventListener('reprealm:slow-demonstration', slow);
     window.addEventListener('reprealm:easier-exercise', easier);
     return () => {
-      window.removeEventListener('reprealm:repeat-demonstration', repeat);
+      window.removeEventListener('reprealm:repeat-demonstration', repeat);\n      window.removeEventListener('reprealm:slow-demonstration', slow);
       window.removeEventListener('reprealm:easier-exercise', easier);
     };
   }, [speaking, sarvamAvailable, token, language, useAlt, mission.id]);
@@ -214,7 +223,7 @@ export default function WorkoutOverlay() {
             <CameraIcon size={14}/>{inputMode === 'camera' ? 'Camera on' : 'Enable camera'}
           </button>
         )}
-        <button className="workout-hud-action" onClick={speakInstructions}><Volume2 size={14}/>{speaking ? 'Stop NOVA' : 'Hear guidance'}</button>
+        <button className="workout-hud-action" onClick={speakInstructions}><Volume2 size={14}/>{speaking ? 'Stop NOVA' : 'Hear guidance'}</button>\n        <button className={`workout-hud-action ${slowDemo ? 'is-active' : ''}`} onClick={() => setSlowDemo(v => !v)}>{slowDemo ? 'Normal demo speed' : 'Slow demonstration'}</button>
         <button className={`workout-hud-action ${useAlt ? 'is-active' : ''}`} onClick={() => { setUseAlt(v => { const next = !v; try { localStorage.setItem(`${sessionKey}.alt`, next ? '1' : '0'); } catch {} return next; }); setInputMode('keyboard'); }}>
           <Accessibility size={14}/>{useAlt ? 'Accessible mode' : 'Easier option'}
         </button>
