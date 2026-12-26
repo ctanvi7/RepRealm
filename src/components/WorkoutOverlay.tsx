@@ -66,6 +66,14 @@ export default function WorkoutOverlay() {
   }, [exercise]);
 
   useEffect(() => {
+    if (mission.mode === 'timer' && secondsToStart === 3) {
+      window.dispatchEvent(new CustomEvent('reprealm:motion-feedback', {
+        detail: { text: "Three, two, one. Begin when you're ready." },
+      }));
+    }
+  }, [mission.id, mission.mode]);
+
+  useEffect(() => {
     if (mission.mode !== 'timer') return;
     if (secondsToStart > 0) {
       const id = window.setTimeout(() => setSecondsToStart(v => Math.max(0, v - 1)), 1000);
