@@ -320,7 +320,7 @@ async def guest_realtime_tts(websocket: WebSocket):
         await websocket.close(code=1008 if os.getenv("SARVAM_API_KEY") else 1013)
         return
     await websocket.accept()
-    model = os.getenv("SARVAM_TTS_STREAM_MODEL", "bulbul:v4-flash")
+    model = os.getenv("SARVAM_TTS_STREAM_MODEL", "bulbul:v3")
     upstream_url = "wss://api.sarvam.ai/text-to-speech/ws?" + urlencode({
         "model": model, "send_completion_event": "true"
     })
