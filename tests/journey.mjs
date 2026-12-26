@@ -68,13 +68,16 @@ try {
     // NOVA requests microphone permission automatically after language choice.
     // Headless CI may deny it; gameplay continues with accessible controls.
   }
-  // New players are shown the four-beat Vitalis story intro.
-  for (let beat = 0; beat < 4; beat += 1) {
-    const continueButton = page.getByRole('button', { name: /Enter Dawn Atoll|Continue/i });
-    await continueButton.waitFor({ state: 'visible', timeout: 10000 });
-    await continueButton.click();
-    if (beat < 3) await page.waitForTimeout(300);
-  }
+  // The story advances without navigation clicks, even with voice unavailable.
+  const story = page.getByRole('dialog', { name: 'Realm Introduction' });
+  await story.getByRole('heading', { name: 'The Floating Kingdoms' }).waitFor();
+  await story.getByRole('button', { name: 'Pause story' }).press('Enter');
+  await story.getByRole('button', { name: 'Resume story' }).waitFor();
+  await page.screenshot({ path: `${dir}/story-cinematic.png` });
+  assert.equal(await story.getByRole('button', { name: /^Continue$/i }).count(), 0);
+  await story.getByRole('button', { name: 'Resume story' }).press('Enter');
+  await story.getByRole('heading', { name: 'Your First Task' }).waitFor({ timeout: 45000 });
+  await story.waitFor({ state: 'hidden', timeout: 20000 });
 
   // The first waypoint is world-space and does not block exploration.
   await page.waitForTimeout(3200);

@@ -23,3 +23,7 @@ PR #10 merged at fcfbe708. CI 51937006566 passed the desktop and mobile gameplay
 Phase 2 first increment preserves the launch language choice through entry and skips the repeated in-world language picker. Automated fitness profile, spoken profile answers and consent checkpoint regression testing remain open.
 
 PR #11 passed browser CI 51937688479 and merged as cf60135. Render deploy dep-dcnprmss728c73f3i5bg is live at that commit. Fresh production Chromium confirmed the persisted English selection and no duplicate picker. Health returned 200 with guest access and voice configured. A generated English guest round trip on the preceding launch deployment returned 200 from Bulbul, Saaras and the command endpoint and selected pause_game. Streaming latency, real microphone and camera, Indian-language verification and judging points remain unmeasured. Continue with a persisted first-run flow that waits for NOVA introduction completion or an explicit skip before opening the optional profile.
+
+## Animated story introduction
+
+The four manual story cards are replaced by automatic shots in the live 3D world, with localized captions and Bulbul narration when available. Pause and skip remain available. Missing audio uses the same cinematic with a caption reading interval. The browser journey checks pause, resume, automatic progression and entry into the first quest. Optional voice-guided fitness profile, cross-language acceptance and microphone and camera testing remain open.

@@ -1787,3 +1787,31 @@ input, textarea, select {
   .landing-layout { grid-template-rows: auto; }
   .landing-hero h2 { font-size: clamp(2rem, 8vw, 4rem); }
 }
+
+/* The story uses the same live 3D scene as the adventure. */
+.story-film { position: fixed; inset: 0; z-index: 70; display: grid; align-content: end; isolation: isolate; padding: clamp(1rem, 4vw, 4rem); padding-bottom: max(1rem, env(safe-area-inset-bottom)); overflow-y: auto; }
+.story-grade, .story-light { pointer-events: none; position: fixed; inset: 0; z-index: -1; }
+.story-grade { background: linear-gradient(0deg,#050e16 1%,#050e16d9 16%,transparent 64%), linear-gradient(#050e1699,transparent 27%); }
+.story-light { background: radial-gradient(ellipse at 57% 39%, #91ffdf28, transparent 47%); animation: story-reveal 1.4s ease both; }
+.story-shot-1 .story-light { background: radial-gradient(ellipse at center, transparent 20%, #020612ad 88%); }
+.story-shot-2 .story-light { background: radial-gradient(ellipse at 48% 36%, #ca9aff30, transparent 46%); }
+.story-shot-3 .story-light { background: radial-gradient(ellipse at 53% 43%, #ffcc713f, transparent 48%); }
+.story-caption { max-width: 49rem; animation: story-caption-in .6s ease both; }
+.story-caption h2 { margin: 0 0 .35rem; font: 600 clamp(1.65rem, 5vw, 4rem)/1.06 var(--font-display); color: #fff4d3; text-shadow: 0 2px 14px #050e16; }
+.story-caption p { margin: 0; color: #f0f8f6; font-size: clamp(.95rem, 2vw, 1.2rem); line-height: 1.45; text-shadow: 0 1px 6px #000; }
+.story-caption small { color: #f5cc78; }
+.story-tools { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; margin-top: .85rem; }
+.story-chapters { display: flex; gap: .3rem; margin-right: .5rem; }
+.story-chapters i { display: block; width: 1.4rem; height: .2rem; background: #9ba5a4; }
+.story-chapters i.lit { background: #f5cc78; }
+.story-film button:focus-visible { outline: 2px solid #ffdb91; outline-offset: 3px; }
+.story-paused .story-light, .story-paused .story-caption { animation-play-state: paused; }
+@keyframes story-reveal { from { opacity: 0; } to { opacity: 1; } }
+@keyframes story-caption-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .story-caption, .story-light { animation: none; } }
+.story-light i { position: absolute; left: calc(16% + var(--mote) * 6%); top: calc(23% + mod(var(--mote) * 13%, 41%)); width: 4px; aspect-ratio: 1; border-radius: 50%; color: #aeffe8; background: currentColor; box-shadow: 0 0 13px 3px currentColor; animation: story-mote 4s calc(var(--mote) * -.37s) ease-in-out infinite; }
+.story-shot-1 .story-light i { opacity: .16; }
+.story-shot-3 .story-light i { color: #ffe3a1; }
+.story-paused .story-light i { animation-play-state: paused; }
+@keyframes story-mote { 0%,100% { transform: translate3d(0,18px,0); opacity: .15; } 50% { transform: translate3d(16px,-25px,0); opacity: .85; } }
+@media (prefers-reduced-motion: reduce) { .story-light i { animation: none; opacity: .25; } }

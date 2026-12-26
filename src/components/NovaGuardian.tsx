@@ -25,6 +25,7 @@ type Mood = 'idle' | 'listening' | 'thinking' | 'speaking' | 'offline';
 
 export default function NovaGuardian() {
   const screen = useGameStore((s) => s.screen);
+  const overlay = useGameStore((s) => s.overlay);
   const language = useGameStore((s) => s.language);
   const setLanguage = useGameStore((s) => s.setLanguage);
   const sarvamAvailable = useGameStore((s) => s.sarvamAvailable);
@@ -691,10 +692,10 @@ export default function NovaGuardian() {
   }, [screen, stage]);
 
   useEffect(() => {
-    if (screen === 'playing' && stage === 'ready' && !muted && !streamRef.current && !permissionAttemptedRef.current && localStorage.getItem('reprealm.nova.mic-denied.v1') !== '1') {
+    if (screen === 'playing' && overlay !== 'intro' && stage === 'ready' && !muted && !streamRef.current && !permissionAttemptedRef.current && localStorage.getItem('reprealm.nova.mic-denied.v1') !== '1') {
       void beginListening();
     }
-  }, [screen, stage, muted, beginListening]);
+  }, [screen, overlay, stage, muted, beginListening]);
 
   useEffect(() => {
     if (muted) {
@@ -749,7 +750,7 @@ export default function NovaGuardian() {
           </div>
         </div>
       )}
-      <div hidden={screen !== 'playing'} className={`nova-guardian-hud mood-${mood}`} aria-live="polite">
+      <div hidden={screen !== 'playing' || overlay === 'intro'} className={`nova-guardian-hud mood-${mood}`} aria-live="polite">
         <div className="nova-guardian-orb"><Sparkles size={17} /></div>
         <div className="nova-guardian-copy">
           <strong>NOVA</strong>

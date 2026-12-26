@@ -45,7 +45,9 @@ function App() {
     const onKey = (e: KeyboardEvent) => {
       if (e.code === 'Escape') {
         const s = useGameStore.getState();
-        if (s.overlay) {
+        if (s.overlay === 'intro') {
+          s.completeIntroCinematic();
+        } else if (s.overlay) {
           s.setOverlay(null);
         } else if (s.screen === 'playing') {
           s.openMainMenu();
