@@ -1,83 +1,196 @@
-import React,{useEffect,useRef,useState} from 'react';
-import {tracker,exerciseAnalyzer} from './motion.mjs';
-import {AlertCircle,CheckCircle2,User,UserX} from 'lucide-react';
-export default function Camera({activate,pause}:any){
-  const video=useRef<HTMLVideoElement>(null),overlay=useRef<HTMLCanvasElement>(null);
-  const callbacks=useRef({activate,pause});callbacks.current={activate,pause};
-  const [status,set]=useState('Opening local tracker…');
-  const [confidence,setConfidence]=useState(0);
-  const [reps,setReps]=useState(0);
-  const [phase,setPhase]=useState('setup');
-  const [denied,setDenied]=useState(false);
-  useEffect(()=>{let closed=false,stream:MediaStream,pose:any,frame=0;
-  const detect=tracker();const analyze=exerciseAnalyzer();
-  async function start(){
-    setDenied(false);
-    try{
-      const {FilesetResolver,PoseLandmarker}=await import('@mediapipe/tasks-vision');
-      const wasm=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/wasm');
-      if(closed)return;
-      pose=await PoseLandmarker.createFromOptions(wasm,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'},runningMode:'VIDEO',numPoses:1});
-      if(closed){pose.close();return}
-      stream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480},audio:false});
-      if(closed){stream.getTracks().forEach(t=>t.stop());return}
-      const v=video.current!;v.srcObject=stream;await v.play();let previous=-1,lastTime=0;
-      function loop(time:number){
-        if(closed)return;
-        if(v.readyState>=2 && previous!==v.currentTime && time-lastTime>65){
-          lastTime=time;previous=v.currentTime;
-          const points=pose.detectForVideo(v,time).landmarks[0];
-          const ev=detect(points,time);
-          const feed=analyze(points,time);
-          setConfidence(Math.round(feed.confidence*100));
-          setReps(feed.reps);setPhase(feed.phase);
-          const ctx=overlay.current?.getContext('2d');
-          if(ctx){
-            ctx.clearRect(0,0,320,240);
-            ctx.strokeStyle='#efcf7f';ctx.lineWidth=3;
-            for(const [a,b] of [[11,12],[12,14],[14,16],[11,13],[13,15],[11,23],[12,24],[23,24]]){
-              if(points?.[a]?.visibility>.75 && points[b].visibility>.75){
-                ctx.beginPath();ctx.moveTo(points[a].x*320,points[a].y*240);
-                ctx.lineTo(points[b].x*320,points[b].y*240);ctx.stroke()
+import React, { useEffect, useRef, useState } from 'react';
+import { createMotionAnalyzer, MOTION_CONFIG } from './motion/engine.mjs';
+
+type CameraProps = {
+  activate: (event?: any) => void;
+  pause?: () => void;
+  exercise?: string;
+  showPreview?: boolean;
+  onStatus?: (status: string) => void;
+  onFeedback?: (feedback: string) => void;
+};
+
+/**
+ * Camera-consented, on-device pose analysis. Inference runs at a capped cadence
+ * independent of the R3F render loop; a lost pose pauses counting, not progress.
+ */
+export default function Camera({
+  activate,
+  pause,
+  exercise = 'squat',
+  showPreview = true,
+  onStatus,
+  onFeedback,
+}: CameraProps) {
+  const video = useRef<HTMLVideoElement>(null);
+  const overlay = useRef<HTMLCanvasElement>(null);
+  const callbacks = useRef({ activate, pause, onStatus, onFeedback });
+  callbacks.current = { activate, pause, onStatus, onFeedback };
+  const [status, setStatus] = useState('Requesting camera permission…');
+  const [cameraRevision, setCameraRevision] = useState(0);
+  const [previewVisible, setPreviewVisible] = useState(showPreview);
+  useEffect(() => setPreviewVisible(showPreview), [showPreview]);
+
+  useEffect(() => {
+    let closed = false;
+    let stream: MediaStream | undefined;
+    let pose: any;
+    let frame = 0;
+    let lastInference = 0;
+    let inferenceInterval = MOTION_CONFIG.inferenceIntervalMs;
+    let lastVideoTime = -1;
+    let lastFeedback = '';
+    let lastFeedbackAt = 0;
+    let lastStatus = '';
+    let analyzer: ReturnType<typeof createMotionAnalyzer>;
+    try {
+      analyzer = createMotionAnalyzer(exercise);
+    } catch {
+      setStatus('This exercise does not have a camera analyzer yet. Use an accessible alternative.');
+      return;
+    }
+    const report = (next: string) => {
+      if (closed || next === lastStatus) return;
+      lastStatus = next;
+      setStatus(next);
+      callbacks.current.onStatus?.(next);
+    };
+
+    async function start() {
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera access is not available in this browser.');
+        // Permission is requested only after the player explicitly enables camera mode.
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false,
+        });
+        if (closed) { stream.getTracks().forEach(track => track.stop()); return; }
+        const v = video.current;
+        if (!v) throw new Error('Camera preview could not be initialized.');
+        v.srcObject = stream;
+        await v.play();
+
+        const { FilesetResolver, PoseLandmarker } = await import('@mediapipe/tasks-vision');
+        const wasm = await FilesetResolver.forVisionTasks(
+          'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22-rc.20250304/wasm',
+        );
+        if (closed) return;
+        const options = {
+          baseOptions: {
+            modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
+          },
+          runningMode: 'VIDEO',
+          numPoses: 1,
+          minPoseDetectionConfidence: 0.55,
+          minPosePresenceConfidence: 0.55,
+          minTrackingConfidence: 0.55,
+        };
+        try {
+          pose = await PoseLandmarker.createFromOptions(wasm, {
+            ...options, baseOptions: { ...options.baseOptions, delegate: 'GPU' },
+          });
+        } catch {
+          // Fall back for devices/browsers without a compatible WebGL delegate.
+          pose = await PoseLandmarker.createFromOptions(wasm, options);
+        }
+        if (closed) { pose.close(); return; }
+        report('Calibrating your comfortable starting position…');
+
+        const draw = (points: any[]) => {
+          const canvas = overlay.current;
+          const ctx = canvas?.getContext('2d');
+          if (!ctx || !canvas) return;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.strokeStyle = '#e9cf88';
+          ctx.lineWidth = 2.4;
+          const links = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+          for (const [a,b] of links) {
+            if ((points[a]?.visibility ?? 0) < 0.68 || (points[b]?.visibility ?? 0) < 0.68) continue;
+            ctx.beginPath();
+            ctx.moveTo(points[a].x * canvas.width, points[a].y * canvas.height);
+            ctx.lineTo(points[b].x * canvas.width, points[b].y * canvas.height);
+            ctx.stroke();
+          }
+        };
+
+        const loop = (time: number) => {
+          if (closed) return;
+          if (v.readyState >= 2 && v.currentTime !== lastVideoTime && time - lastInference >= inferenceInterval) {
+            lastInference = time;
+            lastVideoTime = v.currentTime;
+            try {
+              const inferenceStarted = performance.now();
+              const result = pose.detectForVideo(v, time);
+              const inferenceMs = performance.now() - inferenceStarted;
+              if (inferenceMs > 70) inferenceInterval = Math.min(150, inferenceInterval + 15);
+              else if (inferenceMs < 32) inferenceInterval = Math.max(65, inferenceInterval - 5);
+              const points = result.landmarks?.[0] ?? [];
+              draw(points);
+              const analysis = analyzer.push(points, time);
+              if (analysis.status === 'lost') {
+                report(analysis.feedback || 'Tracking paused. Keep the required joints in view.');
+              } else if (analysis.status === 'recovering') {
+                report('Tracking is recovering. Return to your starting position.');
+              } else if (analysis.status === 'calibrating') {
+                report(analysis.feedback);
+              } else {
+                const visibility = analysis.quality === 'good' ? 'good visibility' : 'fair visibility';
+                const instruction = analysis.phase === 'peak' ? 'Return to your starting position'
+                  : analysis.phase === 'active' || analysis.phase === 'moving' ? 'Keep moving at a comfortable pace'
+                    : 'Ready to count';
+                report(`Tracking · ${visibility} · ${instruction}`);
               }
+              if (analysis.event?.type === 'rep') callbacks.current.activate(analysis.event);
+              else if (analysis.feedback && (analysis.feedback !== lastFeedback || time - lastFeedbackAt > 5000)) {
+                lastFeedback = analysis.feedback;
+                lastFeedbackAt = time;
+                callbacks.current.onFeedback?.(analysis.feedback);
+              }
+            } catch {
+              analyzer.push([], time);
+              report('Pose analysis paused. Keep your progress and retry camera setup.');
             }
           }
-          set(feed.message);
-          if(feed.event==='activate')callbacks.current.activate();
-          if(feed.event==='out_of_frame' || feed.event==='unreliable')callbacks.current.pause();
-        }
-        frame=requestAnimationFrame(loop)
+          frame = requestAnimationFrame(loop);
+        };
+        frame = requestAnimationFrame(loop);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Camera unavailable.';
+        report(`${message} Camera-verified counting is off; choose manual or timer-based completion.`);
+        callbacks.current.pause?.();
       }
-      frame=requestAnimationFrame(loop);
-    }catch{
-      if(!closed){
-        setDenied(true);set('Camera unavailable or permission denied. Select keyboard controls instead.');
-        callbacks.current.pause();
-      }
-      stream?.getTracks().forEach(t=>t.stop())
     }
-  }
-  start();return()=>{closed=true;cancelAnimationFrame(frame);stream?.getTracks().forEach(t=>t.stop());pose?.close()};},[]);
-  const phaseLabel = phase==='calibrating'?'Calibrating…':phase==='active'?'Active':'Ready';
+
+    void start();
+    return () => {
+      closed = true;
+      cancelAnimationFrame(frame);
+      stream?.getTracks().forEach(track => track.stop());
+      pose?.close();
+    };
+  }, [exercise, cameraRevision]);
+
   return (
-    <article className="local-camera">
-      <div className="camera-header">
-        <strong>Local camera · {status}</strong>
-        <span className={`camera-pill ${denied?'is-off':'is-on'}`}>
-          {denied ? <UserX size={12} /> : <User size={12} />}
-          {denied ? 'Permission denied' : `Tracking ${confidence}% · ${phaseLabel} · ${reps} reps`}
-        </span>
+    <section className="motion-camera" aria-label="On-device motion tracking">
+      <div className="motion-camera-status" role="status" aria-live="polite">
+        <span className={status.startsWith('Tracking · good') ? 'tracking-good' : status.startsWith('Tracking') ? 'tracking-fair' : 'tracking-neutral'} />
+        <strong>{status}</strong>
       </div>
-      {denied && (
-        <div className="camera-denied">
-          <AlertCircle size={18} />
-          <p>Camera access was denied. You can still complete every mission using keyboard or seated alternatives.</p>
-        </div>
-      )}
-      <p className="camera-hint">Seated or standing, keep your right hand still to calibrate. Move it sideways to select, then return to centre. Pause or switch at any time.</p>
-      <div style={{position:'relative',maxWidth:320,aspectRatio:'4 / 3'}}>
-        <video ref={video} muted playsInline style={{width:'100%',height:'100%',objectFit:'fill'}}/><canvas ref={overlay} width="320" height="240" style={{position:'absolute',inset:0,width:'100%',height:'100%'}}/>
+      <button className="workout-hud-link" onClick={() => setCameraRevision(revision => revision + 1)}>
+        Recalibrate camera
+      </button>
+      <div className="motion-position-guide" aria-label="Camera positioning guide">
+        <svg viewBox="0 0 72 112" role="img" aria-label="Full-body positioning silhouette">
+          <circle cx="36" cy="13" r="8" fill="none" stroke="currentColor" strokeWidth="2.5"/>
+          <path d="M36 23 L36 60 M36 32 L19 49 M36 32 L53 49 M36 60 L21 91 M36 60 L51 91" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round"/>
+          <path d="M10 102 H62" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 3" opacity=".6"/>
+        </svg>
+        <span>{exercise === 'squat' ? 'Use a front or slight oblique view to show both knees and ankles. A single view cannot verify every alignment detail.' : exercise === 'seated_knee_extension' ? 'Sit side-on so your hip, knee and ankle are visible. Begin with your foot resting.' : exercise === 'sit_to_stand' ? 'Use a slight angle with both hips, knees and ankles in frame. Start seated.' : exercise === 'wall_press' ? 'Use a side or slight oblique view so shoulders, elbows and wrists remain visible.' : exercise.includes('march') ? 'Use a front or slight oblique view with hips, knees and ankles visible.' : 'Use a front view with shoulders, elbows and wrists visible. Avoid strong backlight.'} Keep your full movement area in frame.</span>
       </div>
-    </article>
+      <div className="motion-camera-preview" hidden={!previewVisible}>
+        <video ref={video} muted playsInline />
+        <canvas ref={overlay} width="640" height="480" />
+      </div>
+    </section>
   );
 }
