@@ -23,7 +23,7 @@
 
 `src/Camera.tsx` requests camera permission only when the player enables camera mode. MediaPipe Pose Landmarker Lite runs locally in VIDEO mode, using GPU when available and falling back to CPU. Frames are sampled at an adaptive 65–150 ms interval based on measured inference latency. The tracker is isolated from the React Three Fiber frame callback, but inference still runs on the browser main thread; it can contend with rendering on slower devices.
 
-`src/motion/engine.mjs` is a deterministic analyzer. It applies confidence gating, exponential temporal smoothing, joint-angle calculations, torso/shoulder-relative normalization, exercise-specific state machines, a 550 ms minimum cycle, a 6.5 s maximum cycle, and an 800 ms duplicate-repetition cooldown. Tracking loss suspends counting, preserves the accumulated count, requires eight stable frames, then recalibrates the neutral pose before counting resumes.
+`src/motion/engine.mjs` is a deterministic analyzer. It applies confidence gating (0.68 visibility per landmark and at least 95% of required landmarks visible), exponential temporal smoothing, joint-angle calculations, torso/shoulder-relative normalization, exercise-specific state machines, a 550 ms minimum cycle, a 6.5 s maximum cycle, and an 800 ms duplicate-repetition cooldown. Tracking loss suspends counting, preserves the accumulated count, requires eight stable frames, then recalibrates the neutral pose before counting resumes.
 
 ### Implemented movement rules
 
