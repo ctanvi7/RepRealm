@@ -13,7 +13,9 @@ export const MOTION_CONFIG = Object.freeze({
   maxCycleMs: 6500,
   repCooldownMs: 800,
   minAngleExcursion: 18,
-  minNormalizedExcursion: 0.16,\n  maxFrameAngleDelta: 14,\n  maxTorsoDeviation: 25,
+  minNormalizedExcursion: 0.16,
+  maxFrameAngleDelta: 14,
+  maxTorsoDeviation: 25,
 });
 
 const LANDMARKS = {
@@ -92,7 +94,9 @@ export function createMotionAnalyzer(exercise, options = {}) {
   let liftState = { right: 'down', left: 'down' };
   let lostAt = null;
   let lastTimestamp = -Infinity;
-  let stableFrames = 0;\n  let previousPrimary = null;\n  let cycleStable = true;
+  let stableFrames = 0;
+  let previousPrimary = null;
+  let cycleStable = true;
 
   const resetCycle = () => { phase = 'ready'; phaseAt = 0; };
   const lost = (timestamp, reason) => {
@@ -158,7 +162,8 @@ export function createMotionAnalyzer(exercise, options = {}) {
         else {
           neutral.primary += (candidate - neutral.primary) / (samples + 1);
           if (Number.isFinite(f.rightLift)) neutral.rightLift += (f.rightLift - neutral.rightLift) / (samples + 1);
-          if (Number.isFinite(f.leftLift)) neutral.leftLift += (f.leftLift - neutral.leftLift) / (samples + 1);\n          if (Number.isFinite(f.torsoTilt)) neutral.torsoTilt += (f.torsoTilt - neutral.torsoTilt) / (samples + 1);
+          if (Number.isFinite(f.leftLift)) neutral.leftLift += (f.leftLift - neutral.leftLift) / (samples + 1);
+          if (Number.isFinite(f.torsoTilt)) neutral.torsoTilt += (f.torsoTilt - neutral.torsoTilt) / (samples + 1);
         }
         samples += 1;
         phase = 'calibrating';
@@ -201,9 +206,10 @@ export function createMotionAnalyzer(exercise, options = {}) {
         phase = liftState.right === 'up' || liftState.left === 'up' ? 'moving' : 'ready';
       } else {
         if (phase === 'ready' && excursion >= threshold * 0.62) {
-          phase = 'active'; phaseAt = now;
+          phase = 'active'; phaseAt = now; cycleStable = !unstableFrame;
         } else if (phase === 'active' && excursion >= threshold) {
           phase = 'peak';
+          if (unstableFrame) cycleStable = false;
         } else if (phase === 'peak' && excursion <= threshold * 0.28) {
           const duration = now - phaseAt;
           if (cycleStable && !torsoIssue && duration >= config.minCycleMs && duration <= config.maxCycleMs && now - lastRepAt >= config.repCooldownMs) {
@@ -213,14 +219,16 @@ export function createMotionAnalyzer(exercise, options = {}) {
           }
           phase = 'ready';
           phaseAt = 0;
+          cycleStable = true;
         } else if (phase === 'active' && excursion <= threshold * 0.28) {
           // A partial movement returned before reaching the calibrated range.
           // Disarm it without counting so the next full cycle can start cleanly.
           phase = 'ready';
           phaseAt = 0;
-          feedback = 'Move through a comfortable, complete range before returning to start.';\n          cycleStable = true;
+          feedback = 'Move through a comfortable, complete range before returning to start.';
+          cycleStable = true;
         } else if (phase !== 'ready' && now - phaseAt > config.maxCycleMs) {
-          phase = 'ready'; phaseAt = 0;
+          phase = 'ready'; phaseAt = 0; cycleStable = true;
           feedback = 'Return to your comfortable starting position and try a controlled movement.';
         }
       }
