@@ -143,6 +143,24 @@ class ApiTests(unittest.TestCase):
         self.assertIn("tool=null", system)
         self.assertIn("legs were tired", mocked.await_args.kwargs["json"]["messages"][-1]["content"])
 
+    def test_nova_accepts_fenced_json_from_chat_model(self):
+        import json
+        body = {
+            "text": "Can you explain the bridge?",
+            "language": "en-IN",
+            "phase": "playing",
+            "objective": "Broken Crossing",
+        }
+        wrapped = "```json\n" + json.dumps({
+            "tool": None,
+            "reply": "The bridge links the islands and lets the restored energy flow.",
+        }) + "\n```"
+        result = {"choices": [{"message": {"content": wrapped}}]}
+        with patch("backend.app.provider", new=AsyncMock(return_value=result)):
+            response = self.client.post("/guest/voice/command", json=body)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("links the islands", response.json()["reply"])
+
     def test_nova_can_still_return_validated_game_action(self):
         import json
         body = {
