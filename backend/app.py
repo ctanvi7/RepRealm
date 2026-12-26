@@ -74,11 +74,17 @@ class Speech(BaseModel):
     language: Language = "en-IN"
 
 
+class ConversationMessage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=1000)
+
+
 class Request(Speech):
     objective: str = Field(max_length=120)
     phase: Literal["ready", "playing", "paused", "complete"]
     context: dict[str, Any] = Field(default_factory=dict)
-    history: list[dict[str, str]] = Field(default_factory=list, max_length=12)
+    history: list[ConversationMessage] = Field(default_factory=list, max_length=8)
 
 
 class Decision(BaseModel):
@@ -110,27 +116,29 @@ async def provider(path, **kwargs):
 
 async def _run_command(body: Request) -> Decision:
     schema = Decision.model_json_schema()
+    messages = [
+        {
+            "role": "system",
+            "content": (
+                "You are NOVA, the calm, confident guardian companion inside RepRealm: The Floating Kingdoms. "
+                "Choose a game tool only when supported by the player's words and supplied authoritative game context. "
+                "Never invent mission progress, rewards, exercise verification, player position, or unlocked content. "
+                "For ambiguous input use get_current_objectives. "
+                "Write a concise, natural spoken reply in the player's selected language. "
+                "Return one JSON object with tool, optional value, and reply matching " + json.dumps(schema)
+            ),
+        },
+        *[message.model_dump() for message in body.history[-8:]],
+        {
+            "role": "user",
+            "content": body.model_dump_json(exclude={"history"}),
+        },
+    ]
     result = await provider(
         "v1/chat/completions",
         json={
             "model": os.getenv("SARVAM_CHAT_MODEL", "sarvam-105b"),
-            "messages": [
-                {
-                    "role": "system",
-                    "content": (
-                        "You are NOVA, the calm, confident guardian companion inside RepRealm: The Floating Kingdoms. "
-                        "Choose a game tool only when supported by the player's words and supplied authoritative game context. "
-                        "Never invent mission progress, rewards, exercise verification, player position, or unlocked content. "
-                        "For ambiguous input use get_current_objectives. "
-                        "Write a concise, natural spoken reply in the player's selected language. "
-                        "Return one JSON object with tool, optional value, and reply matching " + json.dumps(schema)
-                    ),
-                },
-                {"role": "user", "content": body.model_dump_json()},
-                *body.history[-8:],
-                {"role": "user", "content": "Authoritative live game context: " + json.dumps(body.context, ensure_ascii=False)},
-
-            ],
+            "messages": messages,
         },
     )
     try:
