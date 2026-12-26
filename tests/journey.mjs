@@ -7,6 +7,7 @@ await mkdir(dir, { recursive: true });
 
 const browser = await chromium.launch({
   channel: 'chrome',
+  executablePath: process.env.CHROMIUM_PATH || undefined,
   args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
 });
 

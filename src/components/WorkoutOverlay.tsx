@@ -51,6 +51,7 @@ export default function WorkoutOverlay() {
   const [method, setMethod] = useState<VerificationMethod>(
     preview ? 'demo' : mission.mode === 'timer' ? 'timer' : 'manual',
   );
+  const [cameraReps, setCameraReps] = useState(0);
   const [speaking, setSpeaking] = useState(false);
   const [voiceNote, setVoiceNote] = useState('');
 
@@ -81,10 +82,13 @@ export default function WorkoutOverlay() {
     }
   }, [running, resting, mission.mode, mission.targetValue]);
 
+  const seatedExtension = useAlt && mission.anim === 'squat';
   const pct = Math.min(100, Math.round((progress / mission.targetValue) * 100));
   const done = progress >= mission.targetValue;
 
-  const addRep = () => {
+  const addRep = (camera = false) => {
+    if (resting || done || mission.mode !== 'reps') return;
+    if (camera) setCameraReps(count => Math.min(mission.targetValue, count + 1));
     soundEngine.playRepTick();
     setProgress((p) => Math.min(mission.targetValue, p + 1));
   };
@@ -94,8 +98,8 @@ export default function WorkoutOverlay() {
       missionId: mission.id,
       method: preview
         ? 'Demonstration mode'
-        : inputMode === 'camera'
-          ? 'Local camera pointer'
+        : cameraReps === mission.targetValue && done
+          ? seatedExtension ? 'Local seated knee extension' : 'Local camera pointer'
           : mission.mode === 'timer'
             ? 'Timer-based activity'
             : 'Manually confirmed activity',
@@ -139,7 +143,7 @@ export default function WorkoutOverlay() {
   const verificationBadge =
     preview
       ? 'Demo preview mode'
-      : inputMode === 'camera'
+      : inputMode === 'camera' && mission.mode === 'reps'
         ? 'Local pose pointer (not clinical tracking)'
         : method === 'timer'
           ? 'Timer-based self-paced'
@@ -166,7 +170,7 @@ export default function WorkoutOverlay() {
           <span className="verify-badge">{verificationBadge}</span>
           <button
             className={`alt-toggle ${useAlt ? 'is-on' : ''}`}
-            onClick={() => setUseAlt((v) => !v)}
+            onClick={() => { setUseAlt((v) => !v); setCameraReps(0); }}
           >
             <Accessibility size={14} />
             {useAlt ? 'Using Seated / Gentle Alternative' : 'Switch to Easier Alternative'}
@@ -213,7 +217,7 @@ export default function WorkoutOverlay() {
                   {running ? 'Pause' : progress > 0 && !done ? 'Resume' : 'Start Timer'}
                 </button>
               ) : (
-                <button className="gold-btn" onClick={addRep} disabled={done}>
+                <button className="gold-btn" onClick={() => addRep()} disabled={done || resting}>
                   <Play size={15} />
                   {done ? 'Target Reached' : 'Confirm 1 Rep'}
                 </button>
@@ -233,6 +237,7 @@ export default function WorkoutOverlay() {
                 onClick={() => {
                   setRunning(false);
                   setResting(false);
+                  setCameraReps(0);
                   setProgress(0);
                 }}
                 title="Reset"
@@ -270,7 +275,7 @@ export default function WorkoutOverlay() {
             </div>
 
             {/* Optional Local MediaPipe Camera Pointer */}
-            <div className="camera-toggle-row">
+            {mission.mode === 'reps' && <div className="camera-toggle-row">
               <button
                 className={`alt-toggle ${inputMode === 'camera' ? 'is-on' : ''}`}
                 onClick={() => {
@@ -282,10 +287,10 @@ export default function WorkoutOverlay() {
                 <CameraIcon size={14} />
                 {inputMode === 'camera' ? 'Disable Local Camera Pointer' : 'Optional Local Camera Pointer'}
               </button>
-            </div>
-            {inputMode === 'camera' && (
+            </div>}
+            {mission.mode === 'reps' && !resting && inputMode === 'camera' && (
               <div className="local-cam-wrap">
-                <Camera activate={addRep} pause={() => setRunning(false)} />
+                <Camera seatedExtension={seatedExtension} activate={() => addRep(true)} pause={() => setRunning(false)} />
               </div>
             )}
           </div>
