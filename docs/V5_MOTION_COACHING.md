@@ -61,6 +61,10 @@ Synthetic tests do **not** establish actual-camera accuracy. The CI browser jour
 
 The HUD reports measured per-inference latency when camera tracking is active. No device benchmark has yet been collected in this agent environment. The actual observed rep-counting accuracy is therefore **not measured / pending**, not 100%.
 
+## Asset and privacy notices
+
+See [V5 asset notices](V5_ASSET_NOTICES.md) for the MediaPipe model source, Apache-2.0 license evidence, and privacy details. The pose tracker does not upload image/video frames; the MediaPipe SDK documentation separately describes aggregate performance/utilization metrics.
+
 ## Known limitations and follow-up
 
 - No real-camera human acceptance run was available in this environment.
