@@ -14,7 +14,7 @@ export const MOTION_CONFIG = Object.freeze({
   repCooldownMs: 800,
   minAngleExcursion: 18,
   minNormalizedExcursion: 0.16,
-  maxFrameAngleDelta: 14,
+  maxFrameAngleDelta: 24,
   maxTorsoDeviation: 25,
 });
 
