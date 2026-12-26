@@ -57,7 +57,7 @@ No third-party character or animation assets were added; the existing procedural
 
 Automated synthetic tests cover full/partial squat cycles, stationary/random motion, confidence loss, occlusion and recovery, sit-to-stand, seated knee extension, marching, shoulder mobility, wall press, duplicate gating, and the legacy pointer-versus-squat analyzer comparison. Multilingual voice-command tests cover English, Hindi, Telugu, and Kannada.
 
-Synthetic tests do **not** establish actual-camera accuracy. The CI browser journey must verify the compact quest UI, readiness gate, timer completion, persistence, and mobile layout. A guided manual validation is still required with consenting participants for multiple camera distances, front/side views, lighting, clothing/body proportions, deliberate partial movements, camera/microphone denial, network interruption, and desktop/mobile performance.
+Synthetic tests do **not** establish actual-camera accuracy. The CI browser journey must verify the compact quest UI, readiness gate, timer completion, persistence, and mobile layout. Follow the [guided real-camera acceptance checklist](V5_CAMERA_ACCEPTANCE_CHECKLIST.md) with consenting adult participants for multiple camera distances, front/side views, lighting, clothing/body proportions, deliberate partial movements, camera/microphone denial, network interruption, and desktop/mobile performance.
 
 The HUD reports measured per-inference latency when camera tracking is active. No device benchmark has yet been collected in this agent environment. The actual observed rep-counting accuracy is therefore **not measured / pending**, not 100%.
 
