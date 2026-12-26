@@ -59,7 +59,7 @@ export default function MainMenu() {
             </select>
           </label>
           <div className="landing-actions">
-            <button className="landing-primary" onClick={() => { soundEngine.ensureStarted(); soundEngine.playUiClick(); enterGameplay(); }}>
+            <button className="landing-primary" onClick={() => { setLanguage(language); enterGameplay(); }}>
               <Play size={22} fill="currentColor"/> {hasSavedProgress ? 'CONTINUE YOUR QUEST' : 'ENTER THE KINGDOM'} <span>↗</span>
             </button>
             {hasSavedProgress && <button className="landing-secondary" onClick={handleNewAdventure}><Compass size={20}/> NEW ADVENTURE</button>}

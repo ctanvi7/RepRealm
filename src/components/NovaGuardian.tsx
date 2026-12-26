@@ -685,6 +685,12 @@ export default function NovaGuardian() {
   }, [apiBase, setLanguage, setSarvamAvailable]);
 
   useEffect(() => {
+    if (screen === 'playing' && stage === 'language' && localStorage.getItem('reprealm.language.v1')) {
+      setStage('ready');
+    }
+  }, [screen, stage]);
+
+  useEffect(() => {
     if (screen === 'playing' && stage === 'ready' && !muted && !streamRef.current && !permissionAttemptedRef.current && localStorage.getItem('reprealm.nova.mic-denied.v1') !== '1') {
       void beginListening();
     }
