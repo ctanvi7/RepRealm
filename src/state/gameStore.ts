@@ -524,12 +524,9 @@ export const useGameStore = create<GameState>((set, get) => ({
     s.cancelMissionIntro();
     // The waypoint is now the invitation: keep exploration live until the
     // player physically reaches it. The compact arrival prompt then asks consent.
-    set({ missionPhase: 'introducing', manuallyStartedMission: false, overlay: null });
+    set({ missionPhase: 'introducing', manuallyStartedMission: false, overlay: 'mission' });
     playerBus.controlsEnabled = s.screen === 'playing';
-    // The mission overlay is event-driven: it appears as soon as the director
-    // introduces the quest. NOVA handles the spoken arrival through its live
-    // conversational path; do not launch a competing one-off TTS request.
-    set({ overlay: 'mission' });
+
   },
 
   beginMission: (stepOverride) => {
