@@ -19,7 +19,7 @@ export type AnimState =
   | 'sit_to_stand'
   | 'seated_knee_extension'
   | 'seated_marching'
-  | 'seated_arm_raise';
+  | 'seated_arm_raise'\n  | 'seated_press';
 
 export interface CameraCue {
   target: [number, number, number];
