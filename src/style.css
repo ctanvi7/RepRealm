@@ -1694,3 +1694,12 @@ input, textarea, select {
 .landing-footnote{text-align:center;color:rgba(238,247,244,.82);font-size:.78rem;font-weight:800;letter-spacing:.16em}
 @media(max-width:900px){.main-menu-shell{overflow-y:auto;padding:1rem}.landing-layout{grid-template-columns:1fr;grid-template-rows:auto auto auto;gap:.8rem}.landing-topbar{grid-column:1;align-items:flex-start}.landing-save-pill{font-size:.68rem;padding:.6rem .75rem}.landing-hero{padding:.5rem 0}.landing-hero h2{font-size:clamp(3rem,13vw,5.5rem)}.landing-proof-row{margin:1.2rem 0;gap:.85rem}.landing-proof-row div{min-width:calc(50% - .5rem)}.landing-side{display:grid;grid-template-columns:1fr;gap:.7rem}.landing-realm-card{padding:1rem}.landing-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.landing-footnote{padding-bottom:1rem}}
 @media(max-width:520px){.landing-topbar{flex-direction:column}.landing-save-pill{align-self:flex-start}.landing-hero h2{font-size:clamp(2.8rem,14vw,4.2rem)}.landing-description{font-size:1rem}.landing-proof-row div{min-width:100%}.landing-primary,.landing-secondary{width:100%;min-height:58px}.landing-nav button{font-size:.8rem;min-height:50px}}
+
+.landing-sarvam-stack{max-width:900px;margin:1.2rem 0;padding:1rem 1.1rem;border:1px solid rgba(100,255,218,.32);border-radius:16px;background:linear-gradient(105deg,rgba(8,47,51,.78),rgba(10,28,39,.7));box-shadow:0 12px 36px rgba(0,0,0,.22)}
+.landing-sarvam-heading{display:flex;align-items:center;gap:.6rem;color:#83ffe0;font-size:.88rem;font-weight:1000;letter-spacing:.16em;margin-bottom:.8rem}
+.landing-sarvam-flow{display:flex;align-items:center;gap:.8rem;justify-content:space-between}
+.landing-sarvam-flow div{display:flex;flex-direction:column;gap:.22rem;flex:1}
+.landing-sarvam-flow strong{color:#fff0c8;font-size:.92rem;letter-spacing:.08em}
+.landing-sarvam-flow span{color:#eff8f5;font-size:.88rem;line-height:1.35;font-weight:600}
+.landing-sarvam-flow>b{color:#7affdf;font-size:1.35rem}
+@media(max-width:900px){.landing-sarvam-flow{align-items:flex-start;flex-direction:column;gap:.55rem}.landing-sarvam-flow>b{transform:rotate(90deg);font-size:1rem;margin-left:.5rem}.landing-sarvam-flow div{width:100%}.landing-sarvam-stack{margin:.8rem 0;padding:.85rem}}
