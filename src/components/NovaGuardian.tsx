@@ -202,6 +202,23 @@ export default function NovaGuardian() {
         missionStep: active.step,
         missionPhase: state.missionPhase,
         objective: DAWN_ATOLL_MISSIONS[active.step]?.title || 'Dawn Atoll restored',
+        currentMission: (() => {
+          const mission = DAWN_ATOLL_MISSIONS[active.step];
+          return mission ? {
+            id: mission.id,
+            title: mission.title,
+            subtitle: mission.subtitle,
+            activityId: mission.activityId,
+            alternativeName: mission.alternativeName,
+            targetValue: mission.targetValue,
+            unitLabel: mission.unitLabel,
+            instructions: mission.instructions,
+            alternativeInstructions: mission.alternativeInstructions,
+            safetyNote: mission.safetyNote,
+            worldEffect: mission.worldEffect,
+            energyType: mission.energyType,
+          } : null;
+        })(),
         worldPhase: active.phase,
         restorationPercent: state.kingdomRestoration,
         vitalis: state.vitalis,
@@ -209,6 +226,12 @@ export default function NovaGuardian() {
         energy: state.energy,
         unlockedRegions: state.unlockedRegions,
         completedMissionIds: state.completedMissionIds,
+        recentCompletedActivities: state.completedLog.slice(-4).map((entry) => ({
+          missionId: entry.missionId,
+          title: entry.title,
+          method: entry.method,
+          ts: entry.ts,
+        })),
         cameraMode: state.inputMode,
         cameraTracking: state.inputMode === 'camera' ? 'camera mode selected; tracking status not inferred' : 'keyboard mode',
         language,
@@ -216,7 +239,10 @@ export default function NovaGuardian() {
       const decision = await call('command', {
         text, language, phase: active.phase, objective: String(context.objective),
         context,
-        history: state.novaMessages.slice(-8).map((message) => ({
+        session_summary: state.novaMessages.slice(0, -12).slice(-8).map((message) =>
+          `${message.role === 'player' ? 'Player' : 'NOVA'}: ${message.text.slice(0, 240)}`
+        ).join('\n').slice(0, 1600) || null,
+        history: state.novaMessages.slice(-12).map((message) => ({
           role: message.role === 'player' ? 'user' : 'assistant',
           content: message.text,
         })),
