@@ -39,6 +39,18 @@ export default function WorkoutOverlay() {
 
   const done = progress >= mission.targetValue;
   const pct = Math.min(100, Math.round(progress / mission.targetValue * 100));
+  const progressRef = useRef(0);
+  const recordProgress = (next: number) => {
+    const bounded = Math.min(mission.targetValue, Math.max(0, next));
+    progressRef.current = bounded;
+    setProgress(bounded);
+    const charge = bounded / mission.targetValue;
+    if (step === 0) playerBus.beaconCharge = Math.max(playerBus.beaconCharge, charge * 0.92);
+    else if (step === 1) playerBus.bridgeCharge = Math.max(playerBus.bridgeCharge, charge * 0.94);
+    else if (step === 2) playerBus.crystalCharge = Math.max(playerBus.crystalCharge, charge * 0.92);
+    else if (step === 3) playerBus.heartCharge = Math.max(playerBus.heartCharge, charge);
+    playerBus.energyPulse = 1;
+  };
 
   useEffect(() => {
     playerBus.anim = exercise as AnimState;
@@ -56,7 +68,7 @@ export default function WorkoutOverlay() {
       const id = window.setTimeout(() => setSecondsToStart(v => Math.max(0, v - 1)), 1000);
       return () => clearTimeout(id);
     }
-    const id = window.setInterval(() => setProgress(v => Math.min(mission.targetValue, v + 1)), 1000);
+    const id = window.setInterval(() => recordProgress(progressRef.current + 1), 1000);
     return () => clearInterval(id);
   }, [mission.mode, mission.targetValue, secondsToStart]);
 
@@ -78,12 +90,12 @@ export default function WorkoutOverlay() {
 
   const addManual = () => {
     if (done || mission.mode !== 'reps' || inputMode === 'camera' && !useAlt) return;
-    setProgress(v => Math.min(mission.targetValue, v + 1));
+    recordProgress(progressRef.current + 1);
     soundEngine.playRepTick();
   };
   const onCameraRep = (event: any) => {
     if (done || event?.type !== 'rep') return;
-    setProgress(v => Math.min(mission.targetValue, v + 1));
+    recordProgress(progressRef.current + 1);
     soundEngine.playRepTick();
   };
 
