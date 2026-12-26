@@ -6,7 +6,8 @@ test('English gameplay commands are recognized without an LLM round-trip', () =>
   assert.equal(matchVoiceCommand("I'm ready"), 'ready');
   assert.equal(matchVoiceCommand('Wait a moment'), 'wait');
   assert.equal(matchVoiceCommand('pause the game'), 'pause');
-  assert.equal(matchVoiceCommand('show me again'), 'repeat');\n  assert.equal(matchVoiceCommand('slow the demonstration'), 'slow');
+  assert.equal(matchVoiceCommand('show me again'), 'repeat');
+  assert.equal(matchVoiceCommand('slow the demonstration'), 'slow');
   assert.equal(matchVoiceCommand('give me an easier exercise'), 'easier');
   assert.equal(matchVoiceCommand('what should I do next'), 'next');
   assert.equal(matchVoiceCommand('I need a break'), 'break');
