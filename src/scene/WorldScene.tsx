@@ -955,8 +955,13 @@ function MissionMarker() {
   const overlay = useGameStore((s) => s.overlay);
   const screen = useGameStore((s) => s.screen);
   const arrivalHandled = useRef(false);
+  const lastStep = useRef(step);
 
   useFrame(({ clock }) => {
+    if (lastStep.current !== step) {
+      lastStep.current = step;
+      arrivalHandled.current = false;
+    }
     const active = missionPhase === 'introducing' || missionPhase === 'active';
     if (!ref.current) return;
     ref.current.visible = active;
