@@ -528,7 +528,7 @@ export default function NovaGuardian() {
       analyserRef.current = analyser;
       const socketUrl = new URL(`${apiBase}/guest/voice/realtime`, window.location.href);
       socketUrl.protocol = socketUrl.protocol === 'https:' ? 'wss:' : 'ws:';
-      socketUrl.searchParams.set('language', language);
+      socketUrl.searchParams.set('language', 'auto');
       const realtime = new WebSocket(socketUrl.toString());
       realtime.binaryType = 'arraybuffer';
       realtimeSocketRef.current = realtime;
