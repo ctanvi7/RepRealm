@@ -1,0 +1,16 @@
+{
+  "viewport": "390x844",
+  "result": "passed",
+  "errors": [],
+  "consoleErrors": [
+    "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "failedRequests": [
+    {
+      "url": "http://127.0.0.1:8000/health",
+      "error": "net::ERR_CONNECTION_REFUSED"
+    }
+  ]
+}

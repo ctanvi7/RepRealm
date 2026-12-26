@@ -1,8 +1,8 @@
-import { playSpeech } from '../game/speech.mjs';
 import React, { useEffect, useRef, useState } from 'react';
 import { Mic, MicOff, Send, Sparkles, Square, Volume2, X } from 'lucide-react';
 import { soundEngine } from '../game/audio';
 import { getApiBase } from '../game/apiBase';
+import { enqueueSpeech, isNovaSpeaking, registerSpeech, bargeIn, getCurrentSpeech, type SpeechPriority } from '../game/speechScheduler';
 import { DAWN_ATOLL_MISSIONS } from '../game/data';
 import { playerBus } from '../game/playerBus';
 import { LanguageCode, useGameStore } from '../state/gameStore';
@@ -17,8 +17,13 @@ const LANGUAGES: Array<{ code: LanguageCode; label: string }> = [
 const QUICK_PROMPTS = [
   'What is my current quest?',
   'Start my workout',
+  'I am getting tired',
+  'My knee hurts',
   'Give me an easier alternative',
   'Explain this realm',
+  'Can we continue in Telugu?',
+  'What have I achieved today?',
+  "What's today's daily restoration?",
   'Open the map',
   'Open my inventory',
 ];
@@ -41,6 +46,7 @@ function routeLocalFallback(text: string): { tool: string; value?: string | null
   if (q.includes('kannada')) return { tool: 'change_language', value: 'kn-IN' };
   if (q.includes('english')) return { tool: 'change_language', value: 'en-IN' };
   if (q.includes('save')) return { tool: 'save_progress' };
+  if (q.includes('daily') || q.includes('restoration') || q.includes('today')) return { tool: 'show_daily_restoration' };
   return { tool: 'get_current_objectives' };
 }
 
@@ -57,6 +63,9 @@ export default function NovaPanel() {
     pushNovaMessage,
     executeNovaTool,
     setSarvamAvailable,
+    xp,
+    kingdom_restoration,
+    completedLog,
   } = useGameStore();
 
   const [input, setInput] = useState('');
@@ -64,14 +73,44 @@ export default function NovaPanel() {
   const [recording, setRecording] = useState(false);
   const [status, setStatus] = useState('');
   const [speaking, setSpeaking] = useState(false);
+  const [missionStartTs, setMissionStartTs] = useState<number | null>(null);
+  const [fatigueReported, setFatigueReported] = useState(false);
+  const [discomfortReported, setDiscomfortReported] = useState(false);
+  const [trackingConfidence, setTrackingConfidence] = useState<string | null>(null);
 
   const recRef = useRef<MediaRecorder | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const speechSeq = useRef(0);
 
   const activeWorld = preview || world;
   const objective = DAWN_ATOLL_MISSIONS[activeWorld.step]?.title || 'Dawn Atoll restored';
   const apiBase = getApiBase();
+  const completedExercises = (completedLog || []).map((r) => r.missionId);
+  const previousActions = (novaMessages || [])
+    .filter((m) => m.action)
+    .map((m) => m.action!)
+    .slice(-10);
+  const sessionDate = new Date().toISOString().slice(0, 10);
+
+  function buildDirectorContext() {
+    return {
+      chapter: activeWorld.chapter,
+      step: activeWorld.step,
+      phase: activeWorld.phase,
+      language,
+      input_mode: inputMode,
+      xp,
+      kingdom_restoration,
+      mission_duration_sec: missionStartTs ? Math.max(0, Math.floor((Date.now() - missionStartTs) / 1000)) : null,
+      fatigue_reported: fatigueReported,
+      discomfort_reported: discomfortReported,
+      tracking_confidence: trackingConfidence,
+      previous_actions: previousActions,
+      completed_exercises: completedExercises,
+      session_date: sessionDate,
+    };
+  }
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
@@ -92,6 +131,47 @@ export default function NovaPanel() {
       playerBus.novaMood = 'idle';
     };
   }, [apiBase, setSarvamAvailable]);
+
+  // Register the unified speech scheduler so NOVA never overlaps herself and
+  // higher-priority speech (safety, mission) can interrupt lower-priority
+  // narration. While NOVA speaks, transcription is suppressed to avoid
+  // NOVA transcribing her own audio (feedback loop).
+  useEffect(() => {
+    registerSpeech(
+      async (req) => {
+        setSpeaking(true);
+        playerBus.novaMood = 'speaking';
+        soundEngine.setDucked(true);
+        try {
+          const data = await callSarvam('speak', { text: req.text, language: req.language });
+          const el = new Audio(`data:audio/wav;base64,${data.audio}`);
+          el.onended = () => {
+            setSpeaking(false);
+            playerBus.novaMood = 'idle';
+            soundEngine.setDucked(false);
+          };
+          el.onerror = () => {
+            setSpeaking(false);
+            playerBus.novaMood = 'idle';
+            soundEngine.setDucked(false);
+          };
+          await el.play();
+          return el;
+        } catch (err) {
+          setStatus(err instanceof Error ? err.message : 'Voice playback failed.');
+          setSpeaking(false);
+          playerBus.novaMood = 'idle';
+          soundEngine.setDucked(false);
+          throw err;
+        }
+      },
+      () => {
+        setSpeaking(false);
+        playerBus.novaMood = 'idle';
+        soundEngine.setDucked(false);
+      },
+    );
+  }, [callSarvam, language]);
 
   async function callSarvam(path: string, body: unknown, isForm = false) {
     const endpoint = token ? `${apiBase}/voice/${path}` : `${apiBase}/guest/voice/${path}`;
@@ -119,18 +199,37 @@ export default function NovaPanel() {
     setStatus('Thinking…');
     playerBus.novaMood = 'thinking';
 
+    // Player-reported state feeds the Director's safety constraints.
+    const lower = text.toLowerCase();
+    if (lower.includes('tired') || lower.includes('fatigue') || lower.includes('exhausted')) {
+      setFatigueReported(true);
+    }
+    if (lower.includes('pain') || lower.includes('hurt') || lower.includes('sore') || lower.includes('discomfort')) {
+      setDiscomfortReported(true);
+    }
+
     try {
-      // Try live Sarvam 105B structured command routing first when configured
+      // Try live Sarvam 105B Adaptive Game Director first when configured
       if (sarvamAvailable) {
-        const decision = await callSarvam('command', {
-          text,
+        const decision = await callSarvam('direct', {
+          context: buildDirectorContext(),
+          utterance: text,
           language,
-          phase: activeWorld.phase,
-          objective,
         });
-        const reply = executeNovaTool(decision);
-        pushNovaMessage({ role: 'nova', text: reply, language, action: decision.tool, live: true });
-        setStatus(`Executed via live Sarvam 105B (${decision.tool})`);
+        const d = decision.decision as {
+          tool: string;
+          value?: string | null;
+          reasoning?: string;
+          confirm_required?: boolean;
+        };
+        const reply = executeNovaTool({ tool: d.tool, value: d.value });
+        pushNovaMessage({ role: 'nova', text: reply, language, action: d.tool, live: true });
+        setStatus(
+          `Executed via Adaptive Director (${d.tool}) · ${d.reasoning ? d.reasoning : ''}`
+        );
+        // Speak the director's reply with conversation priority so the player
+        // hears NOVA's adaptation immediately.
+        void handleSpeak(reply, 2);
       } else {
         // Transparent local command router (never claims to be a live Sarvam call)
         const decision = routeLocalFallback(text);
@@ -205,30 +304,20 @@ export default function NovaPanel() {
     }
   }
 
-  async function handleSpeak(text: string) {
+  async function handleSpeak(text: string, priority: SpeechPriority = 6) {
     if (!sarvamAvailable) {
       setStatus('Live Sarvam Bulbul TTS is not configured on this server.');
       return;
     }
-    setSpeaking(true);
-    playerBus.novaMood = 'speaking';
-    soundEngine.setDucked(true);
-    try {
-      const data = await callSarvam('speak', { text, language });
-      audioRef.current?.pause();
-      audioRef.current = new Audio(`data:audio/wav;base64,${data.audio}`);
-      audioRef.current.onended = () => {
-        setSpeaking(false);
-        playerBus.novaMood = 'idle';
-        soundEngine.setDucked(false);
-      };
-      await playSpeech(audioRef.current);
-    } catch (err) {
-      setStatus(err instanceof Error ? err.message : 'Voice playback failed.');
-      setSpeaking(false);
-      playerBus.novaMood = 'idle';
-      soundEngine.setDucked(false);
-    }
+    // While NOVA is speaking, suppress new lower/equal-priority utterances to
+    // prevent overlap and NOVA transcribing her own audio.
+    if (isNovaSpeaking() && priority <= (getCurrentSpeech?.()?.priority ?? 0)) return;
+    enqueueSpeech({
+      id: `nova-speak-${++speechSeq.current}`,
+      text,
+      language,
+      priority,
+    });
   }
 
   const lastNova = [...novaMessages].reverse().find((m) => m.role === 'nova');
@@ -275,6 +364,7 @@ export default function NovaPanel() {
           <button
             className="ghost-btn"
             onClick={() => {
+              bargeIn();
               audioRef.current?.pause();
               soundEngine.setDucked(false);
               setSpeaking(false);

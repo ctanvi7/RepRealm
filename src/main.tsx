@@ -17,6 +17,7 @@ import {
 import WorkoutOverlay from './components/WorkoutOverlay';
 import IntroCinematic from './components/IntroCinematic';
 import MissionCinematic from './components/MissionCinematic';
+import DailyRestoration from './components/DailyRestoration';
 import { soundEngine } from './game/audio';
 import { getApiBase } from './game/apiBase';
 import WorldScene from './scene/WorldScene';
@@ -97,6 +98,7 @@ function App() {
       {overlay === 'settings' && <SettingsOverlay />}
       {overlay === 'howto' && <HowToPlayOverlay />}
       {overlay === 'celebration' && <CelebrationOverlay />}
+      {overlay === 'dailyRestoration' && <DailyRestoration />}
 
       {/* Transient Reward / Status Toast */}
       {toast && overlay !== 'intro' && overlay !== 'welcome' && (

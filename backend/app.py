@@ -445,7 +445,54 @@ async def generate_mission(body: AtlasRequest):
         raise HTTPException(502, "ATLAS returned an unsupported mission configuration.") from exc
 
 
+from backend import director as director_mod
 from backend import athena
+
+
+async def _run_director(body: director_mod.DirectorRequest):
+    schema = director_mod.DirectorDecision.model_json_schema()
+    bounded_context = director_mod._bound_context(body.context.model_dump())
+    result = await provider(
+        "v1/chat/completions",
+        json={
+            "model": os.getenv("SARVAM_CHAT_MODEL", "sarvam-105b"),
+            "messages": [
+                {
+                    "role": "system",
+                    "content": director_mod.build_system_prompt(json.dumps(schema)),
+                },
+                {
+                    "role": "user",
+                    "content": json.dumps(
+                        {
+                            "context": bounded_context,
+                            "utterance": body.utterance,
+                            "language": body.language,
+                            "schema": schema,
+                        }
+                    ),
+                },
+            ],
+        },
+    )
+    try:
+        raw = result["choices"][0]["message"]["content"]
+        decision = director_mod.validate_decision(raw)
+        context = director_mod.DirectorContext(**bounded_context)
+        director_mod._safety_check(decision, context)
+        return {"decision": decision.model_dump(), "context_used": list(bounded_context.keys())}
+    except (KeyError, IndexError, TypeError, ValueError) as exc:
+        raise HTTPException(502, "Adaptive Director returned an invalid decision.") from exc
+
+
+@app.post("/voice/direct", dependencies=[Depends(access)], response_model=dict)
+async def voice_direct(body: director_mod.DirectorRequest):
+    return await _run_director(body)
+
+
+@app.post("/guest/voice/direct", dependencies=[Depends(guest_rate_limit)], response_model=dict)
+async def guest_voice_direct(body: director_mod.DirectorRequest):
+    return await _run_director(body)
 
 
 @app.post("/athena", dependencies=[Depends(access)])

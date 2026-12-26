@@ -1,0 +1,10 @@
+{
+  "health": null,
+  "speak_status": 200,
+  "speak_audio_bytes": 50018,
+  "stt_interface": "unknown",
+  "stt_configured": false,
+  "command_status": 200,
+  "command_tool": "pause_game",
+  "command_value": null
+}
