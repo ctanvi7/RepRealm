@@ -11,7 +11,7 @@ const browser = await chromium.launch({
   args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
 });
 
-const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+const context = await browser.newContext({ viewport: { width: 640, height: 960 } });
 const page = await context.newPage();
 const errors = [];
 const consoleErrors = [];
@@ -77,7 +77,7 @@ try {
   await page.waitForFunction(() => {
     const rpg = JSON.parse(localStorage.getItem('reprealm.rpg.v2') || '{}');
     return Array.isArray(rpg.completedLog) && rpg.completedLog.length >= 1;
-  }, { timeout: 35000 });
+  }, { timeout: 60000 });
   await page.screenshot({ path: `${dir}/first-mission-complete.png` });
   assert.equal(await page.locator('.workout-hud').count(), 0, 'workout HUD should dismiss after completion');
   const partialSession = await page.evaluate(() => localStorage.getItem('reprealm.workout.v5.dawn-step-0-beacon'));
@@ -94,7 +94,11 @@ try {
   const rpg = await page.evaluate(() => localStorage.getItem('reprealm.rpg.v2'));
   assert.ok(rpg && /vitalis|kingdomRestoration/i.test(rpg), 'Vitalis/restoration progress should persist');
 
-  // Mobile layout width check.
+  // Desktop and mobile layout width checks. The browser starts in the low
+  // graphics preset to keep software-rendered CI responsive.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const desktopNoOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  assert.equal(desktopNoOverflow, true, 'desktop layout should not overflow horizontally');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: /Continue Adventure/i }).click();
   await page.waitForTimeout(400);
