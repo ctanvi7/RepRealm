@@ -162,6 +162,65 @@ export default function NovaGuardian() {
     }
   }, [call, language, muted, speak]);
 
+  const requestProactive = useCallback(async (prompt: string) => {
+    if (!sarvamAvailable || !streamRef.current || mutedRef.current || busyRef.current) return;
+    busyRef.current = true;
+    try {
+      const state = useGameStore.getState();
+      const active = state.preview || state.world;
+      const context = {
+        player: { x: playerBus.x, y: playerBus.y, z: playerBus.z, yaw: playerBus.yaw },
+        nearbyLandmark: playerBus.nearbyLabel,
+        chapter: active.chapter,
+        missionStep: active.step,
+        missionPhase: state.missionPhase,
+        objective: DAWN_ATOLL_MISSIONS[active.step]?.title || 'Dawn Atoll restored',
+        worldPhase: active.phase,
+        restorationPercent: state.kingdomRestoration,
+        vitalis: state.vitalis,
+        xp: state.xp,
+        energy: state.energy,
+        unlockedRegions: state.unlockedRegions,
+        completedMissionIds: state.completedMissionIds,
+        language,
+      };
+      const result = await call('command', {
+        text: prompt,
+        language,
+        phase: active.phase,
+        objective: String(context.objective),
+        context,
+        history: state.novaMessages.slice(-6).map((message) => ({
+          role: message.role === 'player' ? 'user' : 'assistant',
+          content: message.text,
+        })),
+      });
+      if (typeof result.reply === 'string' && result.reply.trim() && aliveRef.current) {
+        setSubtitle(result.reply.trim());
+        await speak(result.reply.trim());
+      }
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'NOVA could not prepare guidance.');
+    } finally {
+      busyRef.current = false;
+    }
+  }, [call, language, sarvamAvailable, speak]);
+
+  useEffect(() => {
+    let lastEventAt = 0;
+    return useGameStore.subscribe((state, previous) => {
+      const now = Date.now();
+      if (now - lastEventAt < 4500 || !streamRef.current || mutedRef.current) return;
+      if (state.missionPhase === 'introducing' && previous.missionPhase !== 'introducing') {
+        lastEventAt = now;
+        void requestProactive('A new story mission is being introduced. Welcome the Guardian, briefly explain the verified current objective, and invite them to follow the glowing landmark. Speak naturally in the selected language. Do not claim anything has been completed.');
+      } else if (state.world.step > previous.world.step) {
+        lastEventAt = now;
+        void requestProactive('The player has just completed the current mission and the game state has advanced. Congratulate them briefly, describe only the newly verified world progress, and gently point them toward the next objective if one remains. Speak naturally in the selected language.');
+      }
+    });
+  }, [requestProactive]);
+
   const beginListening = useCallback(async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
