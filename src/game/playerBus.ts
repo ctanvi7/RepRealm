@@ -14,7 +14,7 @@ export type AnimState =
   | 'celebrate'
   | 'squat'
   | 'march'
-  | 'stretch';
+  | 'stretch'\n  | 'wall_press'\n  | 'sit_to_stand'\n  | 'seated_knee_extension'\n  | 'seated_marching'\n  | 'seated_arm_raise';
 
 export interface CameraCue {
   target: [number, number, number];
