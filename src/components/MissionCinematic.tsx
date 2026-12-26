@@ -25,7 +25,7 @@ export default function MissionCinematic() {
       </div>
       <div className="quest-arrival-actions">
         <button className="gold-btn" onClick={() => beginMission()}>I'm ready</button>
-        <button className="ghost-btn" onClick={() => deferMission(600)}><Clock size={14}/> Wait</button>
+        <button className="ghost-btn" onClick={() => deferMission(30)}><Clock size={14}/> Wait</button>
         <button className="workout-hud-link" onClick={() => setOverlay('howto')}>Details</button>
       </div>
       <small>NOVA will demonstrate first. Movement begins only after your readiness confirmation.</small>
