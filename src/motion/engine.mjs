@@ -14,7 +14,8 @@ export const MOTION_CONFIG = Object.freeze({
   repCooldownMs: 800,
   minAngleExcursion: 18,
   minNormalizedExcursion: 0.16,
-  maxFrameAngleDelta: 24,\n  maxFrameNormalizedDelta: 0.14,
+  maxFrameAngleDelta: 24,
+  maxFrameNormalizedDelta: 0.14,
   maxTorsoDeviation: 25,
 });
 
@@ -95,7 +96,8 @@ export function createMotionAnalyzer(exercise, options = {}) {
   let lastRepAt = -Infinity;
   let reps = 0;
   let lastSide = '';
-  let liftState = { right: 'down', left: 'down' };\n  let bilateralState = 'down';
+  let liftState = { right: 'down', left: 'down' };
+  let bilateralState = 'down';
   let lostAt = null;
   let lastTimestamp = -Infinity;
   let stableFrames = 0;
