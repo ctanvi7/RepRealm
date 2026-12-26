@@ -31,7 +31,10 @@ export default function WorkoutOverlay() {
   const playback = useRef<HTMLAudioElement | null>(null);
 
   const exercise = useMemo(() => {
+    if (useAlt && step === 0) return 'seated_marching';
     if (useAlt && step === 1) return chairStand ? 'sit_to_stand' : 'seated_knee_extension';
+    if (useAlt && step === 2) return 'seated_arm_raise';
+    if (useAlt && step === 3) return 'seated_press';
     if (mission.anim === 'squat') return 'squat';
     if (mission.anim === 'march') return 'marching';
     if (mission.anim === 'stretch') return 'shoulder_mobility';
@@ -54,6 +57,14 @@ export default function WorkoutOverlay() {
     else if (step === 3) playerBus.heartCharge = Math.max(playerBus.heartCharge, charge);
     playerBus.energyPulse = 1;
   };
+
+  useEffect(() => {
+    const charge = progress / mission.targetValue;
+    if (step === 0) playerBus.beaconCharge = Math.max(playerBus.beaconCharge, charge * 0.92);
+    else if (step === 1) playerBus.bridgeCharge = Math.max(playerBus.bridgeCharge, charge * 0.94);
+    else if (step === 2) playerBus.crystalCharge = Math.max(playerBus.crystalCharge, charge * 0.92);
+    else if (step === 3) playerBus.heartCharge = Math.max(playerBus.heartCharge, charge);
+  }, [mission.id]);
 
   useEffect(() => {
     playerBus.anim = exercise as AnimState;
