@@ -239,6 +239,12 @@ export default function NovaGuardian() {
     let lastText = '';
     let lastAt = 0;
     const translations: Record<string, Record<LanguageCode, string>> = {
+      "Three, two, one. Begin when you're ready.": {
+        'en-IN': "Three, two, one. Begin when you're ready.",
+        'hi-IN': 'तीन, दो, एक। जब आप तैयार हों, शुरू करें।',
+        'te-IN': 'మూడు, రెండు, ఒకటి. మీరు సిద్ధమైనప్పుడు ప్రారంభించండి.',
+        'kn-IN': 'ಮೂರು, ಎರಡು, ಒಂದು. ನೀವು ಸಿದ್ಧರಾದಾಗ ಪ್ರಾರಂಭಿಸಿ.',
+      },
       'Try moving a little more slowly.': {
         'en-IN': 'Try moving a little more slowly.',
         'hi-IN': 'थोड़ा और धीरे चलने की कोशिश करें।',
