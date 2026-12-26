@@ -14,7 +14,7 @@ export const MOTION_CONFIG = Object.freeze({
   repCooldownMs: 800,
   minAngleExcursion: 18,
   minNormalizedExcursion: 0.16,
-  maxFrameAngleDelta: 24,
+  maxFrameAngleDelta: 24,\n  maxFrameNormalizedDelta: 0.14,
   maxTorsoDeviation: 25,
 });
 
@@ -56,7 +56,9 @@ function featureFor(exercise, p) {
   const hipX = (p[23].x + p[24].x) / 2, hipY = (p[23].y + p[24].y) / 2;
   const torsoTilt = Math.atan2(shoulderX - hipX, hipY - shoulderY) * 180 / Math.PI;
   switch (exercise) {
-    case 'squat': return { primary: rightKnee ?? leftKnee, secondary: leftKnee, torso, torsoTilt, shoulderSpan };
+    // ACT-009: hip-midpoint drop normalized by torso length is the primary
+    // front/oblique-view signal; knee angle is retained as an observable metric.
+    case 'squat': return { primary: hipY, hipMidY: hipY, kneeAngle: rightKnee ?? leftKnee, torso, torsoTilt, shoulderSpan };
     case 'sit_to_stand': return { primary: rightKnee ?? leftKnee, secondary: leftKnee, torso, torsoTilt, shoulderSpan };
     case 'seated_knee_extension': return { primary: rightKnee ?? leftKnee, secondary: leftKnee, torso, torsoTilt, shoulderSpan };
     case 'wall_press': return { primary: rightElbow ?? leftElbow, secondary: leftElbow, torso, torsoTilt, shoulderSpan };
@@ -158,7 +160,7 @@ export function createMotionAnalyzer(exercise, options = {}) {
           neutral = null; samples = 0;
           return { status: 'calibrating', phase, reps, quality, feedback: 'Hold a comfortable starting position to calibrate.', event: null, metrics: {} };
         }
-        if (!neutral) neutral = { primary: candidate, rightLift: f.rightLift, leftLift: f.leftLift, torsoTilt: f.torsoTilt };
+        if (!neutral) neutral = { primary: candidate, hipMidY: f.hipMidY, rightLift: f.rightLift, leftLift: f.leftLift, torsoTilt: f.torsoTilt };
         else {
           neutral.primary += (candidate - neutral.primary) / (samples + 1);
           if (Number.isFinite(f.rightLift)) neutral.rightLift += (f.rightLift - neutral.rightLift) / (samples + 1);
@@ -170,7 +172,7 @@ export function createMotionAnalyzer(exercise, options = {}) {
         return { status: 'calibrating', phase, reps, quality, feedback: `Calibrating · ${samples}/${config.calibrationFrames}`, event: null, metrics: {} };
       }
 
-      const delta = f.primary - neutral.primary;
+      const delta = exercise === 'squat' ? (f.hipMidY - neutral.hipMidY) / f.torso : f.primary - neutral.primary;
       let event = null, feedback = '';
       const angleExercise = ['squat', 'sit_to_stand', 'seated_knee_extension', 'wall_press'].includes(exercise);
       const threshold = angleExercise ? (options.minAngleExcursion ?? config.minAngleExcursion) : (options.minNormalizedExcursion ?? config.minNormalizedExcursion);
@@ -179,7 +181,7 @@ export function createMotionAnalyzer(exercise, options = {}) {
       const now = timestamp;
       const frameDelta = previousPrimary === null ? 0 : Math.abs(f.primary - previousPrimary);
       previousPrimary = f.primary;
-      const unstableFrame = angleExercise && frameDelta > config.maxFrameAngleDelta;
+      const unstableFrame = exercise === 'squat' ? frameDelta > config.maxFrameNormalizedDelta : angleExercise && frameDelta > config.maxFrameAngleDelta;
       if (unstableFrame) feedback = 'Try moving a little more slowly.';
       const torsoDeviation = Number.isFinite(f.torsoTilt) && Number.isFinite(neutral.torsoTilt)
         ? Math.abs(f.torsoTilt - neutral.torsoTilt) : null;
@@ -226,7 +228,7 @@ export function createMotionAnalyzer(exercise, options = {}) {
         } else if (phase === 'active' && excursion >= threshold) {
           phase = 'peak';
           if (unstableFrame) cycleStable = false;
-        } else if (phase === 'peak' && excursion <= threshold * 0.28) {
+        } else if (phase === 'peak' && excursion <= (exercise === 'squat' ? 0.08 : threshold * 0.28)) {
           const duration = now - phaseAt;
           if (cycleStable && !torsoIssue && duration >= config.minCycleMs && duration <= config.maxCycleMs && now - lastRepAt >= config.repCooldownMs) {
             reps += 1; lastRepAt = now;
@@ -236,7 +238,7 @@ export function createMotionAnalyzer(exercise, options = {}) {
           phase = 'ready';
           phaseAt = 0;
           cycleStable = true;
-        } else if (phase === 'active' && excursion <= threshold * 0.28) {
+        } else if (phase === 'active' && excursion <= (exercise === 'squat' ? 0.08 : threshold * 0.28)) {
           // A partial movement returned before reaching the calibrated range.
           // Disarm it without counting so the next full cycle can start cleanly.
           phase = 'ready';
@@ -258,7 +260,7 @@ export function createMotionAnalyzer(exercise, options = {}) {
           movementStable: !unstableFrame && cycleStable,
         },
         metrics: {
-          jointAngle: angleExercise ? Math.round(f.primary) : undefined,
+          jointAngle: angleExercise ? Math.round(f.primary) : exercise === 'squat' ? Math.round(f.kneeAngle) : undefined,
           normalizedExcursion: Number.isFinite(excursion) ? Number(excursion.toFixed(3)) : undefined,
           visibleLandmarks: visible.length,
           requiredLandmarks: needed.length,
