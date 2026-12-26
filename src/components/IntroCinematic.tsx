@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowRight, Pause, Play, Sparkles, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Pause, Play, SkipForward } from 'lucide-react';
+import { playerBus, triggerCameraCue } from '../game/playerBus';
 import { soundEngine } from '../game/audio';
 import { getApiBase } from '../game/apiBase';
 import { LanguageCode, useGameStore } from '../state/gameStore';
@@ -31,103 +32,140 @@ const STORY_BEATS: Record<LanguageCode, Array<{ title: string; body: string }>> 
   ],
 };
 
+
+const SHOTS: Array<{target: [number, number, number]; offset: [number, number, number]}> = [
+  { target: [1, 1, 0], offset: [12, 9, 20] },
+  { target: [4, 0.5, -1], offset: [1, 4, 11] },
+  { target: [-4, 1.5, -1.6], offset: [-5, 4, 7] },
+  { target: [-4, 1.7, -1.6], offset: [-2, 2, 5] },
+];
+
 export default function IntroCinematic() {
-  const {
-    language,
-    token,
-    sarvamAvailable,
-    setOverlay,
-    completeIntroCinematic,
-    declineMission,
-  } = useGameStore();
-
+  const { language, token, sarvamAvailable, completeIntroCinematic, graphics } = useGameStore();
   const [index, setIndex] = useState(0);
-  const [speaking, setSpeaking] = useState(false);
-  const [voiceNote, setVoiceNote] = useState('');
-
-  const beats = STORY_BEATS[language];
-  const beat = beats[index];
-  const last = index === beats.length - 1;
-
-  const speak = async () => {
-    setSpeaking(true);
-    soundEngine.setDucked(true);
-    try {
-      const apiBase = getApiBase();
-      const endpoint = token ? `${apiBase}/voice/speak` : `${apiBase}/guest/voice/speak`;
-      const headers: Record<string, string> = { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) };
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({ text: `${beat.title}. ${beat.body}`, language }),
-      });
-      if (!res.ok) throw new Error('Narration unavailable.');
-      const data = await res.json();
-      const audio = new Audio(`data:audio/wav;base64,${data.audio}`);
-      audio.onended = () => { soundEngine.setDucked(false); setSpeaking(false); };
-      await audio.play();
-    } catch {
-      setVoiceNote('Live Sarvam narration is not configured. Read the story below and continue.');
-      soundEngine.setDucked(false);
-      setSpeaking(false);
-    }
-  };
+  const [paused, setPaused] = useState(false);
+  const [voiceUnavailable, setVoiceUnavailable] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const pausedRef = useRef(false);
+  const availableRef = useRef(sarvamAvailable);
+  availableRef.current = sarvamAvailable;
+  const beat = STORY_BEATS[language][index];
 
   useEffect(() => {
-    // Auto-narrate the opening beat when the cinematic begins.
-    if (index === 0 && (sarvamAvailable || token)) {
-      void speak();
-    }
-  }, [index, language, token, sarvamAvailable]);
+    if (graphics.reducedMotion) return;
+    const shot = SHOTS[index];
+    triggerCameraCue(shot.target, shot.offset, Infinity);
+    const cue = playerBus.camCue;
+    return () => { if (playerBus.camCue === cue) playerBus.camCue = null; };
+  }, [index, graphics.reducedMotion]);
 
-  const next = () => {
-    setSpeaking(false);
-    if (last) {
-      soundEngine.playUiClick();
-      completeIntroCinematic();
+  useEffect(() => {
+    const request = new AbortController();
+    let remaining = Math.max(5200, Array.from(beat.body).length * 34);
+    let audio: HTMLAudioElement | null = null;
+    let waiting = Boolean(availableRef.current || token);
+    let finished = false;
+    let lastTick = performance.now();
+    const advance = () => {
+      if (finished) return;
+      finished = true;
+      if (index + 1 < SHOTS.length) setIndex(index + 1);
+      else completeIntroCinematic();
+    };
+    const fallback = () => {
+      if (request.signal.aborted) return;
+      clearTimeout(deadline);
+      audio?.pause();
+      audio = null;
+      audioRef.current = null;
+      soundEngine.setDucked(false);
+      waiting = false;
+      setVoiceUnavailable(true);
+    };
+    setVoiceUnavailable(!waiting);
+    const tick = window.setInterval(() => {
+      const now = performance.now();
+      if (!pausedRef.current && !waiting && !audio && !document.hidden) remaining -= now - lastTick;
+      lastTick = now;
+      if (remaining <= 0) advance();
+    }, 80);
+    const deadline = window.setTimeout(() => {
+      if (waiting) { fallback(); request.abort(); }
+    }, 6500);
+
+    if (waiting) {
+      const endpoint = token ? 'voice/speak' : 'guest/voice/speak';
+      void fetch(`${getApiBase()}/${endpoint}`, {
+        method: 'POST',
+        signal: request.signal,
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ text: beat.body, language }),
+      }).then(async response => {
+        if (!response.ok) throw new Error('Narration unavailable');
+        const { audio: encoded } = await response.json();
+        if (request.signal.aborted) return;
+        if (typeof encoded !== 'string' || !encoded) throw new Error('Narration missing');
+        audio = new Audio(`data:audio/wav;base64,${encoded}`);
+        audioRef.current = audio;
+        audio.onplaying = () => { waiting = false; clearTimeout(deadline); soundEngine.setDucked(true); };
+        audio.onended = advance;
+        audio.onerror = fallback;
+        if (pausedRef.current) { waiting = false; clearTimeout(deadline); }
+        else await audio.play();
+      }).catch(fallback);
+    }
+
+    return () => {
+      request.abort();
+      window.clearInterval(tick);
+      window.clearTimeout(deadline);
+      if (audio) {
+        audio.onended = null;
+        audio.onplaying = null;
+        audio.onerror = null;
+        audio.pause();
+      }
+      audioRef.current = null;
+      soundEngine.setDucked(false);
+    };
+  }, [beat, index, language, token, completeIntroCinematic]);
+
+  const togglePause = () => {
+    const next = !pausedRef.current;
+    pausedRef.current = next;
+    setPaused(next);
+    if (next) {
+      audioRef.current?.pause();
+      soundEngine.setDucked(false);
     } else {
-      setIndex(i => i + 1);
-      if (sarvamAvailable || token) void speak();
+      const audio = audioRef.current;
+      if (audio) void audio.play().catch(() => audio.dispatchEvent(new Event('error')));
     }
   };
 
   return (
-    <div className="overlay-backdrop" role="dialog" aria-modal="true" aria-label="Realm Introduction">
-      <div className="glass-modal" style={{ width: 'min(700px, 92vw)', maxHeight: '85dvh', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '2rem 1.5rem' }}>
-          <div className="intro-beat" style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '1rem' }}>
-          <span className="modal-eyebrow" style={{ color: '#f5cc78' }}>VITALIS STORY · BEAT {index + 1} OF {STORY_BEATS.length}</span>
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(1.5rem, 4vw, 2rem)', margin: 0, color: '#fff6de' }}>{beat.title}</h2>
-          <p style={{ margin: 0, fontSize: '1rem', lineHeight: 1.6, color: 'var(--muted)', maxWidth: 520 }}>{beat.body}</p>
-          {voiceNote && <p style={{ marginTop: '0.8rem', fontSize: '0.8rem', color: '#ffd591' }}>{voiceNote}</p>}
-        </div>
-
-         <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', justifyContent: 'center', marginTop: '0.5rem' }}>
-          {!speaking && (
-            <button className="ghost-btn" onClick={speak} aria-label="Narrate this beat">
-              {sarvamAvailable ? <Play size={15} /> : <Sparkles size={15} />}
-              <span style={{ marginLeft: '0.4rem', fontSize: '0.75rem' }}>{sarvamAvailable ? 'Nova Narrate' : 'Story'}</span>
-            </button>
-          )}
-          {speaking && (
-            <button className="ghost-btn" onClick={() => { setSpeaking(false); soundEngine.setDucked(false); }} aria-label="Pause narration">
-              <Pause size={15} />               <span style={{ marginLeft: '0.4rem', fontSize: '0.75rem' }}>Pause</span>
-            </button>
-          )}
-          {!last && (
-            <button className="gold-btn" onClick={next}>
-              <span style={{ marginRight: '0.4rem' }}>Continue</span> <ArrowRight size={15} />
-            </button>
-          )}
-          {last && (
-            <button className="gold-btn is-lg" onClick={next}>
-              Enter Dawn Atoll <ArrowRight size={15} />
-            </button>
-          )}
-          <button className="ghost-btn" onClick={() => { setOverlay(null); declineMission(); }} style={{ marginLeft: '0.5rem' }}>
-            <X size={15} />
-          </button>
-        </div>
+    <section className={`story-film story-shot-${index}${paused ? ' story-paused' : ''}`}
+      role="dialog" aria-modal="true" aria-label="Realm Introduction">
+      <div className="story-grade" aria-hidden="true" />
+      <div key={index} className="story-light" aria-hidden="true">
+        {Array.from({ length: 12 }, (_, mote) => (
+          <i key={mote} style={{ '--mote': mote } as React.CSSProperties} />
+        ))}
       </div>
-    </div>
+      <div className="story-caption" key={beat.title} aria-live="polite">
+        <h2>{beat.title}</h2>
+        <p>{beat.body}</p>
+        {voiceUnavailable && <small>Narration unavailable</small>}
+      </div>
+      <div className="story-tools">
+        <div className="story-chapters" aria-label={`Scene ${index + 1} of ${SHOTS.length}`}>
+          {SHOTS.map((_, shot) => <i key={shot} className={shot <= index ? 'lit' : ''} />)}
+        </div>
+        <button className="ghost-btn" onClick={togglePause}>
+          {paused ? <Play size={15} /> : <Pause size={15} />}{paused ? 'Resume story' : 'Pause story'}
+        </button>
+        <button className="ghost-btn" onClick={completeIntroCinematic}><SkipForward size={15} /> Skip story</button>
+      </div>
+    </section>
   );
 }
