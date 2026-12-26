@@ -120,6 +120,21 @@ export default function WorkoutOverlay() {
     }
   };
 
+  useEffect(() => {
+    const repeat = () => { void speakInstructions(); };
+    const easier = () => {
+      setUseAlt(true);
+      setInputMode('keyboard');
+      setVoiceNote('Accessible movement selected. Use the gentle instructions and confirm each completed movement.');
+    };
+    window.addEventListener('reprealm:repeat-demonstration', repeat);
+    window.addEventListener('reprealm:easier-exercise', easier);
+    return () => {
+      window.removeEventListener('reprealm:repeat-demonstration', repeat);
+      window.removeEventListener('reprealm:easier-exercise', easier);
+    };
+  }, [speaking, sarvamAvailable, token, language, useAlt, mission.id]);
+
   const pause = () => {
     stopNarration();
     pauseMission();
