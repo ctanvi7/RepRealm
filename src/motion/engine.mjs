@@ -50,11 +50,13 @@ function featureFor(exercise, p) {
   const rightElbow = jointAngle(p[12], p[14], p[16]);
   const leftElbow = jointAngle(p[11], p[13], p[15]);
   const shoulderSpan = Math.max(0.08, Math.hypot(p[11].x - p[12].x, p[11].y - p[12].y));
-  const torso = Math.max(0.08, (Math.hypot(p[11].x - p[23].x, p[11].y - p[23].y) +
-    Math.hypot(p[12].x - p[24].x, p[12].y - p[24].y)) / 2);
+  const hasHips = !!p[23] && !!p[24] && Number.isFinite(p[23].x) && Number.isFinite(p[24].x);
+  const torso = hasHips ? Math.max(0.08, (Math.hypot(p[11].x - p[23].x, p[11].y - p[23].y) +
+    Math.hypot(p[12].x - p[24].x, p[12].y - p[24].y)) / 2) : shoulderSpan;
   const shoulderX = (p[11].x + p[12].x) / 2, shoulderY = (p[11].y + p[12].y) / 2;
-  const hipX = (p[23].x + p[24].x) / 2, hipY = (p[23].y + p[24].y) / 2;
-  const torsoTilt = Math.atan2(shoulderX - hipX, hipY - shoulderY) * 180 / Math.PI;
+  const hipX = hasHips ? (p[23].x + p[24].x) / 2 : null;
+  const hipY = hasHips ? (p[23].y + p[24].y) / 2 : null;
+  const torsoTilt = hasHips ? Math.atan2(shoulderX - hipX, hipY - shoulderY) * 180 / Math.PI : null;
   switch (exercise) {
     // ACT-009: hip-midpoint drop normalized by torso length is the primary
     // front/oblique-view signal; knee angle is retained as an observable metric.
