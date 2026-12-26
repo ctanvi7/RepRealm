@@ -31,6 +31,8 @@ export default function NovaGuardian() {
   );
   const [mood, setMood] = useState<Mood>('idle');
   const [muted, setMuted] = useState(false);
+  const mutedRef = useRef(muted);
+  mutedRef.current = muted;
   const [status, setStatus] = useState('Choose your language to meet NOVA.');
   const [subtitle, setSubtitle] = useState('');
   const streamRef = useRef<MediaStream | null>(null);
@@ -63,12 +65,12 @@ export default function NovaGuardian() {
     audioRef.current?.pause();
     audioRef.current = null;
     soundEngine.setDucked(false);
-    playerBus.novaMood = muted ? 'idle' : 'listening';
-    setMood(muted ? 'idle' : 'listening');
+    playerBus.novaMood = mutedRef.current ? 'idle' : 'listening';
+    setMood(mutedRef.current ? 'idle' : 'listening');
   }, [muted]);
 
   const speak = useCallback(async (text: string) => {
-    if (!text || muted) return;
+    if (!text || mutedRef.current) return;
     const seq = ++sequenceRef.current;
     setSubtitle(text);
     setMood('speaking');
@@ -81,6 +83,7 @@ export default function NovaGuardian() {
       audioRef.current = audio;
       audio.onended = () => {
         if (seq !== sequenceRef.current) return;
+        audioRef.current = null;
         soundEngine.setDucked(false);
         setMood(muted ? 'idle' : 'listening');
         playerBus.novaMood = muted ? 'idle' : 'listening';
@@ -94,7 +97,7 @@ export default function NovaGuardian() {
   }, [call, language, muted]);
 
   const handleTurn = useCallback(async (blob: Blob) => {
-    if (busyRef.current || muted || blob.size === 0) return;
+    if (busyRef.current || mutedRef.current || blob.size === 0) return;
     busyRef.current = true;
     setMood('thinking');
     playerBus.novaMood = 'thinking';
@@ -129,12 +132,16 @@ export default function NovaGuardian() {
       };
       const decision = await call('command', {
         text, language, phase: active.phase, objective: String(context.objective),
-        context, history: [],
+        context,
+        history: state.novaMessages.slice(-8).map((message) => ({
+          role: message.role === 'player' ? 'user' : 'assistant',
+          content: message.text,
+        })),
       });
+      const actionReply = decision.tool ? state.executeNovaTool(decision) : '';
       const reply = typeof decision.reply === 'string' && decision.reply.trim()
         ? decision.reply.trim()
-        : state.executeNovaTool(decision);
-      if (decision.tool) state.executeNovaTool(decision);
+        : actionReply;
       setSubtitle(reply);
       setStatus(`Sarvam response · ${Math.round(performance.now() - started)} ms`);
       state.pushNovaMessage({ role: 'player', text, language });
@@ -158,6 +165,7 @@ export default function NovaGuardian() {
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
       streamRef.current = stream;
+      await audioContextRef.current?.close().catch(() => {});
       const context = new AudioContext();
       audioContextRef.current = context;
       const source = context.createMediaStreamSource(stream);
@@ -171,7 +179,7 @@ export default function NovaGuardian() {
       await speak(INTRO[language]);
       const data = new Uint8Array(analyser.fftSize);
       const tick = () => {
-        if (!aliveRef.current || muted || !streamRef.current) return;
+        if (!aliveRef.current || mutedRef.current || !streamRef.current) return;
         analyser.getByteTimeDomainData(data);
         let sum = 0;
         for (let i = 0; i < data.length; i += 1) {
@@ -289,8 +297,11 @@ export default function NovaGuardian() {
           {subtitle && <small>{subtitle}</small>}
         </div>
         <span className="nova-connection">{sarvamAvailable ? 'SARVAM LIVE' : 'OFFLINE'}</span>
-        <button aria-label={muted ? 'Enable microphone' : 'Mute microphone'} onClick={() => setMuted((value) => !value)}>
-          {muted ? <MicOff size={16} /> : <Mic size={16} />}
+        <button aria-label={muted ? 'Enable microphone' : 'Mute microphone'} onClick={() => {
+            if (streamRef.current) setMuted(true);
+            else { setMuted(false); void beginListening(); }
+          }}>
+          {streamRef.current ? <MicOff size={16} /> : <Mic size={16} />}
         </button>
         <button aria-label="Stop NOVA speaking" onClick={stopAudio}><Volume2 size={16} /></button>
       </div>
