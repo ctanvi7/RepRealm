@@ -214,7 +214,7 @@ export default function Adventurer() {
     if (playerBus.animTimer > 0) {
       playerBus.animTimer -= dt;
     } else if (activeMission !== null) {
-      const exerciseAnimations = ['squat', 'march', 'stretch', 'interact', 'wall_press', 'sit_to_stand', 'seated_knee_extension', 'seated_marching', 'seated_arm_raise'];
+      const exerciseAnimations = ['squat', 'march', 'stretch', 'interact', 'wall_press', 'sit_to_stand', 'seated_knee_extension', 'seated_marching', 'seated_arm_raise', 'seated_press'];
       if (!exerciseAnimations.includes(playerBus.anim)) {
         playerBus.anim = activeMission === 1 ? 'squat' : activeMission === 0 ? 'march' : activeMission === 2 ? 'stretch' : 'wall_press';
       }
@@ -385,6 +385,16 @@ export default function Adventurer() {
         lArm.rotation.x = -0.18;
         rArm.rotation.x = -0.18;
         body.position.y = Math.sin(t * 1.05) * 0.015;
+      } else if (a === 'seated_press') {
+        const press = (Math.sin(t * 1.05) + 1) * 0.5;
+        body.position.y = -0.12;
+        lLeg.rotation.x = 0.42;
+        rLeg.rotation.x = 0.42;
+        lArm.rotation.x = -0.82 + press * 0.12;
+        rArm.rotation.x = -0.82 + press * 0.12;
+        lArm.rotation.z = 0.34;
+        rArm.rotation.z = -0.34;
+        head.rotation.x = -0.04;
       } else if (a === 'wall_press' || a === 'interact') {
         const press = (Math.sin(t * 1.15) + 1) * 0.5;
         rArm.rotation.x = -0.28 - press * 0.82;
