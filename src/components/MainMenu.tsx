@@ -62,7 +62,17 @@ export default function MainMenu() {
             </button>
             <button className="landing-secondary" onClick={handleNewAdventure}><Compass size={20}/> NEW ADVENTURE</button>
           </div>
-          <div className="landing-voice-note"><span className={sarvamAvailable ? 'landing-live-dot' : 'landing-status-dot'} /> {sarvamAvailable ? 'NOVA AI VOICE IS READY' : 'NOVA VOICE CONNECTS WHEN YOU ENTER'} <b>·</b> Camera is optional</div>
+          <div className="landing-sarvam-stack">
+            <div className="landing-sarvam-heading"><Sparkles size={18}/> BUILT AROUND SARVAM AI</div>
+            <div className="landing-sarvam-flow">
+              <div><strong>SAARAS REALTIME</strong><span>Live speech · instant partial transcripts · VAD</span></div>
+              <b>→</b>
+              <div><strong>SARVAM 105B</strong><span>Context-aware companion intelligence</span></div>
+              <b>→</b>
+              <div><strong>BULBUL STREAMING</strong><span>Persistent voice · incremental audio</span></div>
+            </div>
+          </div>
+          <div className="landing-voice-note"><span className={sarvamAvailable ? 'landing-live-dot' : 'landing-status-dot'} /> {sarvamAvailable ? 'NOVA AI VOICE IS READY' : 'NOVA VOICE CONNECTS WHEN YOU ENTER'} <b>·</b> Camera is optional <b>·</b> Speak naturally, no wake word</div>
         </main>
 
         <aside className="landing-side">
