@@ -416,7 +416,7 @@ export default function Adventurer() {
       const orbitSpeed = mood === 'listening' ? 3.2 : mood === 'thinking' ? 2.4 : 0.75;
       const pulse = mood === 'speaking' ? 1 + Math.sin(t * 14) * 0.18 : 1 + Math.sin(t * 2.8) * 0.06;
       const targetX = playerBus.x + Math.cos(t * orbitSpeed + playerBus.yaw) * 1.18;
-      const targetY = playerBus.y + 1.95 + Math.sin(demoT * 2.2) * 0.18;
+      const targetY = playerBus.y + 1.95 + Math.sin(t * 2.2) * 0.18;
       const targetZ = playerBus.z + Math.sin(t * orbitSpeed + playerBus.yaw) * 1.18;
       nova.position.lerp(new THREE.Vector3(targetX, targetY, targetZ), Math.min(1, dt * 4.5));
       if (novaCoreRef.current) {
