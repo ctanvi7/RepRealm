@@ -227,7 +227,7 @@ export default function WorkoutOverlay() {
         <div className="workout-hud-track"><span style={{ width: `${pct}%`, background: meta.color }} /></div>
       </div>
       {mission.mode === 'timer' ? (
-        <p className="workout-hud-status">{secondsToStart > 0 ? `NOVA countdown · ${secondsToStart}` : 'Move at a comfortable, self-paced rhythm.'}</p>
+        <p className="workout-hud-status">{secondsToStart > 0 ? `NOVA countdown · ${secondsToStart}` : 'Timer mode · self-paced, not camera-verified. Move comfortably.'}</p>
       ) : (
         <p className="workout-hud-status">{inputMode === 'camera' && (!useAlt || step === 1) ? cameraStatus : 'Manual mode · self-confirmed, not camera-verified'}</p>
       )}
