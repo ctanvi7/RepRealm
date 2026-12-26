@@ -914,6 +914,11 @@ export const useGameStore = create<GameState>((set, get) => ({
     playerBus.restorationVisual = 0;
     playerBus.bridgeVisual = 0;
     playerBus.crystalCollectedVisual = 0;
+    playerBus.bridgeCharge = 0;
+    playerBus.beaconCharge = 0;
+    playerBus.crystalCharge = 0;
+    playerBus.heartCharge = 0;
+    playerBus.energyPulse = 0;
     playerBus.bonusShardsCollected = 0;
   },
 }));
