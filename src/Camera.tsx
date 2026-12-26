@@ -34,6 +34,7 @@ export default function Camera({
     let pose: any;
     let frame = 0;
     let lastInference = 0;
+    let inferenceInterval = 75;
     let lastVideoTime = -1;
     let analyzer: ReturnType<typeof createMotionAnalyzer>;
     try {
@@ -107,11 +108,15 @@ export default function Camera({
 
         const loop = (time: number) => {
           if (closed) return;
-          if (v.readyState >= 2 && v.currentTime !== lastVideoTime && time - lastInference >= 75) {
+          if (v.readyState >= 2 && v.currentTime !== lastVideoTime && time - lastInference >= inferenceInterval) {
             lastInference = time;
             lastVideoTime = v.currentTime;
             try {
+              const inferenceStarted = performance.now();
               const result = pose.detectForVideo(v, time);
+              const inferenceMs = performance.now() - inferenceStarted;
+              if (inferenceMs > 70) inferenceInterval = Math.min(150, inferenceInterval + 15);
+              else if (inferenceMs < 32) inferenceInterval = Math.max(65, inferenceInterval - 5);
               const points = result.landmarks?.[0];
               if (points) {
                 draw(points);
@@ -119,7 +124,7 @@ export default function Camera({
                 if (analysis.status === 'lost') report(analysis.feedback || 'Tracking paused. Reposition so the required joints are visible.');
                 else if (analysis.status === 'recovering') report('Tracking is recovering. Hold a steady position…');
                 else if (analysis.status === 'calibrating') report(analysis.feedback);
-                else report(analysis.quality === 'good' ? 'Tracking · good visibility' : 'Tracking · reposition for a clearer view');
+                else report(analysis.quality === 'good' ? `Tracking · good visibility · ${Math.round(inferenceMs)} ms inference` : `Tracking · fair visibility · ${Math.round(inferenceMs)} ms inference`);
                 if (analysis.event?.type === 'rep') callbacks.current.activate(analysis.event);
               } else {
                 report('No full-body pose detected. Move farther back into view.');
