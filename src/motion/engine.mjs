@@ -172,7 +172,7 @@ export function createMotionAnalyzer(exercise, options = {}) {
           if (Number.isFinite(f.torsoTilt)) neutral.torsoTilt += (f.torsoTilt - neutral.torsoTilt) / (samples + 1);
         }
         samples += 1;
-        phase = 'calibrating';
+        phase = samples >= config.calibrationFrames ? 'ready' : 'calibrating';
         return { status: 'calibrating', phase, reps, quality, feedback: `Calibrating · ${samples}/${config.calibrationFrames}`, event: null, metrics: {} };
       }
 
