@@ -112,6 +112,50 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 422)
 
 
+    def test_nova_can_answer_without_forcing_a_game_action(self):
+        import json
+        body = {
+            "text": "Why are we restoring this bridge?",
+            "language": "en-IN",
+            "phase": "playing",
+            "objective": "Broken Crossing",
+            "context": {"missionStep": 0, "restorationPercent": 25},
+            "history": [
+                {"role": "user", "content": "My legs are tired."},
+                {"role": "assistant", "content": "We can take this gently."},
+            ],
+        }
+        provider_result = {"choices": [{"message": {"content": json.dumps({
+            "tool": None,
+            "reply": "The crossing connects the floating settlements. Every verified movement restores another piece.",
+        })}}]}
+        with patch("backend.app.provider", new=AsyncMock(return_value=provider_result)) as mocked:
+            response = self.client.post("/guest/voice/command", json=body)
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.json()["tool"])
+        self.assertIn("floating settlements", response.json()["reply"])
+        system = mocked.await_args.kwargs["json"]["messages"][0]["content"]
+        self.assertIn("ongoing conversation", system)
+        self.assertIn("tool=null", system)
+
+    def test_nova_can_still_return_validated_game_action(self):
+        import json
+        body = {
+            "text": "Open the map",
+            "language": "en-IN",
+            "phase": "playing",
+            "objective": "Dormant Beacon",
+        }
+        result = {"choices": [{"message": {"content": json.dumps({
+            "tool": "open_map",
+            "reply": "I'll bring up the map.",
+        })}}]}
+        with patch("backend.app.provider", new=AsyncMock(return_value=result)):
+            response = self.client.post("/guest/voice/command", json=body)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["tool"], "open_map")
+
+
 
 class NovaConversationTests(unittest.TestCase):
     def test_conversation_history_rejects_system_role(self):
