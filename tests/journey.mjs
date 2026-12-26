@@ -62,35 +62,31 @@ try {
     if (beat < 3) await page.waitForTimeout(300);
   }
 
-  // The autonomous director introduces the first mission after the intro.
-  const beginWorkout = page.getByRole('button', { name: /Begin Vitalis Workout/i });
-  await beginWorkout.waitFor({ state: 'visible', timeout: 20000 });
-  await page.screenshot({ path: `${dir}/mission-1-intro.png` });
+  // The first waypoint is world-space and does not block exploration.
+  await page.waitForTimeout(3200);
+  assert.equal(await page.locator('.quest-arrival').count(), 0, 'mission prompt should wait for waypoint proximity');
+  await page.keyboard.down('KeyD');
+  await page.waitForTimeout(700);
+  await page.keyboard.up('KeyD');
+  const ready = page.getByRole('button', { name: /I'm ready/i });
+  await ready.waitFor({ state: 'visible', timeout: 20000 });
+  await page.screenshot({ path: `${dir}/mission-1-waypoint.png` });
+  await ready.click();
 
-  const runMission = async () => {
-    // The director schedules each subsequent mission after a recovery interval.
-    await beginWorkout.waitFor({ state: 'visible', timeout: 20000 });
-    await beginWorkout.click();
-    await page.getByRole('button', { name: /Confirm Complete & Channel Energy/i })
-      .waitFor({ state: 'visible', timeout: 10000 });
-    await page.getByRole('button', { name: /Confirm Complete & Channel Energy/i }).click();
-    // Recovery is intentionally part of the game loop; allow the next mission
-    // to be introduced rather than racing the director's seven-second delay.
-    await page.waitForTimeout(7500);
-  };
-
-  // Step 0 -> Step 1 -> Step 2 (bridge restored).
-  await runMission();
-  await runMission();
-  await page.screenshot({ path: `${dir}/bridge-restored.png` });
-
-  // Step 2 -> Step 3 -> chapter celebration.
-  await runMission();
-  await runMission();
-  await page.getByRole('heading', { name: /Dawn Atoll Restored/i })
-    .waitFor({ state: 'visible', timeout: 15000 });
-  await page.screenshot({ path: `${dir}/celebration.png` });
-  await page.getByRole('button', { name: /Admire Dawn Atoll/i }).click();
+  // The first mission is timer-based. Readiness gates the countdown and the
+  // mission completes from the timer event without a claim-reward click.
+  await page.locator('.workout-hud').waitFor({ state: 'visible', timeout: 10000 });
+  assert.equal(await page.locator('[role="dialog"]').count(), 0, 'workout should not use a blocking dialog');
+  await page.waitForFunction(() => {
+    const rpg = JSON.parse(localStorage.getItem('reprealm.rpg.v2') || '{}');
+    return Array.isArray(rpg.completedLog) && rpg.completedLog.length >= 1;
+  }, { timeout: 35000 });
+  await page.screenshot({ path: `${dir}/first-mission-complete.png` });
+  assert.equal(await page.locator('.workout-hud').count(), 0, 'workout HUD should dismiss after completion');
+  const partialSession = localStorage.getItem('reprealm.workout.v5.dawn-step-0');
+  assert.equal(partialSession, null, 'completed session checkpoint should be cleared');
+  const worldAfterFirstMission = await page.evaluate(() => JSON.parse(localStorage.getItem('reprealm.world.v1') || '{}'));
+  assert.ok(Number(worldAfterFirstMission.step) >= 1, 'first mission should advance the chapter from its completion event');
 
   // Verify saved world and RPG progression survive a reload.
   await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
