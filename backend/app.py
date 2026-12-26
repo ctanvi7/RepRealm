@@ -146,7 +146,7 @@ async def _run_speak(body: Speech):
             "text": body.text,
             "language_code": body.language,
             "model": os.getenv("SARVAM_TTS_MODEL", "bulbul:v3"),
-            "speaker": os.getenv("SARVAM_TTS_SPEAKER", "priya"),
+            "speaker": os.getenv("SARVAM_TTS_SPEAKER", "ishita"),
             "pace": 0.96,
             "temperature": 0.65,
         },
