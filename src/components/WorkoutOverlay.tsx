@@ -82,6 +82,7 @@ export default function WorkoutOverlay() {
     }
   }, [running, resting, mission.mode, mission.targetValue]);
 
+  const seatedExtension = useAlt && mission.anim === 'squat';
   const pct = Math.min(100, Math.round((progress / mission.targetValue) * 100));
   const done = progress >= mission.targetValue;
 
@@ -98,7 +99,7 @@ export default function WorkoutOverlay() {
       method: preview
         ? 'Demonstration mode'
         : cameraReps === mission.targetValue && done
-          ? 'Local camera pointer'
+          ? seatedExtension ? 'Local seated knee extension' : 'Local camera pointer'
           : mission.mode === 'timer'
             ? 'Timer-based activity'
             : 'Manually confirmed activity',
@@ -169,7 +170,7 @@ export default function WorkoutOverlay() {
           <span className="verify-badge">{verificationBadge}</span>
           <button
             className={`alt-toggle ${useAlt ? 'is-on' : ''}`}
-            onClick={() => setUseAlt((v) => !v)}
+            onClick={() => { setUseAlt((v) => !v); setCameraReps(0); }}
           >
             <Accessibility size={14} />
             {useAlt ? 'Using Seated / Gentle Alternative' : 'Switch to Easier Alternative'}
@@ -289,7 +290,7 @@ export default function WorkoutOverlay() {
             </div>}
             {mission.mode === 'reps' && !resting && inputMode === 'camera' && (
               <div className="local-cam-wrap">
-                <Camera activate={() => addRep(true)} pause={() => setRunning(false)} />
+                <Camera seatedExtension={seatedExtension} activate={() => addRep(true)} pause={() => setRunning(false)} />
               </div>
             )}
           </div>
