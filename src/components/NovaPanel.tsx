@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Mic, MicOff, Send, Sparkles, Square, Volume2, X } from 'lucide-react';
 import { soundEngine } from '../game/audio';
 import { getApiBase } from '../game/apiBase';
+import { enqueueSpeech, isNovaSpeaking, registerSpeech, bargeIn, getCurrentSpeech, type SpeechPriority } from '../game/speechScheduler';
 import { DAWN_ATOLL_MISSIONS } from '../game/data';
 import { playerBus } from '../game/playerBus';
 import { LanguageCode, useGameStore } from '../state/gameStore';
@@ -78,6 +79,7 @@ export default function NovaPanel() {
   const recRef = useRef<MediaRecorder | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const speechSeq = useRef(0);
 
   const activeWorld = preview || world;
   const objective = DAWN_ATOLL_MISSIONS[activeWorld.step]?.title || 'Dawn Atoll restored';
@@ -127,6 +129,47 @@ export default function NovaPanel() {
       playerBus.novaMood = 'idle';
     };
   }, [apiBase, setSarvamAvailable]);
+
+  // Register the unified speech scheduler so NOVA never overlaps herself and
+  // higher-priority speech (safety, mission) can interrupt lower-priority
+  // narration. While NOVA speaks, transcription is suppressed to avoid
+  // NOVA transcribing her own audio (feedback loop).
+  useEffect(() => {
+    registerSpeech(
+      async (req) => {
+        setSpeaking(true);
+        playerBus.novaMood = 'speaking';
+        soundEngine.setDucked(true);
+        try {
+          const data = await callSarvam('speak', { text: req.text, language: req.language });
+          const el = new Audio(`data:audio/wav;base64,${data.audio}`);
+          el.onended = () => {
+            setSpeaking(false);
+            playerBus.novaMood = 'idle';
+            soundEngine.setDucked(false);
+          };
+          el.onerror = () => {
+            setSpeaking(false);
+            playerBus.novaMood = 'idle';
+            soundEngine.setDucked(false);
+          };
+          await el.play();
+          return el;
+        } catch (err) {
+          setStatus(err instanceof Error ? err.message : 'Voice playback failed.');
+          setSpeaking(false);
+          playerBus.novaMood = 'idle';
+          soundEngine.setDucked(false);
+          throw err;
+        }
+      },
+      () => {
+        setSpeaking(false);
+        playerBus.novaMood = 'idle';
+        soundEngine.setDucked(false);
+      },
+    );
+  }, [callSarvam, language]);
 
   async function callSarvam(path: string, body: unknown, isForm = false) {
     const endpoint = token ? `${apiBase}/voice/${path}` : `${apiBase}/guest/voice/${path}`;
@@ -182,6 +225,9 @@ export default function NovaPanel() {
         setStatus(
           `Executed via Adaptive Director (${d.tool}) · ${d.reasoning ? d.reasoning : ''}`
         );
+        // Speak the director's reply with conversation priority so the player
+        // hears NOVA's adaptation immediately.
+        void handleSpeak(reply, 2);
       } else {
         // Transparent local command router (never claims to be a live Sarvam call)
         const decision = routeLocalFallback(text);
@@ -256,30 +302,20 @@ export default function NovaPanel() {
     }
   }
 
-  async function handleSpeak(text: string) {
+  async function handleSpeak(text: string, priority: SpeechPriority = 6) {
     if (!sarvamAvailable) {
       setStatus('Live Sarvam Bulbul TTS is not configured on this server.');
       return;
     }
-    setSpeaking(true);
-    playerBus.novaMood = 'speaking';
-    soundEngine.setDucked(true);
-    try {
-      const data = await callSarvam('speak', { text, language });
-      audioRef.current?.pause();
-      audioRef.current = new Audio(`data:audio/wav;base64,${data.audio}`);
-      audioRef.current.onended = () => {
-        setSpeaking(false);
-        playerBus.novaMood = 'idle';
-        soundEngine.setDucked(false);
-      };
-      await audioRef.current.play();
-    } catch (err) {
-      setStatus(err instanceof Error ? err.message : 'Voice playback failed.');
-      setSpeaking(false);
-      playerBus.novaMood = 'idle';
-      soundEngine.setDucked(false);
-    }
+    // While NOVA is speaking, suppress new lower/equal-priority utterances to
+    // prevent overlap and NOVA transcribing her own audio.
+    if (isNovaSpeaking() && priority <= (getCurrentSpeech?.()?.priority ?? 0)) return;
+    enqueueSpeech({
+      id: `nova-speak-${++speechSeq.current}`,
+      text,
+      language,
+      priority,
+    });
   }
 
   const lastNova = [...novaMessages].reverse().find((m) => m.role === 'nova');
