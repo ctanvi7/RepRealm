@@ -104,7 +104,16 @@ export default function WorkoutOverlay() {
       const id = window.setTimeout(() => setSecondsToStart(v => Math.max(0, v - 1)), 1000);
       return () => clearTimeout(id);
     }
-    const id = window.setInterval(() => recordProgress(progressRef.current + 1), 1000);
+    // Accumulate visible wall-clock time so a slow render loop does not
+    // stretch a timer mission; hidden tabs do not accrue completion time.
+    let activeMs = progressRef.current * 1000;
+    let lastTick = Date.now();
+    const id = window.setInterval(() => {
+      const now = Date.now();
+      if (!document.hidden) activeMs += now - lastTick;
+      lastTick = now;
+      recordProgress(Math.floor(activeMs / 1000));
+    }, 250);
     return () => clearInterval(id);
   }, [mission.mode, mission.targetValue, secondsToStart]);
 
