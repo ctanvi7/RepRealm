@@ -252,7 +252,7 @@ export default function NovaGuardian() {
         ? decision.reply.trim()
         : actionReply;
       setSubtitle(reply);
-      setStatus(`Sarvam response · ${Math.round(performance.now() - started)} ms`);
+      setStatus(`Voice turn · ${Math.round(performance.now() - started)} ms (speech recognition + reasoning; excludes audio playback)`);
       state.pushNovaMessage({ role: 'player', text, language });
       state.pushNovaMessage({ role: 'nova', text: reply, language, action: decision.tool, live: true });
       await speak(reply);
@@ -555,7 +555,7 @@ export default function NovaGuardian() {
           <span>{mood === 'listening' ? 'Listening' : mood === 'thinking' ? 'Thinking' : mood === 'speaking' ? 'Speaking' : mood === 'offline' ? 'Voice offline' : 'Guardian companion'} · {language}</span>
           {subtitle && <small>{subtitle}</small>}
         </div>
-        <span className="nova-connection">{sarvamAvailable ? 'SARVAM LIVE' : 'OFFLINE'}</span>
+        <span className="nova-connection">{sarvamAvailable ? 'SARVAM READY' : 'OFFLINE'}</span>
         <button aria-label={streamRef.current ? 'Mute microphone' : 'Enable microphone'} onClick={() => {
             if (streamRef.current) setMuted(true);
             else { setMuted(false); void beginListening(); }
