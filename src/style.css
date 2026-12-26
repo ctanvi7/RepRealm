@@ -1657,7 +1657,7 @@ input, textarea, select {
 .landing-atmosphere span { position:absolute; width:34vw; aspect-ratio:1; border-radius:50%; filter:blur(70px); opacity:.18; background:#5cf4d0; animation: realmGlow 9s ease-in-out infinite alternate; }
 .landing-atmosphere span:nth-child(1){right:10%;top:5%;}.landing-atmosphere span:nth-child(2){right:34%;bottom:-35%;background:#f3bd68;animation-delay:-3s}.landing-atmosphere span:nth-child(3){left:-20%;top:30%;background:#4e91ce;animation-delay:-6s}
 @keyframes realmGlow { from{transform:translate3d(-2%,1%,0) scale(.9)}to{transform:translate3d(4%,-3%,0) scale(1.12)} }
-.landing-layout { position:relative; z-index:1; display:grid; grid-template-columns:minmax(0,1fr) minmax(260px,330px); grid-template-rows:auto 1fr; gap:clamp(1.2rem,3vw,3.4rem); width:100%; max-width:1540px; margin:0 auto; }
+.landing-layout { pointer-events:auto; position:relative; z-index:1; display:grid; grid-template-columns:minmax(0,1fr) minmax(260px,330px); grid-template-rows:auto 1fr; gap:clamp(1.2rem,3vw,3.4rem); width:100%; max-width:1540px; margin:0 auto; }
 .landing-topbar { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:1rem; }
 .landing-topbar .menu-brand { margin:0; gap:1rem; }.landing-topbar .menu-crest{width:58px;height:58px}
 .landing-topbar .menu-title {font-size:clamp(1.8rem,3vw,2.45rem);letter-spacing:.1em}
