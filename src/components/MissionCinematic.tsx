@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Compass, Clock, Sparkles } from 'lucide-react';
 import { DAWN_ATOLL_MISSIONS, ENERGY_META } from '../game/data';
 import { useGameStore } from '../state/gameStore';
+import { playerBus, AnimState } from '../game/playerBus';
 
 /** A brief, non-blocking quest arrival prompt; readiness is always explicit. */
 export default function MissionCinematic() {
@@ -12,7 +13,12 @@ export default function MissionCinematic() {
   const meta = ENERGY_META[mission.energyType];
 
   useEffect(() => {
+    const animation: AnimState = mission.anim === 'march' ? 'march' : mission.anim === 'stretch' ? 'stretch' : mission.anim === 'interact' ? 'wall_press' : 'squat';
+    playerBus.exerciseAnim = animation;
+    playerBus.anim = animation;
+    playerBus.demoSpeed = 0.58;
     window.dispatchEvent(new CustomEvent('reprealm:mission-arrival', { detail: { missionId: mission.id } }));
+    return () => { playerBus.demoSpeed = 1; };
   }, [mission.id]);
 
   return (
@@ -32,7 +38,7 @@ export default function MissionCinematic() {
         <button className="ghost-btn" onClick={() => deferMission(30)}><Clock size={14}/> Wait</button>
         <button className="workout-hud-link" onClick={() => setOverlay('howto')}>Details</button>
       </div>
-      <small>NOVA will demonstrate first. Movement begins only after your readiness confirmation.</small>
+      <small>Say “I'm ready” to begin hands-free, or use the button if you prefer. The Guardian is demonstrating now. Camera tracking starts by default; if you decline camera permission, manual controls remain available.</small>
     </aside>
   );
 }
