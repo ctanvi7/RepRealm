@@ -83,7 +83,7 @@ try {
   }, { timeout: 35000 });
   await page.screenshot({ path: `${dir}/first-mission-complete.png` });
   assert.equal(await page.locator('.workout-hud').count(), 0, 'workout HUD should dismiss after completion');
-  const partialSession = await page.evaluate(() => localStorage.getItem('reprealm.workout.v5.dawn-step-0'));
+  const partialSession = await page.evaluate(() => localStorage.getItem('reprealm.workout.v5.dawn-step-0-beacon'));
   assert.equal(partialSession, null, 'completed session checkpoint should be cleared');
   const worldAfterFirstMission = await page.evaluate(() => JSON.parse(localStorage.getItem('reprealm.world.v1') || '{}'));
   assert.ok(Number(worldAfterFirstMission.step) >= 1, 'first mission should advance the chapter from its completion event');
