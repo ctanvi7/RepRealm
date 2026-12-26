@@ -120,6 +120,7 @@ class ApiTests(unittest.TestCase):
             "phase": "playing",
             "objective": "Broken Crossing",
             "context": {"missionStep": 0, "restorationPercent": 25},
+            "session_summary": "Earlier, the player said their legs were tired; NOVA offered a gentler pace.",
             "history": [
                 {"role": "user", "content": "My legs are tired."},
                 {"role": "assistant", "content": "We can take this gently."},
@@ -137,6 +138,7 @@ class ApiTests(unittest.TestCase):
         system = mocked.await_args.kwargs["json"]["messages"][0]["content"]
         self.assertIn("ongoing conversation", system)
         self.assertIn("tool=null", system)
+        self.assertIn("legs were tired", mocked.await_args.kwargs["json"]["messages"][-1]["content"])
 
     def test_nova_can_still_return_validated_game_action(self):
         import json
