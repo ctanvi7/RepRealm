@@ -91,7 +91,7 @@ export function createMotionAnalyzer(exercise, options = {}) {
   let lastRepAt = -Infinity;
   let reps = 0;
   let lastSide = '';
-  let liftState = { right: 'down', left: 'down' };
+  let liftState = { right: 'down', left: 'down' };\n  let bilateralState = 'down';
   let lostAt = null;
   let lastTimestamp = -Infinity;
   let stableFrames = 0;
@@ -111,7 +111,7 @@ export function createMotionAnalyzer(exercise, options = {}) {
     reset() {
       smoothed = null; neutral = null; samples = 0; phase = 'calibrating';
       phaseAt = 0; lastRepAt = -Infinity; reps = 0; lastSide = '';
-      liftState = { right: 'down', left: 'down' }; lostAt = null;
+      liftState = { right: 'down', left: 'down' }; bilateralState = 'down'; lostAt = null;
       lastTimestamp = -Infinity; stableFrames = 0; previousPrimary = null; cycleStable = true;
     },
     push(landmarks, timestamp = performance.now()) {
@@ -186,10 +186,11 @@ export function createMotionAnalyzer(exercise, options = {}) {
       const torsoIssue = (exercise === 'squat' || exercise === 'sit_to_stand') &&
         torsoDeviation !== null && torsoDeviation > config.maxTorsoDeviation;
 
-      if (exercise === 'marching' || exercise === 'seated_marching' || exercise === 'shoulder_mobility' || exercise === 'seated_arm_raise') {
-        const right = exercise.includes('march') ? f.rightLift - neutral.rightLift : f.rightLift - neutral.rightLift;
-        const left = exercise.includes('march') ? f.leftLift - neutral.leftLift : f.leftLift - neutral.leftLift;
-        const sides = [{ name: 'right', value: right }, { name: 'left', value: left }];
+      if (exercise === 'marching' || exercise === 'seated_marching') {
+        const sides = [
+          { name: 'right', value: f.rightLift - neutral.rightLift },
+          { name: 'left', value: f.leftLift - neutral.leftLift },
+        ];
         for (const side of sides) {
           const raised = side.value >= threshold;
           if (liftState[side.name] === 'down' && raised) {
@@ -204,6 +205,21 @@ export function createMotionAnalyzer(exercise, options = {}) {
           }
         }
         phase = liftState.right === 'up' || liftState.left === 'up' ? 'moving' : 'ready';
+      } else if (exercise === 'shoulder_mobility' || exercise === 'seated_arm_raise') {
+        const right = f.rightLift - neutral.rightLift;
+        const left = f.leftLift - neutral.leftLift;
+        const bothRaised = right >= threshold && left >= threshold;
+        if (bilateralState === 'down' && bothRaised) {
+          bilateralState = 'up'; phaseAt = now;
+        } else if (bilateralState === 'up' && !bothRaised && now - phaseAt >= config.minCycleMs / 2) {
+          bilateralState = 'down';
+          if (now - lastRepAt >= config.repCooldownMs) {
+            reps += 1; lastRepAt = now;
+            event = { type: 'rep', exercise, reps, side: 'bilateral' };
+            feedback = 'That movement was completed. Well done.';
+          }
+        }
+        phase = bilateralState === 'up' ? 'moving' : 'ready';
       } else {
         if (phase === 'ready' && excursion >= threshold * 0.62) {
           phase = 'active'; phaseAt = now; cycleStable = !unstableFrame;
