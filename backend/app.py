@@ -84,7 +84,8 @@ class Request(Speech):
     objective: str = Field(max_length=120)
     phase: Literal["ready", "playing", "paused", "complete"]
     context: dict[str, Any] = Field(default_factory=dict)
-    history: list[ConversationMessage] = Field(default_factory=list, max_length=8)
+    history: list[ConversationMessage] = Field(default_factory=list, max_length=12)
+    session_summary: str | None = Field(default=None, max_length=1600)
 
 
 class Decision(BaseModel):
@@ -136,7 +137,7 @@ async def _run_command(body: Request) -> Decision:
                 "Return one JSON object with nullable tool, optional value, and reply matching " + json.dumps(schema)
             ),
         },
-        *[message.model_dump() for message in body.history[-8:]],
+        *[message.model_dump() for message in body.history[-12:]],
         {
             "role": "user",
             "content": body.model_dump_json(exclude={"history"}),
