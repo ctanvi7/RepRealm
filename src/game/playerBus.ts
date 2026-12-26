@@ -40,6 +40,7 @@ export interface PlayerBusState {
   grounded: boolean;
   speed: number;
   anim: AnimState;
+  exerciseAnim: AnimState;
   animTimer: number;
   demoSpeed: number;
   footstepAccum: number;
@@ -102,6 +103,7 @@ export const playerBus: PlayerBusState = {
   grounded: true,
   speed: 0,
   anim: 'idle',
+  exerciseAnim: 'idle',
   animTimer: 0,
   demoSpeed: 1,
   footstepAccum: 0,
