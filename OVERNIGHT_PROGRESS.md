@@ -13,3 +13,7 @@ PR #3 merged at f8df4417. Branch check 51905183695 and main check 51905455480 pa
 ## Workout narration
 
 Work on the next release cancels in-flight coach requests and playback on stop or exit and restores ambient volume. Next test is rapid cancellation followed by replay.
+
+## Master directive phase 1
+
+Started at bb1a5f4 after main CI 51932097399 passed. Simplified the launch screen, added a persisted voice language selector and made the entire launch menu scroll at short viewport heights. NOVA's gameplay HUD is hidden on the launch screen. The browser journey checks keyboard focus and hit testing of the last menu action at six viewport sizes. Phase 2 begins with automatic introduction and profile onboarding.

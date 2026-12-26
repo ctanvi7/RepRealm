@@ -43,6 +43,19 @@ try {
     name: /ENTER THE KINGDOM|CONTINUE YOUR QUEST/i,
   });
   await enterButton.waitFor({ state: 'visible', timeout: 30000 });
+  for (const [width, height] of [[1366, 768], [1920, 1080], [1280, 720], [768, 1024], [390, 844], [640, 360]]) {
+    await page.setViewportSize({ width, height });
+    const help = page.getByRole('button', {name: 'How to Play'});
+    await help.focus();
+    assert.equal(await help.evaluate(button => {
+      const bounds = button.getBoundingClientRect();
+      return bounds.bottom <= innerHeight && bounds.top >= 0 &&
+        button.contains(document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2));
+    }), true, `last launch control is reachable at ${width}×${height}`);
+    assert.equal(await page.locator('.nova-guardian-hud').isVisible(), false);
+  }
+  await page.setViewportSize({ width: 640, height: 960 });
+  await enterButton.focus();
   await page.screenshot({ path: `${dir}/main-menu.png` });
 
   // Enter the world. First-run language and mic privacy are explicit.

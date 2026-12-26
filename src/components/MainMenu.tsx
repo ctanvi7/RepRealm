@@ -1,14 +1,14 @@
 import React from 'react';
 import {
   Award, Backpack, BookOpen, Compass, HelpCircle, Map as MapIcon,
-  Play, Settings, User, Sparkles, Mic2, Footprints, HeartPulse,
+  Play, Settings, User,
 } from 'lucide-react';
 import { soundEngine } from '../game/audio';
 import { CHAPTER_ATLAS, levelFromXp } from '../game/data';
-import { OverlayMode, useGameStore } from '../state/gameStore';
+import { LanguageCode, OverlayMode, useGameStore } from '../state/gameStore';
 
 export default function MainMenu() {
-  const { profile, world, xp, enterGameplay, setOverlay, resetAllLocal, sarvamAvailable } = useGameStore();
+  const { profile, world, xp, enterGameplay, setOverlay, resetAllLocal, language, setLanguage } = useGameStore();
   const { level, progress } = levelFromXp(xp);
   const currentRealm = CHAPTER_ATLAS[world.chapter] || CHAPTER_ATLAS[0];
   const hasSavedProgress = Boolean(profile) || world.step > 0 || xp > 0;
@@ -43,50 +43,40 @@ export default function MainMenu() {
             </svg>
             <div><h1 className="menu-title">RepRealm</h1><p className="menu-subtitle">THE FLOATING KINGDOMS</p></div>
           </div>
-          <div className="landing-save-pill"><span className="landing-live-dot" /> {hasSavedProgress ? `LEVEL ${level} · ${world.step}/4 REALMS RESTORED` : 'YOUR ADVENTURE AWAITS'}</div>
+          {hasSavedProgress && <div className="landing-save-pill"><span className="landing-live-dot" /> {currentRealm.realm} · Level {level}</div>}
         </header>
 
         <main className="landing-hero">
-          <div className="landing-kicker"><Sparkles size={18} /> A VOICE-LED FITNESS RPG</div>
-          <h2>YOUR WORKOUT.<br/><em>YOUR WORLD.</em></h2>
-          <p className="landing-lede">Move in the real world. Restore a magical one.</p>
-          <p className="landing-description">RepRealm turns squats, steps and mobility into quests. Explore floating kingdoms, rebuild ancient wonders, and adventure with NOVA — your multilingual AI guardian.</p>
-          <div className="landing-proof-row">
-            <div><Footprints size={23}/><strong>MOVE TO PLAY</strong><span>Real movement powers quests</span></div>
-            <div><HeartPulse size={23}/><strong>YOUR PACE</strong><span>Adaptive, accessible activities</span></div>
-            <div><Mic2 size={23}/><strong>VOICE FIRST</strong><span>Talk naturally with NOVA</span></div>
-          </div>
+          <h2>Restore the floating kingdoms</h2>
+          <p className="landing-lede">Your exercises restore the kingdom. NOVA guides you through each quest.</p>
+          <label className="landing-language">
+            Voice language
+            <select value={language} onChange={event => setLanguage(event.target.value as LanguageCode)}>
+              <option value="en-IN">English</option>
+              <option value="hi-IN">हिन्दी</option>
+              <option value="te-IN">తెలుగు</option>
+              <option value="kn-IN">ಕನ್ನಡ</option>
+            </select>
+          </label>
           <div className="landing-actions">
             <button className="landing-primary" onClick={() => { soundEngine.ensureStarted(); soundEngine.playUiClick(); enterGameplay(); }}>
               <Play size={22} fill="currentColor"/> {hasSavedProgress ? 'CONTINUE YOUR QUEST' : 'ENTER THE KINGDOM'} <span>↗</span>
             </button>
-            <button className="landing-secondary" onClick={handleNewAdventure}><Compass size={20}/> NEW ADVENTURE</button>
+            {hasSavedProgress && <button className="landing-secondary" onClick={handleNewAdventure}><Compass size={20}/> NEW ADVENTURE</button>}
           </div>
-          <div className="landing-sarvam-stack">
-            <div className="landing-sarvam-heading"><Sparkles size={18}/> BUILT AROUND SARVAM AI</div>
-            <div className="landing-sarvam-flow">
-              <div><strong>SAARAS REALTIME</strong><span>Live speech · instant partial transcripts · VAD</span></div>
-              <b>→</b>
-              <div><strong>SARVAM 105B</strong><span>Context-aware companion intelligence</span></div>
-              <b>→</b>
-              <div><strong>BULBUL STREAMING</strong><span>Persistent voice · incremental audio</span></div>
-            </div>
-          </div>
-          <div className="landing-voice-note"><span className={sarvamAvailable ? 'landing-live-dot' : 'landing-status-dot'} /> {sarvamAvailable ? 'NOVA AI VOICE IS READY' : 'NOVA VOICE CONNECTS WHEN YOU ENTER'} <b>·</b> Camera is optional <b>·</b> Speak naturally, no wake word</div>
         </main>
 
         <aside className="landing-side">
-          <div className="landing-realm-card">
+          {hasSavedProgress && <div className="landing-realm-card">
             <span className="landing-card-kicker">CURRENT REALM</span>
             <strong>{currentRealm.realm}</strong>
             <div className="landing-xp-track"><i style={{ width: `${Math.max(8, Math.round(progress * 100))}%` }}/></div>
             <span className="landing-xp-meta">LEVEL {level} <b>{xp} XP</b></span>
             <span className="landing-restored">{world.step}/4 LANDMARKS RESTORED</span>
-          </div>
-          <div className="landing-nav">
+          </div>}
+          <nav className="landing-nav" aria-label="Game options">
             {menuItems.map(item => <button key={item.label} onClick={item.onClick}>{item.icon}<span>{item.label}</span><b>↗</b></button>)}
-          </div>
-          <div className="landing-footnote">NO GYM REQUIRED · PLAY AT YOUR OWN PACE</div>
+          </nav>
         </aside>
       </div>
     </aside>

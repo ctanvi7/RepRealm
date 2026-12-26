@@ -743,7 +743,7 @@ export default function NovaGuardian() {
           </div>
         </div>
       )}
-      <div className={`nova-guardian-hud mood-${mood}`} aria-live="polite">
+      <div hidden={screen !== 'playing'} className={`nova-guardian-hud mood-${mood}`} aria-live="polite">
         <div className="nova-guardian-orb"><Sparkles size={17} /></div>
         <div className="nova-guardian-copy">
           <strong>NOVA</strong>
