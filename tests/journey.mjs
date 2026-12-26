@@ -50,7 +50,8 @@ try {
   const languageChoice = page.locator('.nova-language-grid button').filter({ hasText: 'English' }).first();
   if (await languageChoice.isVisible().catch(() => false)) {
     await languageChoice.click();
-    await page.getByRole('button', { name: /Explore without microphone/i }).click();
+    // NOVA requests microphone permission automatically after language choice.
+    // Headless CI may deny it; gameplay continues with accessible controls.
   }
   // New players are shown the four-beat Vitalis story intro.
   for (let beat = 0; beat < 4; beat += 1) {
