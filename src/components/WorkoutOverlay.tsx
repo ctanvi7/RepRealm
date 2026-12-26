@@ -197,7 +197,13 @@ export default function WorkoutOverlay() {
         </button>
       </div>
       {mission.mode === 'reps' && inputMode === 'camera' && !useAlt && (
-        <Camera exercise={exercise} activate={onCameraRep} onStatus={setCameraStatus} showPreview={showPreview}/>
+        <Camera
+        exercise={exercise}
+        activate={onCameraRep}
+        onStatus={setCameraStatus}
+        onFeedback={(feedback) => window.dispatchEvent(new CustomEvent('reprealm:motion-feedback', { detail: { text: feedback } }))}
+        showPreview={showPreview}
+      />
       )}
       {mission.mode === 'reps' && inputMode === 'camera' && !useAlt && (
         <button className="workout-hud-link" onClick={() => setShowPreview(v => !v)}>{showPreview ? 'Minimize camera preview' : 'Show camera preview'}</button>
