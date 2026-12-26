@@ -43,7 +43,7 @@ export default function WorkoutOverlay() {
     return 'squat';
   }, [mission.anim, step, useAlt, chairStand]);
 
-  const done = progress >= mission.targetValue;
+  const exerciseLabel = useAlt ? mission.alternativeName : ({ squat: 'Squat', march: 'Gentle marching', stretch: 'Shoulder mobility', interact: 'Wall press' } as Record<string, string>)[mission.anim] || 'Guided movement';\n  const done = progress >= mission.targetValue;
   const pct = Math.min(100, Math.round(progress / mission.targetValue * 100));
   const progressRef = useRef(progress);
   const recordProgress = (next: number) => {
@@ -105,7 +105,7 @@ export default function WorkoutOverlay() {
         ? 'Timer-based self-paced activity'
         : inputMode === 'camera' && (!useAlt || step === 1)
           ? 'On-device exercise-specific pose analysis'
-          : 'Player-confirmed accessible activity',
+          : 'Player-confirmed manual mode (not camera-verified)',
       alternativeUsed: useAlt,
     });
     try { localStorage.removeItem(sessionKey); localStorage.removeItem(`${sessionKey}.alt`); } catch {}
@@ -204,7 +204,7 @@ export default function WorkoutOverlay() {
         <div className="workout-hud-mark" style={{ color: meta.color }}>✦</div>
         <div className="workout-hud-heading">
           <span>VITALIS QUEST · {meta.label.toUpperCase()}</span>
-          <strong>{mission.title}</strong>
+          <strong>{mission.title}</strong>\n          <small>{exerciseLabel}</small>
         </div>
         <button className="workout-hud-icon" onClick={pause} aria-label="Pause adventure" title="Pause adventure"><Pause size={16}/></button>
       </div>
@@ -215,7 +215,7 @@ export default function WorkoutOverlay() {
       {mission.mode === 'timer' ? (
         <p className="workout-hud-status">{secondsToStart > 0 ? `NOVA countdown · ${secondsToStart}` : 'Move at a comfortable, self-paced rhythm.'}</p>
       ) : (
-        <p className="workout-hud-status">{inputMode === 'camera' && (!useAlt || step === 1) ? cameraStatus : 'Accessible confirmation controls active'}</p>
+        <p className="workout-hud-status">{inputMode === 'camera' && (!useAlt || step === 1) ? cameraStatus : 'Manual mode · self-confirmed, not camera-verified'}</p>
       )}
       <div className="workout-hud-actions">
         {mission.mode === 'reps' && (inputMode !== 'camera' || useAlt && step !== 1) && (
@@ -237,7 +237,7 @@ export default function WorkoutOverlay() {
         exercise={exercise}
         activate={onCameraRep}
         onStatus={setCameraStatus}
-        onFeedback={(feedback) => window.dispatchEvent(new CustomEvent('reprealm:motion-feedback', { detail: { text: feedback } }))}
+        onFeedback={(feedback) => { setCameraStatus(feedback); window.dispatchEvent(new CustomEvent('reprealm:motion-feedback', { detail: { text: feedback } })); }}
         showPreview={showPreview}
       />
       )}
@@ -255,7 +255,7 @@ export default function WorkoutOverlay() {
         <summary>Exercise guidance &amp; safety</summary>
         <p>{(useAlt ? mission.alternativeInstructions : mission.instructions).join(' ')}</p>
         <small>{mission.safetyNote}</small>
-        <small>Why this activity: {mission.whySelected}</small>
+        <small>Why this activity: {mission.whySelected}</small>\n        <small>Reward: {mission.energyReward} {meta.label} · {mission.xpReward} XP · {mission.vitalisReward} Vitalis</small>\n        <small>Research references: {mission.sourceIds.join(', ')}</small>
       </details>
       {done && <p className="workout-hud-complete" role="status">Energy channelled · the realm is responding…</p>}
     </section>
