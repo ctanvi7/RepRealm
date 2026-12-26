@@ -5,3 +5,11 @@ Base d74beaf merged PR 2. No open PRs at inspection. Main CI run 51816375299 suc
 Workout regression fix in progress. Camera selections previously advanced timers and awarded credit during rest. The workout now restricts pointer input to active rep sessions, remounts calibration after rest and records camera completion only when every required rep came from camera input. Manual completion remains available. Hardware verification and exercise-specific recognition remain pending.
 
 PR [3](https://github.com/ctanvi7/RepRealm/pull/3) adds a side-view seated knee-extension game input to The Broken Crossing alternative. A neutral hold, confidence gate and three-frame dwell in each direction gate one event on return. Four JavaScript tests passed. Physical hardware acceptance is pending. Previous Render deploy dep-dcn9qjavcj2c73d1qn8g reports live at 114feb9. Two public health checks returned 502.
+
+## Camera release
+
+PR #3 merged at f8df4417. Branch check 51905183695 and main check 51905455480 passed, including the desktop/mobile journey. Locally 4 JS tests, 6 Python tests and Vite build passed. Render accepted deploy dep-dcnldqnlk1mc73cgms50. A fresh health request returned HTTP 200 with guest access and Sarvam configured. Live guest voice verification used generated English audio. Speak, listen and command each returned 200 and the interpreted tool was pause_game. No personal audio retained. Real camera, microphone and other languages still require acceptance.
+
+## Workout narration
+
+Work on the next release cancels in-flight coach requests and playback on stop or exit and restores ambient volume. Next test is rapid cancellation followed by replay.
