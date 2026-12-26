@@ -58,6 +58,10 @@ export default function WorkoutOverlay() {
     else if (step === 2) playerBus.crystalCharge = Math.max(playerBus.crystalCharge, charge * 0.92);
     else if (step === 3) playerBus.heartCharge = Math.max(playerBus.heartCharge, charge);
     playerBus.energyPulse = 1;
+    if (mission.mode === 'reps') {
+      playerBus.anim = 'celebrate';
+      playerBus.animTimer = 0.42;
+    }
   };
 
   useEffect(() => {
@@ -69,11 +73,16 @@ export default function WorkoutOverlay() {
   }, [mission.id]);
 
   useEffect(() => {
-    playerBus.anim = exercise as AnimState;
+    const animation: AnimState = exercise === 'marching' ? 'march' :
+      exercise === 'shoulder_mobility' ? 'stretch' :
+      exercise === 'wall_press' ? 'wall_press' : exercise as AnimState;
+    playerBus.exerciseAnim = animation;
+    playerBus.anim = animation;
     playerBus.animTimer = 0;
     playerBus.controlsEnabled = false;
     return () => {
       playerBus.anim = 'idle';
+      playerBus.exerciseAnim = 'idle';
       playerBus.animTimer = 0;
     };
   }, [exercise]);
