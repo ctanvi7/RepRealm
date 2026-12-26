@@ -212,9 +212,9 @@ export default function GameHUD() {
   const handlePrimaryAction = () => {
     if (nearby) {
       if (activeWorld.step >= 4) setOverlay('atlas');
-      else startMissionWorkout(activeWorld.step);
+      else introduceMission(activeWorld.step);
     } else if (activeWorld.step < 4) {
-      startMissionWorkout(activeWorld.step);
+      introduceMission(activeWorld.step);
     } else {
       setOverlay('atlas');
     }
