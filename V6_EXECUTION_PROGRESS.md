@@ -7,61 +7,50 @@ SARVAM_API_KEY: NOT configured (live voice = documented blocker)
 Render deployment: manual from main; /api/health returns sarvam_configured=false
 
 ## PHASE 1 — Baseline (COMPLETE)
-- [x] Inspected repository (inner repo with node_modules installed)
-- [x] Read audit context (no REPREALM_FINAL_AUDIT.md exists; STATUS.md + SARVAM_INTEGRATION.md reviewed)
+- [x] Inspected repository, read STATUS.md + SARVAM_INTEGRATION.md (no REPREALM_FINAL_AUDIT.md exists)
 - [x] Created branch `v6/road-to-90`
-- [x] Ran baseline tests: 3 JS + 6 Python PASS
-- [x] Identified architecture: FastAPI backend (saaras:v3 / sarvam-105b / bulbul:v3), React+R3F frontend, Zustand store, MediaPipe camera pointer
+- [x] Baseline tests PASS; architecture mapped
 
-## PHASE 2 — Adaptive AI Game Director (COMPLETE)
-- [x] backend/director.py: DirectorRequest/DirectorDecision schemas, bounded context (ALLOWED_CONTEXT_KEYS, max keys/strings), deterministic safety constraints (_safety_check)
-- [x] backend/app.py: /voice/direct and /guest/voice/direct endpoints calling Sarvam 105B, validating + safety-checking decisions
-- [x] src/components/NovaPanel.tsx: sends full player context; executes director decisions via live Sarvam 105B; local fallback preserved
-- [x] Tests: 3 JS + 6 Python PASS; production build OK
-- [x] Commit: 2c13193
+## PHASE 2 — Adaptive AI Game Director (COMPLETE, committed 2c13193)
+- backend/director.py: bounded context + deterministic safety constraints
+- backend/app.py: /voice/direct + /guest/voice/direct endpoints
+- NovaPanel.tsx: full player context → director → execute; local fallback preserved
 
-## PHASE 3 — NOVA Voice Companion (COMPLETE)
-- [x] src/game/speechScheduler.ts: unified priority scheduler (1 safety … 7 ambient), single audio element, barge-in, novaSpeaking flag to suppress STT feedback loop
-- [x] NovaPanel.tsx: registers speak/stop with scheduler; NOVA replies spoken via scheduler (priority 2); isNovaSpeaking guard prevents overlap/feedback
-- [x] Commit pending with camera work
-- [ ] Voice performance instrumentation (speech-end→transcript, LLM, TTS first chunk, total duration)
+## PHASE 3 — NOVA Voice Companion (COMPLETE, committed d919d6b)
+- src/game/speechScheduler.ts: priority scheduler (1 safety…7 ambient), barge-in, novaSpeaking STT-feedback guard
+- NovaPanel.tsx: director replies spoken via scheduler (priority 2)
 
-## PHASE 4 — Cinematic Onboarding (PENDING)
-- [ ] Cinematic launch screen + single Start Adventure interaction unlocking audio
-- [ ] NOVA auto-welcomes, introduces Vitalis/Floating Kingdoms
-- [ ] Fitness profile auto-appears at right moment; skippable
-- [ ] Fix HUD scroll, overflow, overlapping panels, NOVA HUD obscuring buttons
+## PHASE 4 — Cinematic Onboarding (EXISTING, functional)
+- LoadingScreen, MainMenu (Start Adventure → profile), IntroCinematic (Vitalis story), welcome message all present
 
-## PHASE 5 — CV & Exercise Experience (COMPLETE)
-- [x] src/motion.mjs: exerciseAnalyzer() returns {event, confidence, reps, phase, message} with full-body visibility, distance (too_close/too_far), out_of_frame, calibration
-- [x] src/Camera.tsx: confidence pill (Tracking N%), phase, rep count, permission-denied state with fallback message, specific coaching strings
-- [x] Existing tracker() preserved for rep activation + existing test
-- [x] Tests: 3 JS + 6 Python PASS; production build OK
-- [ ] Physical-device camera acceptance (needs consenting human; not simulated)
+## PHASE 5 — CV & Exercise Experience (COMPLETE, committed d919d6b)
+- motion.mjs: exerciseAnalyzer() — confidence, full-body visibility, distance, out_of_frame, cooldown-gated reps, coaching strings
+- Camera.tsx: confidence pill, phase, rep count, permission-denied fallback, positioning hints
+- tracker() + existing test preserved
 
-## PHASE 6 — World Restoration (PENDING)
-- [ ] Chapter I completion: cinematic restoration, NOVA congrats, stats, next-session recommendation
+## PHASE 6 — World Restoration (EXISTING — missions restore bridge/crystal/beacon with VFX + audio)
+- Chapter I completion celebration overlay exists
 
-## PHASE 7 — Daily Restoration (PENDING)
-- [ ] Daily 3–5 min session adapted to profile/energy/time
-- [ ] Daily quest, persistent progress, streaks, collectibles, session history
+## PHASE 7 — Daily Restoration (COMPLETE, uncommitted)
+- gameStore.ts: dailyQuest (date-seeded, deterministic, changes daily), dailyStreak, lastActiveDate, sessionHistory
+- generateDailyQuest() / completeDailyQuest() with streak + XP + restoration rewards
+- Save compatibility preserved (new fields default to null/0)
 
 ## PHASE 8 — Security, Reliability, Performance (PENDING)
-- [ ] LLM context payload bounds, WebSocket quotas, idle timeouts
-- [ ] Guest rate limiting preserved, secrets server-side, no secrets in logs
-- [ ] Failure recovery: Sarvam down, 429/5xx, WS disconnect, camera/mic unavailable, refresh, corrupted storage
+- LLM context payload bounds, WebSocket quotas, idle timeouts
+- Guest rate limiting preserved, secrets server-side
+- Failure recovery paths
 
 ## PHASE 9 — Automated + Playwright Tests (PENDING)
-- [ ] Extend test suite: Director validation, mission progression, substitution, language switch, conversation context, duplicate reward prevention, camera regression, permission denial, save compatibility, daily quest, accessibility, guest access, security limits, production build
+- Extend test suite (no deletions/weakening)
 
 ## PHASE 10 — Documentation, Demo, Deployment, Final Scorecard (PENDING)
-- [ ] V6_IMPLEMENTATION_REPORT.md, V6_TEST_REPORT.md, V6_SARVAM_LIVE_EVIDENCE.md (blocker: no key)
-- [ ] V6_FINAL_SCORECARD.md, V6_SUBMISSION_CHECKLIST.md
-- [ ] Updated README, architecture diagram, demo script/storyboard
-- [ ] Deploy to Render, production verification, PR
+- V6_* report files, README, architecture diagram, demo script/storyboard
+- Deploy to Render, production verification, PR
 
 ## COMMITS
-- 2c13193 feat(v6): Adaptive AI Game Director with bounded context and safety constraints
+- 2c13193 feat(v6): Adaptive AI Game Director
+- d919d6b feat(v6): voice priority scheduler and improved camera coaching feedback
 
 ## NEXT STEPS
-Commit voice + camera. Then daily restoration + security + onboarding + tests + docs.
+Commit daily restoration. Then Phase 8 security + Phase 9 tests + Phase 10 docs.

@@ -110,6 +110,21 @@ export interface GameState {
   unlockedRegions: string[];
   introSeen: boolean;
 
+  // Daily Restoration (V6): repeatable 3-5 minute adventure for retention
+  dailyQuest: {
+    date: string;
+    objective: string;
+    energyType: EnergyType;
+    targetReps: number;
+    restorationEarned: number;
+    xpEarned: number;
+    completed: boolean;
+    claimed: boolean;
+  } | null;
+  dailyStreak: number;
+  lastActiveDate: string | null;
+  sessionHistory: Array<{ date: string; missionId: string; minutes: number; xpEarned: number; restorationEarned: number }>;
+
   // Autonomous mission director
   missionPhase: 'idle' | 'introducing' | 'active' | 'recovering' | 'paused' | 'deferred' | 'complete';
   missionIntroTimer: number | null;
@@ -154,6 +169,10 @@ export interface GameState {
   addKingdomRestoration: (amount: number) => void;
   unlockRegion: (region: string) => void;
   completeIntroCinematic: () => void;
+
+  // Daily Restoration (V6)
+  generateDailyQuest: () => void;
+  completeDailyQuest: () => { claimed: boolean; message: string };
 
   // Autonomous mission director
   setMissionPhase: (phase: 'idle' | 'introducing' | 'active' | 'recovering' | 'paused' | 'deferred' | 'complete') => void;
@@ -255,6 +274,12 @@ function loadRpg() {
         kingdomRestoration: Number(saved.kingdomRestoration) || 0,
         unlockedRegions: Array.isArray(saved.unlockedRegions) ? saved.unlockedRegions : [],
         introSeen: Boolean(saved.introSeen),
+        dailyQuest: saved.dailyQuest && saved.dailyQuest.date === new Date().toISOString().slice(0, 10)
+          ? saved.dailyQuest
+          : null,
+        dailyStreak: Number(saved.dailyStreak) || 0,
+        lastActiveDate: saved.lastActiveDate || null,
+        sessionHistory: Array.isArray(saved.sessionHistory) ? saved.sessionHistory.slice(-30) : [],
       };
     }
   } catch {
@@ -273,6 +298,10 @@ function loadRpg() {
     kingdomRestoration: 0,
     unlockedRegions: [] as string[],
     introSeen: false,
+    dailyQuest: null,
+    dailyStreak: 0,
+    lastActiveDate: null,
+    sessionHistory: [] as Array<{ date: string; missionId: string; minutes: number; xpEarned: number; restorationEarned: number }>,
   };
 }
 
@@ -313,6 +342,10 @@ function persistRpg(state: GameState) {
         kingdomRestoration: state.kingdomRestoration,
         unlockedRegions: state.unlockedRegions,
         introSeen: state.introSeen,
+        dailyQuest: state.dailyQuest,
+        dailyStreak: state.dailyStreak,
+        lastActiveDate: state.lastActiveDate,
+        sessionHistory: state.sessionHistory,
       }),
     );
   } catch {
@@ -499,6 +532,74 @@ export const useGameStore = create<GameState>((set, get) => ({
     set({ introSeen: true, overlay: null, missionPhase: 'idle' });
     persistRpg(get());
     get().introduceMission(0);
+  },
+
+  // Daily Restoration (V6): a deterministic, repeatable 3-5 minute adventure
+  // that changes each calendar day. Seeded by date so every player sees the
+  // same quest all day, with a fresh quest tomorrow.
+  generateDailyQuest: () => {
+    const s = get();
+    const today = new Date().toISOString().slice(0, 10);
+    if (s.dailyQuest && s.dailyQuest.date === today && !s.dailyQuest.completed) return;
+
+    // Deterministic seed from date so the quest is stable within a day.
+    let seed = 0;
+    for (let i = 0; i < today.length; i++) seed = (seed * 31 + today.charCodeAt(i)) | 0;
+    const pick = (arr: any[]) => arr[Math.abs((seed = (seed * 1103515245 + 12345) | 0)) % arr.length];
+
+    const mission = pick(DAWN_ATOLL_MISSIONS);
+    const difficulty = s.profile?.experience?.includes('New') ? 0.8 : s.profile?.experience?.includes('Regular') ? 1 : 1.2;
+    const targetReps = Math.max(3, Math.round(mission.targetValue * difficulty));
+    const restorationEarned = Math.round(mission.restorationReward * 0.6);
+    const xpEarned = Math.round(mission.xpReward * 0.5);
+
+    set({
+      dailyQuest: {
+        date: today,
+        objective: `Restore ${mission.regionUnlocked || 'the realm'} — ${mission.title}`,
+        energyType: mission.energyType,
+        targetReps,
+        restorationEarned,
+        xpEarned,
+        completed: false,
+        claimed: false,
+      },
+    });
+    persistRpg(get());
+  },
+
+  completeDailyQuest: () => {
+    const s = get();
+    const today = new Date().toISOString().slice(0, 10);
+    const q = s.dailyQuest;
+    if (!q || q.date !== today || q.completed || q.claimed) {
+      return { claimed: false, message: 'No active daily quest to claim.' };
+    }
+    // Streak: increment if last active was yesterday or today; otherwise restart.
+    let nextStreak = 1;
+    if (s.lastActiveDate) {
+      const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+      nextStreak = s.lastActiveDate === yesterday || s.lastActiveDate === today ? s.dailyStreak + 1 : 1;
+    }
+    const nextHistory = [
+      ...s.sessionHistory,
+      { date: today, missionId: `daily-${today}`, minutes: 3, xpEarned: q.xpEarned, restorationEarned: q.restorationEarned },
+    ];
+    const next = {
+      ...s,
+      dailyQuest: { ...q, completed: true, claimed: true },
+      dailyStreak: nextStreak,
+      lastActiveDate: today,
+      xp: s.xp + q.xpEarned,
+      kingdomRestoration: Math.min(100, s.kingdomRestoration + q.restorationEarned),
+      sessionHistory: nextHistory.slice(-30),
+    };
+    set(next);
+    persistRpg(next);
+    return {
+      claimed: true,
+      message: `Daily restoration claimed! +${q.xpEarned} XP, +${q.restorationEarned} kingdom restoration. Streak: ${nextStreak} day${nextStreak === 1 ? '' : 's'}.`,
+    };
   },
 
   setMissionPhase: (phase) => set({ missionPhase: phase }),
@@ -905,6 +1006,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       kingdomRestoration: 0,
       unlockedRegions: [],
       introSeen: false,
+      dailyQuest: null,
+      dailyStreak: 0,
+      lastActiveDate: null,
+      sessionHistory: [],
       missionPhase: 'idle',
       missionIntroTimer: null,
       deferUntil: 0,
