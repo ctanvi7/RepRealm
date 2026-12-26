@@ -85,7 +85,7 @@ export default function NovaGuardian() {
   }, [muted]);
 
   const speak = useCallback(async (text: string) => {
-    if (!text || mutedRef.current) return;
+    if (!text || mutedRef.current || useGameStore.getState().overlay === 'intro') return;
     const seq = ++sequenceRef.current;
     setSubtitle(text);
     setMood('speaking');
@@ -201,6 +201,10 @@ export default function NovaGuardian() {
       setStatus(error instanceof Error ? error.message : 'NOVA voice is unavailable.');
     }
   }, [apiBase, call, language]);
+
+  useEffect(() => {
+    if (overlay === 'intro' && (audioRef.current || ttsSocketRef.current)) stopAudio();
+  }, [overlay, stopAudio]);
 
   const handleTurn = useCallback(async (input: Blob | string) => {
     if (!aliveRef.current || mutedRef.current || (typeof input !== 'string' && input.size === 0)) return;

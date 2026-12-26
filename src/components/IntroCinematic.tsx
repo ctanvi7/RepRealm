@@ -41,14 +41,12 @@ const SHOTS: Array<{target: [number, number, number]; offset: [number, number, n
 ];
 
 export default function IntroCinematic() {
-  const { language, token, sarvamAvailable, completeIntroCinematic, graphics } = useGameStore();
+  const { language, token, completeIntroCinematic, graphics } = useGameStore();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [voiceUnavailable, setVoiceUnavailable] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const pausedRef = useRef(false);
-  const availableRef = useRef(sarvamAvailable);
-  availableRef.current = sarvamAvailable;
   const beat = STORY_BEATS[language][index];
 
   useEffect(() => {
@@ -63,7 +61,7 @@ export default function IntroCinematic() {
     const request = new AbortController();
     let remaining = Math.max(5200, Array.from(beat.body).length * 34);
     let audio: HTMLAudioElement | null = null;
-    let waiting = Boolean(availableRef.current || token);
+    let waiting = true;
     let finished = false;
     let lastTick = performance.now();
     const advance = () => {
@@ -82,7 +80,7 @@ export default function IntroCinematic() {
       waiting = false;
       setVoiceUnavailable(true);
     };
-    setVoiceUnavailable(!waiting);
+    setVoiceUnavailable(false);
     const tick = window.setInterval(() => {
       const now = performance.now();
       if (!pausedRef.current && !waiting && !audio && !document.hidden) remaining -= now - lastTick;
@@ -93,27 +91,25 @@ export default function IntroCinematic() {
       if (waiting) { fallback(); request.abort(); }
     }, 6500);
 
-    if (waiting) {
-      const endpoint = token ? 'voice/speak' : 'guest/voice/speak';
-      void fetch(`${getApiBase()}/${endpoint}`, {
-        method: 'POST',
-        signal: request.signal,
-        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        body: JSON.stringify({ text: beat.body, language }),
-      }).then(async response => {
-        if (!response.ok) throw new Error('Narration unavailable');
-        const { audio: encoded } = await response.json();
-        if (request.signal.aborted) return;
-        if (typeof encoded !== 'string' || !encoded) throw new Error('Narration missing');
-        audio = new Audio(`data:audio/wav;base64,${encoded}`);
-        audioRef.current = audio;
-        audio.onplaying = () => { waiting = false; clearTimeout(deadline); soundEngine.setDucked(true); };
-        audio.onended = advance;
-        audio.onerror = fallback;
-        if (pausedRef.current) { waiting = false; clearTimeout(deadline); }
-        else await audio.play();
-      }).catch(fallback);
-    }
+    const endpoint = token ? 'voice/speak' : 'guest/voice/speak';
+    void fetch(`${getApiBase()}/${endpoint}`, {
+      method: 'POST',
+      signal: request.signal,
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify({ text: beat.body, language }),
+    }).then(async response => {
+      if (!response.ok) throw new Error('Narration unavailable');
+      const { audio: encoded } = await response.json();
+      if (request.signal.aborted) return;
+      if (typeof encoded !== 'string' || !encoded) throw new Error('Narration missing');
+      audio = new Audio(`data:audio/wav;base64,${encoded}`);
+      audioRef.current = audio;
+      audio.onplaying = () => { waiting = false; clearTimeout(deadline); soundEngine.setDucked(true); };
+      audio.onended = advance;
+      audio.onerror = fallback;
+      if (pausedRef.current) { waiting = false; clearTimeout(deadline); }
+      else await audio.play();
+    }).catch(fallback);
 
     return () => {
       request.abort();

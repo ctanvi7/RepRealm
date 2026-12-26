@@ -51,10 +51,10 @@ export default function CameraRig() {
   useFrame(({ clock }, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
     const t = clock.elapsedTime;
-    const { screen, graphics } = useGameStore.getState();
+    const { screen, graphics, overlay } = useGameStore.getState();
 
     // 1. Cinematic sweeping menu / loading camera showcasing the entire floating kingdom
-    if (screen === 'loading' || screen === 'menu') {
+    if (screen === 'loading' || (screen === 'menu' && overlay !== 'intro')) {
       const sway = graphics.reducedMotion ? 0 : Math.sin(t * 0.14) * 0.42;
       const angle = 0.52 + sway;
       const dist = 21.5;
