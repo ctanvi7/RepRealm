@@ -6,7 +6,7 @@ type CameraProps = {
   pause?: () => void;
   exercise?: string;
   showPreview?: boolean;
-  onStatus?: (status: string) => void;
+  onStatus?: (status: string) => void;\n  onFeedback?: (feedback: string) => void;
 };
 
 /**
@@ -35,7 +35,7 @@ export default function Camera({
     let frame = 0;
     let lastInference = 0;
     let inferenceInterval = 75;
-    let lastVideoTime = -1;
+    let lastVideoTime = -1;\n    let lastFeedback = '';\n    let lastFeedbackAt = 0;
     let analyzer: ReturnType<typeof createMotionAnalyzer>;
     try {
       analyzer = createMotionAnalyzer(exercise);
@@ -125,6 +125,11 @@ export default function Camera({
                 else if (analysis.status === 'recovering') report('Tracking is recovering. Hold a steady position…');
                 else if (analysis.status === 'calibrating') report(analysis.feedback);
                 else report(analysis.quality === 'good' ? `Tracking · good visibility · ${Math.round(inferenceMs)} ms inference` : `Tracking · fair visibility · ${Math.round(inferenceMs)} ms inference`);
+                if (analysis.feedback && (analysis.feedback !== lastFeedback || time - lastFeedbackAt > 5000)) {
+                  lastFeedback = analysis.feedback;
+                  lastFeedbackAt = time;
+                  callbacks.current.onFeedback?.(analysis.feedback);
+                }
                 if (analysis.event?.type === 'rep') callbacks.current.activate(analysis.event);
               } else {
                 report('No full-body pose detected. Move farther back into view.');
@@ -164,7 +169,7 @@ export default function Camera({
           <path d="M36 23 L36 60 M36 32 L19 49 M36 32 L53 49 M36 60 L21 91 M36 60 L51 91" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round"/>
           <path d="M10 102 H62" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 3" opacity=".6"/>
         </svg>
-        <span>Frame your full body for standing movements. For seated movements, keep hips, knees and ankles in view. Avoid strong backlight.</span>
+        <span>{exercise === 'squat' ? 'Use a front or slight oblique view to show both knees and ankles. A single view cannot verify every alignment detail.' : exercise === 'wall_press' ? 'Use a side or slight oblique view so shoulders, elbows and wrists remain visible.' : exercise.includes('march') ? 'Use a front or slight oblique view with hips, knees and ankles visible.' : 'Use a front view with shoulders, elbows and wrists visible. Avoid strong backlight.'} Keep your full movement area in frame.</span>
       </div>
       <button type="button" className="alt-toggle" onClick={() => setPreviewVisible(v => !v)}>
         {previewVisible ? 'Hide camera preview' : 'Show camera preview'}
