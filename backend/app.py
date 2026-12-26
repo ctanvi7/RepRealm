@@ -168,10 +168,12 @@ async def _run_command(body: Request) -> Decision:
         try:
             payload = json.loads(cleaned)
         except json.JSONDecodeError:
-            # Some model responses wrap the requested JSON in a short preamble.
+            # Some chat deployments return natural language despite the JSON
+            # instruction. Preserve that useful answer; only structured JSON
+            # is ever allowed to request a game action.
             start, end = cleaned.find("{"), cleaned.rfind("}")
             if start < 0 or end <= start:
-                raise
+                return Decision(tool=None, reply=cleaned[:1000])
             payload = json.loads(cleaned[start:end + 1])
         return Decision.model_validate(payload)
     except (KeyError, IndexError, TypeError, ValueError, ValidationError) as exc:
