@@ -5,7 +5,7 @@
  * from landmarks, never from a single landmark's absolute position.
  */
 export const MOTION_CONFIG = Object.freeze({
-  minVisibility: 0.68,
+  minVisibility: 0.68,\n  minVisibleRatio: 0.95,
   calibrationFrames: 24,
   smoothingAlpha: 0.38,
   inferenceIntervalMs: 75,
@@ -133,7 +133,7 @@ export function createMotionAnalyzer(exercise, options = {}) {
       const needed = [...new Set(requiredFor(exercise).flat())];
       const visible = needed.filter((i) => pointOk(landmarks?.[i], config.minVisibility));
       const ratio = visible.length / needed.length;
-      if (ratio < 0.78) return lost(timestamp, 'I cannot see the joints needed for this movement. Reposition the camera.');
+      if (ratio < config.minVisibleRatio) return lost(timestamp, 'I cannot see the joints needed for this movement. Reposition the camera.');
       if (lostAt !== null) {
         stableFrames += 1;
         if (stableFrames < 8) return { status: 'recovering', phase: 'tracking-lost', reps, quality: 'fair', feedback: 'Hold still briefly while tracking recovers.', event: null, metrics: {} };
