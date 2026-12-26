@@ -4,6 +4,7 @@ import GameHUD from './components/GameHUD';
 import LoadingScreen from './components/LoadingScreen';
 import MainMenu from './components/MainMenu';
 import NovaPanel from './components/NovaPanel';
+import NovaGuardian from './components/NovaGuardian';
 import {
   AchievementsOverlay,
   CelebrationOverlay,
@@ -69,6 +70,7 @@ function App() {
     <div className="game-viewport">
       {/* Persistent Full-Screen 3D World — NEVER reloads between menu and gameplay */}
       <WorldScene />
+      <NovaGuardian />
 
       {/* Stage 1: Cinematic Loading Screen */}
       {screen === 'loading' && <LoadingScreen />}
