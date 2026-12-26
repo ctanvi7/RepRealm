@@ -180,7 +180,7 @@ export default function WorkoutOverlay() {
       {mission.mode === 'timer' ? (
         <p className="workout-hud-status">{secondsToStart > 0 ? `NOVA countdown · ${secondsToStart}` : 'Move at a comfortable, self-paced rhythm.'}</p>
       ) : (
-        <p className="workout-hud-status">{inputMode === 'camera' && !useAlt ? cameraStatus : 'Accessible confirmation controls active'}</p>
+        <p className="workout-hud-status">{inputMode === 'camera' && (!useAlt || step === 1) ? cameraStatus : 'Accessible confirmation controls active'}</p>
       )}
       <div className="workout-hud-actions">
         {mission.mode === 'reps' && (inputMode !== 'camera' || useAlt && step !== 1) && (
