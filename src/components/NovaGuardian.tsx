@@ -168,7 +168,7 @@ export default function NovaGuardian() {
           if (state.missionPhase === 'introducing' && state.overlay === 'mission') state.beginMission();
           else reply = language === 'en-IN' ? 'Follow the glowing waypoint first. I will ask when the mission is ready.' : reply;
         } else if (command === 'wait') {
-          if (state.missionPhase === 'introducing') state.deferMission(600);
+          if (state.missionPhase === 'introducing') state.deferMission(30);
           else if (state.overlay === 'workout') state.pauseMission();
         } else if (command === 'pause' || command === 'break' || command === 'pain') {
           if (state.overlay === 'workout' || state.missionPhase === 'introducing') state.pauseMission();
