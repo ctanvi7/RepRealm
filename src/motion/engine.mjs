@@ -46,7 +46,11 @@ function pointOk(p, minVisibility) {
     (p.visibility ?? p.presence ?? 0) >= minVisibility;
 }
 
-function featureFor(exercise, p) {
+function featureFor(exercise, p, kneeSide) {
+  if (exercise === 'seated_knee_extension') {
+    const [hip, knee, ankle] = kneeSide;
+    return { primary: jointAngle(p[hip], p[knee], p[ankle]) };
+  }
   const rightKnee = jointAngle(p[24], p[26], p[28]);
   const leftKnee = jointAngle(p[23], p[25], p[27]);
   const rightElbow = jointAngle(p[12], p[14], p[16]);
@@ -64,7 +68,6 @@ function featureFor(exercise, p) {
     // front/oblique-view signal; knee angle is retained as an observable metric.
     case 'squat': return { primary: hipY, hipMidY: hipY, kneeAngle: rightKnee ?? leftKnee, torso, torsoTilt, shoulderSpan };
     case 'sit_to_stand': return { primary: rightKnee ?? leftKnee, secondary: leftKnee, torso, torsoTilt, shoulderSpan };
-    case 'seated_knee_extension': return { primary: rightKnee ?? leftKnee, secondary: leftKnee, torso, torsoTilt, shoulderSpan };
     case 'wall_press': return { primary: rightElbow ?? leftElbow, secondary: leftElbow, torso, torsoTilt, shoulderSpan };
     case 'marching':
     case 'seated_marching': {
@@ -90,6 +93,7 @@ export function createMotionAnalyzer(exercise, options = {}) {
   if (!LANDMARKS[exercise]) throw new Error(`Unsupported exercise: ${exercise}`);
   const config = { ...MOTION_CONFIG, ...options };
   let smoothed = null;
+  let kneeSide = null;
   let neutral = null;
   let samples = 0;
   let phase = 'calibrating';
@@ -116,6 +120,7 @@ export function createMotionAnalyzer(exercise, options = {}) {
   return {
     exercise,
     reset() {
+      kneeSide = null;
       smoothed = null; neutral = null; samples = 0; phase = 'calibrating';
       phaseAt = 0; lastRepAt = -Infinity; reps = 0; lastSide = '';
       liftState = { right: 'down', left: 'down' }; bilateralState = 'down'; lostAt = null;
@@ -131,7 +136,14 @@ export function createMotionAnalyzer(exercise, options = {}) {
         lostAt = timestamp;
         phase = 'tracking-lost';
       }
-      const needed = [...new Set(requiredFor(exercise).flat())];
+      let needed = [...new Set(requiredFor(exercise).flat())];
+      if (exercise === 'seated_knee_extension') {
+        if (lostAt !== null) kneeSide = null;
+        kneeSide ??= LANDMARKS.seated_knee_extension.slice(0, 2)
+          .find(side => side.every(i => pointOk(landmarks?.[i], config.minVisibility)));
+        if (!kneeSide) return lost(timestamp, 'Show your hip, knee and ankle on the same side.');
+        needed = kneeSide;
+      }
       const visible = needed.filter((i) => pointOk(landmarks?.[i], config.minVisibility));
       const ratio = visible.length / needed.length;
       if (ratio < config.minVisibleRatio) return lost(timestamp, 'I cannot see the joints needed for this movement. Reposition the camera.');
@@ -156,7 +168,7 @@ export function createMotionAnalyzer(exercise, options = {}) {
         };
       });
       smoothed = next;
-      const f = featureFor(exercise, smoothed);
+      const f = featureFor(exercise, smoothed, kneeSide);
       if (!Number.isFinite(f.primary)) return lost(timestamp, 'The camera angle does not show the required joints clearly.');
       const quality = ratio >= 0.95 ? 'good' : 'fair';
       if (samples < config.calibrationFrames) {

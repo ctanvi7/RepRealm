@@ -140,6 +140,24 @@ try {
   assert.equal(noOverflow, true, 'mobile layout should not overflow horizontally');
   await page.screenshot({ path: `${dir}/mobile-gameplay.png` });
 
+  // Exercise the real workout control with a stubbed speech endpoint.
+  const repSpeech = page.waitForRequest(request => {
+    if (!request.url().endsWith('/voice/speak') || request.method() !== 'POST') return false;
+    return request.postDataJSON().text === '1.';
+  });
+  await page.route('**/voice/speak', route => route.fulfill({
+    status: 503, json: { detail: 'Intentional voice fixture outage.' },
+  }));
+  await page.evaluate(async () => {
+    const { useGameStore } = await import('/src/state/gameStore.ts');
+    const store = useGameStore.getState();
+    store.setInputMode('keyboard');
+    store.startMissionWorkout(1);
+  });
+  await page.getByRole('button', { name: 'Confirm completed movement' }).click();
+  await repSpeech;
+  await page.locator('.workout-hud-progress[aria-label="1 of 6 reps"]').waitFor();
+
   assert.deepEqual(errors, [], 'browser should not emit uncaught page errors');
   await writeFile(
     `${dir}/result.txt`,

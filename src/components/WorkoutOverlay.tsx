@@ -1,3 +1,4 @@
+import { playSpeech } from '../game/speech.mjs';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Accessibility, Camera as CameraIcon, Pause, Volume2 } from 'lucide-react';
 import Camera from '../Camera';
@@ -54,7 +55,7 @@ export default function WorkoutOverlay() {
   const progressRef = useRef(progress);
   const recordProgress = (next: number) => {
     const bounded = Math.min(mission.targetValue, Math.max(0, next));
-    if (bounded === progressRef.current) return;
+    if (bounded === progressRef.current) return false;
     progressRef.current = bounded;
     setProgress(bounded);
     try { localStorage.setItem(sessionKey, String(bounded)); } catch {}
@@ -68,6 +69,7 @@ export default function WorkoutOverlay() {
       playerBus.anim = 'celebrate';
       playerBus.animTimer = 0.42;
     }
+    return true;
   };
 
   useEffect(() => {
@@ -139,15 +141,21 @@ export default function WorkoutOverlay() {
     if (result.awarded) soundEngine.playQuestComplete();
   }, [done, completeMissionWorkout, mission.id, mission.mode, preview, inputMode, useAlt, sessionKey]);
 
-  const addManual = () => {
-    if (done || mission.mode !== 'reps' || inputMode === 'camera' && !useAlt) return;
-    recordProgress(progressRef.current + 1);
+  const confirmRep = () => {
+    const count = progressRef.current + 1;
+    if (!recordProgress(count)) return;
     soundEngine.playRepTick();
+    window.dispatchEvent(new CustomEvent('reprealm:rep-counted', {
+      detail: { count, target: mission.targetValue },
+    }));
+  };
+  const addManual = () => {
+    if (done || mission.mode !== 'reps' || inputMode === 'camera' && (!useAlt || step === 1)) return;
+    confirmRep();
   };
   const onCameraRep = (event: any) => {
     if (done || event?.type !== 'rep') return;
-    recordProgress(progressRef.current + 1);
-    soundEngine.playRepTick();
+    confirmRep();
   };
 
   const stopNarration = () => {
@@ -192,11 +200,12 @@ export default function WorkoutOverlay() {
       const audio = new Audio(`data:audio/wav;base64,${data.audio}`);
       playback.current = audio;
       audio.onended = stopNarration;
+      audio.addEventListener('speechinterrupted', stopNarration, { once: true });
       audio.onerror = () => { setVoiceNote('Voice playback failed.'); stopNarration(); };
-      await audio.play();
+      await playSpeech(audio);
     } catch {
-      if (!controller.signal.aborted) setVoiceNote('NOVA could not reach the voice service.');
-      stopNarration();
+      if (!controller.signal.aborted && !(error instanceof DOMException && error.name === 'AbortError')) setVoiceNote('NOVA could not reach the voice service.');
+      if (narration.current === controller) stopNarration();
     }
   };
 
