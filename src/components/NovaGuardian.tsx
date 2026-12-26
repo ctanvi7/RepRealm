@@ -45,6 +45,7 @@ export default function NovaGuardian() {
   const frameRef = useRef<number>(0);
   const speechStartedRef = useRef(false);
   const lastVoiceRef = useRef(0);
+  const bargeStartedRef = useRef(0);
   const busyRef = useRef(false);
   const aliveRef = useRef(true);
   const sequenceRef = useRef(0);
@@ -98,7 +99,7 @@ export default function NovaGuardian() {
   }, [call, language, muted]);
 
   const handleTurn = useCallback(async (blob: Blob) => {
-    if (busyRef.current || mutedRef.current || blob.size === 0) return;
+    if (!aliveRef.current || busyRef.current || mutedRef.current || blob.size === 0) return;
     busyRef.current = true;
     setMood('thinking');
     playerBus.novaMood = 'thinking';
@@ -150,6 +151,7 @@ export default function NovaGuardian() {
       await speak(reply);
     } catch (error) {
       setMood('offline');
+      playerBus.novaMood = 'idle';
       setStatus(error instanceof Error ? error.message : 'Voice turn failed. You can continue playing.');
     } finally {
       busyRef.current = false;
@@ -190,6 +192,15 @@ export default function NovaGuardian() {
         }
         const rms = Math.sqrt(sum / data.length);
         const now = performance.now();
+        if (audioRef.current && rms > 0.12) {
+          if (!bargeStartedRef.current) bargeStartedRef.current = now;
+          else if (now - bargeStartedRef.current > 350) {
+            stopAudio();
+            bargeStartedRef.current = 0;
+          }
+        } else {
+          bargeStartedRef.current = 0;
+        }
         const recorder = recorderRef.current;
         if (!audioRef.current && !busyRef.current && rms > 0.035) {
           lastVoiceRef.current = now;
@@ -223,7 +234,7 @@ export default function NovaGuardian() {
       localStorage.setItem('reprealm.nova.onboarded.v1', '1');
       setMood('offline');
     }
-  }, [handleTurn, language, muted, speak]);
+  }, [handleTurn, language, muted, speak, stopAudio]);
 
   useEffect(() => {
     aliveRef.current = true;
