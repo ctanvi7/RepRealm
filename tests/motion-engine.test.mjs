@@ -75,3 +75,67 @@ test('joint-angle utility rejects degenerate points and computes a straight join
   assert.equal(jointAngle({x:0,y:0},{x:1,y:0},{x:2,y:0}), 180);
   assert.equal(jointAngle({x:0,y:0},{x:0,y:0},{x:1,y:1}), null);
 });
+
+function poseFor(exercise, value, visibility = 1) {
+  const p = pose(180, { visibility });
+  const set = (i, x, y) => { p[i] = { x, y, visibility }; };
+  if (exercise === 'sit_to_stand' || exercise === 'seated_knee_extension') {
+    const angle = value;
+    const rad = (180 - angle) * Math.PI / 180;
+    set(27, .44 + Math.sin(rad) * .23, .58 + Math.cos(rad) * .23);
+    set(28, .56 + Math.sin(rad) * .23, .58 + Math.cos(rad) * .23);
+  } else if (exercise === 'wall_press') {
+    const rad = (180 - value) * Math.PI / 180;
+    set(15, .4 + Math.sin(rad) * .15, .4 + Math.cos(rad) * .15);
+    set(16, .6 + Math.sin(rad) * .15, .4 + Math.cos(rad) * .15);
+  } else if (exercise === 'marching' || exercise === 'seated_marching') {
+    const kneeY = value === 'up' ? .4 : .58;
+    set(26, .56, kneeY); set(28, .56, kneeY + .23);
+    set(25, .44, .58); set(27, .44, .81);
+  } else if (exercise === 'shoulder_mobility' || exercise === 'seated_arm_raise') {
+    const wristY = value === 'up' ? .02 : .42;
+    set(15, .4, wristY); set(16, .6, wristY);
+  }
+  return p;
+}
+function exerciseRun(analyzer, exercise, value, count, clock) {
+  const out = [];
+  for (let i = 0; i < count; i++) out.push(analyzer.push(poseFor(exercise, value), clock.value += 75));
+  return out;
+}
+
+test('sit-to-stand and seated knee extension use extension-return cycles', () => {
+  for (const exercise of ['sit_to_stand', 'seated_knee_extension']) {
+    const a = createMotionAnalyzer(exercise);
+    const clock = { value: 0 };
+    exerciseRun(a, exercise, 105, 30, clock);
+    exerciseRun(a, exercise, 165, 12, clock);
+    const result = exerciseRun(a, exercise, 105, 12, clock);
+    assert.equal(result.filter(x => x.event?.type === 'rep').length, 1, exercise);
+  }
+});
+
+test('wall press requires an elbow extension and controlled return', () => {
+  const a = createMotionAnalyzer('wall_press');
+  const clock = { value: 0 };
+  exerciseRun(a, 'wall_press', 95, 30, clock);
+  exerciseRun(a, 'wall_press', 165, 12, clock);
+  const result = exerciseRun(a, 'wall_press', 95, 12, clock);
+  assert.equal(result.filter(x => x.event?.type === 'rep').length, 1);
+});
+
+test('marching and shoulder mobility count alternating completed movement cycles', () => {
+  for (const [exercise, up, down] of [
+    ['marching', 'up', 'down'],
+    ['seated_marching', 'up', 'down'],
+    ['shoulder_mobility', 'up', 'down'],
+    ['seated_arm_raise', 'up', 'down'],
+  ]) {
+    const a = createMotionAnalyzer(exercise);
+    const clock = { value: 0 };
+    exerciseRun(a, exercise, down, 30, clock);
+    exerciseRun(a, exercise, up, 8, clock);
+    const result = exerciseRun(a, exercise, down, 8, clock);
+    assert.ok(result.some(x => x.event?.type === 'rep'), exercise);
+  }
+});
