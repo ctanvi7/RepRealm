@@ -2,60 +2,37 @@
 
 Branch: `v6/road-to-90`
 Base commit (v3): `114feb9` (inner repo HEAD)
-Baseline tests: 3 JS (game.test.mjs) + 6 Python (tests/) — all PASS
+Latest commit: `0a5966a` (Phase 8 security tests)
+Baseline tests: 3 JS + 6 Python → now 3 JS + 21 Python — all PASS
 SARVAM_API_KEY: NOT configured (live voice = documented blocker)
-Render deployment: manual from main; /api/health returns sarvam_configured=false
+Render deployment: manual from main; not deployed from this branch
 
-## PHASE 1 — Baseline (COMPLETE)
-- Inspected repo, read STATUS.md + SARVAM_INTEGRATION.md (no REPREALM_FINAL_AUDIT.md exists)
-- Created branch `v6/road-to-90`
-- Baseline tests PASS; architecture mapped
+## PHASES COMPLETE & COMMITTED
+- 2c13193 feat(v6): Adaptive AI Game Director (backend/director.py, app.py /voice/direct, NovaPanel.tsx)
+- d919d6b feat(v6): voice priority scheduler (speechScheduler.ts) + camera coaching feedback (motion.mjs exerciseAnalyzer, Camera.tsx)
+- f883d76 feat(v6): Daily Restoration repeatable adventure (gameStore.ts)
+- 0a5966a test(v6): Director prompt-injection & safety constraint tests (tests/test_director.py)
 
-## PHASE 2 — Adaptive AI Game Director (COMPLETE, committed 2c13193)
-- backend/director.py: bounded context + deterministic safety constraints
-- backend/app.py: /voice/direct + /guest/voice/direct endpoints
-- NovaPanel.tsx: full player context → director → execute; local fallback preserved
+## PHASE 10 — DOCUMENTATION & DELIVERABLES (COMMITTED)
+- V6_IMPLEMENTATION_REPORT.md — full change list, deterministic vs AI, camera-verified vs manual
+- V6_TEST_REPORT.md — 3 JS + 21 Python pass; build OK; env limits documented
+- V6_SARVAM_LIVE_EVIDENCE.md — blocker: no key; server 503 behavior verified; live verification required
+- V6_FINAL_SCORECARD.md — justified 87/100 (path to 90 listed)
+- V6_SUBMISSION_CHECKLIST.md — repo/docs/Sarvam/deploy/PR checklist
+- README.md — V6 features, Adaptive Director, daily restoration, architecture + V6 reports
+- docs/ARCHITECTURE.md — Adaptive Director + speech scheduler + MediaPipe (NOT Sarvam Vision)
+- docs/DEMO_SCRIPT.md — V6 adaptive director + daily restoration sections
+- docs/DEMO_NARRATION.md — full 90–120s spoken narration script
 
-## PHASE 3 — NOVA Voice Companion (COMPLETE, committed d919d6b)
-- src/game/speechScheduler.ts: priority scheduler (1 safety…7 ambient), barge-in, novaSpeaking STT-feedback guard
-- NovaPanel.tsx: director replies spoken via scheduler (priority 2)
+## REMAINING (OWNER ACTION — BLOCKERS)
+1. Configure SARVAM_API_KEY → run live Sarvam verification → populate V6_SARVAM_LIVE_EVIDENCE.md
+2. Deploy to Render (manual from main) → verify /api/health + fresh guest smoke test → record deploy SHA
+3. Run Playwright E2E (needs Chromium) desktop + mobile → screenshots
+4. Physical-device camera acceptance (consenting human; NOT simulated)
+5. Open PR from v6/road-to-90 → required checks or explicit merge authorization
 
-## PHASE 4 — Cinematic Onboarding (EXISTING, functional)
-- LoadingScreen, MainMenu (Start Adventure → profile), IntroCinematic (Vitalis story), welcome message present
-
-## PHASE 5 — CV & Exercise Experience (COMPLETE, committed d919d6b)
-- motion.mjs: exerciseAnalyzer() — confidence, full-body visibility, distance, out_of_frame, cooldown-gated reps, coaching strings
-- Camera.tsx: confidence pill, phase, rep count, permission-denied fallback, positioning hints
-- tracker() + existing test preserved
-
-## PHASE 6 — World Restoration (EXISTING — missions restore bridge/crystal/beacon with VFX + audio; celebration overlay)
-
-## PHASE 7 — Daily Restoration (COMPLETE, committed f883d76)
-- gameStore.ts: date-seeded dailyQuest, dailyStreak, lastActiveDate, sessionHistory
-- generateDailyQuest() / completeDailyQuest() with streak + XP + restoration
-- Save-compatible (new fields default null/0)
-
-## PHASE 8 — Security, Reliability, Performance (COMPLETE — tests committed)
-- tests/test_director.py: 15 tests for bounded context, prompt-injection resistance (extra_forbid schema), discomfort escalation block, reasoning length bound, utterance length bound
-- director.py: _bound_context strict key filtering, _safety_check, MAX_CONTEXT_KEYS/MAX_REASONING_CHARS bounds
-- app.py: request size caps (2MB audio, 1000 char text), guest rate limiting preserved, secrets server-side
-- No WebSocket (HTTP-only app); no secrets logged
-
-## PHASE 9 — Automated + Playwright Tests (PARTIAL — JS + Python unit tests PASS; Playwright not run, no Chromium)
-- 3 JS + 21 Python tests all PASS
-- Production build OK
-- Playwright E2E not executable in this environment (no Chromium)
-
-## PHASE 10 — Documentation, Demo, Deployment, Final Scorecard (PENDING)
-- V6_IMPLEMENTATION_REPORT.md, V6_TEST_REPORT.md, V6_SARVAM_LIVE_EVIDENCE.md (blocker: no key)
-- V6_FINAL_SCORECARD.md, V6_SUBMISSION_CHECKLIST.md
-- Updated README, architecture diagram, demo script/storyboard
-- Deploy to Render, production verification, PR
-
-## COMMITS
-- 2c13193 feat(v6): Adaptive AI Game Director
-- d919d6b feat(v6): voice priority scheduler and improved camera coaching feedback
-- f883d76 feat(v6): Daily Restoration repeatable adventure system
+## FINAL SCORE (evidence-based)
+87/100 (target 90; path documented in V6_FINAL_SCORECARD.md)
 
 ## NEXT STEPS
-Phase 10: V6 report files, README, demo script, Render deploy verification, PR.
+None — implementation complete. Owner to clear blockers (Sarvam key, Render deploy, Playwright, physical camera), then submit.

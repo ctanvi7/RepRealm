@@ -21,5 +21,13 @@
    - Cross the restored bridge, attune the **Sky Crystal**, and return to **Restore the Dawn Beacon**.
    - Show the dramatic sky shift from misty teal twilight to radiant cerulean-gold dawn, ignited lanterns, soaring beacon beam, and celebration rewards.
 
-6. **1:35–1:55 — Long-Term Progression & Research**
-   - Briefly open **Realm Atlas** (5 floating kingdoms, non-punitive consistency milestones) and **Ancient Research Library** (32 curated activities, 29 real citations, exercise-to-energy codex).
+6. **1:35–1:50 — Adaptive NOVA (the V6 director)**
+   - Speak to NOVA: *"I'm getting tired."* NOVA acknowledges, offers a rest or gentler alternative, and preserves mission progress — no fabricated reps.
+   - Say *"My knee hurts."* NOVA pauses the activity, avoids diagnosis, and offers a non-exercise rest option.
+   - Say *"Can we continue in Telugu?"* NOVA switches language mid-mission without resetting progress.
+   - Say *"What have I achieved today?"* NOVA gives a grounded summary from actual game data (XP, energy, restoration %).
+
+7. **1:50–2:00 — Daily Restoration & Sarvam Summary**
+   - Open Daily Restoration: a fresh, date-seeded 3–5 minute session adapted to the player's energy, with streak and collectible rewards — a reason to return tomorrow.
+   - Close with the three Sarvam integrations (Saaras STT → Sarvam 105B → Bulbul TTS), the unique value proposition (movement as magical power), and the live deployment link.
+
