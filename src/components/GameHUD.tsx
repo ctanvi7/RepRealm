@@ -180,7 +180,7 @@ export default function GameHUD() {
       setAudio,
     setOverlay,
     openMainMenu,
-    startMissionWorkout,
+    introduceMission,
     beginMission,
     deferMission,
     declineMission,
