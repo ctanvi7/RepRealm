@@ -37,6 +37,14 @@ try {
   });
   await page.locator('canvas').first().waitFor({ state: 'attached', timeout: 30000 });
 
+  // First-run NOVA language selection precedes the main menu. CI deliberately
+  // skips microphone consent so the browser journey remains deterministic.
+  const languageChoice = page.locator('.nova-language-grid button').filter({ hasText: 'English' }).first();
+  if (await languageChoice.isVisible().catch(() => false)) {
+    await languageChoice.click();
+    await page.getByRole('button', { name: /Explore without microphone/i }).click();
+  }
+
   // Wait for the actual menu control; canvas attachment alone does not prove
   // that the scene has rendered or that the loading transition has completed.
   const enterButton = page.getByRole('button', {
