@@ -396,7 +396,7 @@ function AncientBeacon({ highlight = false }: { highlight?: boolean }) {
     const t = clock.elapsedTime;
     const awake = step >= 1 ? 0.45 : 0.0;
     const restored = playerBus.restorationVisual;
-    const energy = Math.max(awake, restored);
+    const energy = Math.max(awake, restored, playerBus.beaconCharge);
     const pulse = highlight ? 1 + Math.sin(t * 7) * 0.35 : 1;
 
     if (coreRef.current) {
@@ -513,7 +513,7 @@ function ReconstructingBridge({ highlight = false }: { highlight?: boolean }) {
 
   useFrame(({ clock }, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
-    const target = step >= 2 ? 1 : 0;
+    const target = step >= 2 ? 1 : playerBus.bridgeCharge;
     playerBus.bridgeVisual = THREE.MathUtils.lerp(playerBus.bridgeVisual, target, Math.min(1, dt * 1.45));
     const p = playerBus.bridgeVisual;
     const pulse = highlight ? 1 + Math.sin(clock.elapsedTime * 7) * 0.15 : 1;
@@ -624,7 +624,7 @@ function CrystalShrine({ highlight = false }: { highlight?: boolean }) {
       gemRef.current.rotation.y += dt * 0.9;
       gemRef.current.position.y = 2.05 + Math.sin(t * 2.1) * 0.22;
       const mat = gemRef.current.material as THREE.MeshStandardMaterial;
-      mat.emissiveIntensity = (2.0 + pulse) * 0.55;
+      mat.emissiveIntensity = (1.2 + playerBus.crystalCharge * 2.2 + pulse) * 0.55;
     }
     if (haloRef.current) {
       haloRef.current.visible = !collected;
@@ -891,7 +891,7 @@ function WorldDirector() {
     }
 
     const dt = Math.min(rawDt, 0.05);
-    const targetRestore = step >= 4 || phase === 'complete' ? 1 : step >= 3 ? 0.58 : step >= 2 ? 0.32 : step >= 1 ? 0.14 : 0;
+    const targetRestore = Math.max(playerBus.heartCharge, step >= 4 || phase === 'complete' ? 1 : step >= 3 ? 0.58 : step >= 2 ? 0.32 : step >= 1 ? 0.14 : 0);
     playerBus.restorationVisual = THREE.MathUtils.lerp(playerBus.restorationVisual, targetRestore, Math.min(1, dt * 1.1));
     const r = playerBus.restorationVisual;
 
@@ -994,6 +994,40 @@ function MissionMarker() {
   );
 }
 
+/** Per-repetition energy motes travel from the explorer to the current relic. */
+function QuestEnergyStream() {
+  const ref = useRef<THREE.Points>(null);
+  const positions = useMemo(() => new Float32Array(24 * 3), []);
+  useFrame(({ clock }, dt) => {
+    if (!ref.current) return;
+    const pulse = playerBus.energyPulse;
+    ref.current.visible = pulse > 0.02;
+    if (pulse <= 0.02) return;
+    const state = useGameStore.getState();
+    const step = state.activeMissionStep ?? (state.preview || state.world).step;
+    const target: [number, number, number] = step === 1 ? [4.1, 1.4, 0] :
+      step === 2 ? [8.0, 2.0, -5.2] : [-4.0, 3.0, -1.6];
+    for (let i = 0; i < 24; i++) {
+      const travel = (i / 24 + clock.elapsedTime * 0.9) % 1;
+      const swirl = Math.sin(clock.elapsedTime * 7 + i * 1.7) * 0.18 * pulse;
+      positions[i * 3] = THREE.MathUtils.lerp(playerBus.x, target[0], travel) + swirl;
+      positions[i * 3 + 1] = THREE.MathUtils.lerp(playerBus.y + 1.0, target[1], travel) + Math.cos(clock.elapsedTime * 6 + i) * 0.14 * pulse;
+      positions[i * 3 + 2] = THREE.MathUtils.lerp(playerBus.z, target[2], travel) + Math.cos(clock.elapsedTime * 5 + i * 1.3) * 0.18 * pulse;
+    }
+    const attribute = ref.current.geometry.attributes.position as THREE.BufferAttribute;
+    attribute.needsUpdate = true;
+    playerBus.energyPulse = Math.max(0, pulse - dt * 1.05);
+  });
+  return (
+    <points ref={ref} visible={false}>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+      </bufferGeometry>
+      <pointsMaterial color="#ffe8a3" size={0.105} transparent opacity={0.9} blending={THREE.AdditiveBlending} depthWrite={false} />
+    </points>
+  );
+}
+
 function SceneContent() {
   const graphics = useGameStore((s) => s.graphics);
   const step = useGameStore((s) => (s.preview || s.world).step);
@@ -1008,7 +1042,7 @@ function SceneContent() {
       <SkyDome />
       <WorldDirector />
       <CameraRig />
-      <MissionMarker />
+      <MissionMarker />\n      <QuestEnergyStream />
 
       {/* Main Starting Island + Waterfalls */}
       <SculptedIsland
