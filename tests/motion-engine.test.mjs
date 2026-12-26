@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMotionAnalyzer } from '../src/motion/engine.mjs';
+import { tracker as legacyPointerTracker } from '../src/motion.mjs';
 
 function pose(kneeAngle = 180, options = {}) {
   const p = Array(33).fill(null);
@@ -138,4 +139,28 @@ test('marching and shoulder mobility count alternating completed movement cycles
     const result = exerciseRun(a, exercise, down, 8, clock);
     assert.ok(result.some(x => x.event?.type === 'rep'), exercise);
   }
+});
+
+test('synthetic benchmark: legacy wrist-pointer misses a squat while pose analyzer detects its full cycle', () => {
+  const legacy = legacyPointerTracker();
+  const modern = createMotionAnalyzer('squat');
+  const clock = { value: 0 };
+  let legacyActivations = 0;
+  for (let i = 0; i < 30; i++) {
+    const points = pose(180);
+    if (legacy(points, clock.value += 75) === 'activate') legacyActivations += 1;
+    modern.push(points, clock.value);
+  }
+  for (let i = 0; i < 12; i++) {
+    const points = pose(130);
+    if (legacy(points, clock.value += 75) === 'activate') legacyActivations += 1;
+    modern.push(points, clock.value);
+  }
+  for (let i = 0; i < 12; i++) {
+    const points = pose(180);
+    if (legacy(points, clock.value += 75) === 'activate') legacyActivations += 1;
+    modern.push(points, clock.value);
+  }
+  assert.equal(legacyActivations, 0, 'the old pointer watches a static wrist, not the squat cycle');
+  assert.equal(modern.getProgress().reps, 1);
 });
