@@ -57,7 +57,6 @@ export default function WorkoutOverlay() {
 
   // Timer / rest ticker
   useEffect(() => {
-    if (!running) return;
     if (resting) {
       const id = window.setInterval(() => {
         setRestLeft((r) => {
@@ -70,7 +69,7 @@ export default function WorkoutOverlay() {
       }, 1000);
       return () => clearInterval(id);
     }
-    if (mission.mode === 'timer') {
+    if (running && mission.mode === 'timer') {
       const id = window.setInterval(() => {
         setProgress((p) => {
           const next = Math.min(mission.targetValue, p + 1);
@@ -239,6 +238,7 @@ export default function WorkoutOverlay() {
               {mission.mode === 'timer' ? (
                 <button
                   className="gold-btn"
+                  disabled={resting || done}
                   onClick={() => {
                     soundEngine.ensureStarted();
                     setRunning((r) => !r);
