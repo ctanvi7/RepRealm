@@ -1631,3 +1631,4 @@ input, textarea, select {
 .motion-position-guide svg { width:42px; height:66px; flex:0 0 42px; color:#c9d7ca; }
 .motion-position-guide span { color:rgba(231,239,235,.7); font-size:.62rem; line-height:1.4; }
 .workout-hud-heading small { color:rgba(231,239,235,.65); font-size:.62rem; margin-top:.08rem; }
+.workout-hud-form-feedback { margin:.35rem 0; padding:.42rem .5rem; border-left:2px solid #e7c47c; border-radius:0 7px 7px 0; color:#f4e0b0; background:rgba(231,196,124,.08); font-size:.68rem; line-height:1.4; }
