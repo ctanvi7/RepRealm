@@ -19,7 +19,8 @@ export type AnimState =
   | 'sit_to_stand'
   | 'seated_knee_extension'
   | 'seated_marching'
-  | 'seated_arm_raise'\n  | 'seated_press';
+  | 'seated_arm_raise'
+  | 'seated_press';
 
 export interface CameraCue {
   target: [number, number, number];
@@ -39,7 +40,8 @@ export interface PlayerBusState {
   grounded: boolean;
   speed: number;
   anim: AnimState;
-  animTimer: number;\n  demoSpeed: number;
+  animTimer: number;
+  demoSpeed: number;
   footstepAccum: number;
 
   // Camera orbit state
@@ -100,7 +102,8 @@ export const playerBus: PlayerBusState = {
   grounded: true,
   speed: 0,
   anim: 'idle',
-  animTimer: 0,\n  demoSpeed: 1,
+  animTimer: 0,
+  demoSpeed: 1,
   footstepAccum: 0,
 
   camYaw: 0.65,
