@@ -35,3 +35,5 @@ Rest-to-Quest puzzles, full RealmBuilder editing, RepGhost and BodySync remain o
 3. Configure REALM_ACCESS_TOKEN, SARVAM_API_KEY and durable checkpoint storage in the existing Render service. Verify live voice and remote checkpoints. The service uses manual deployment from main.
 4. Complete claim-by-claim source and qualified activity review before enabling any evidence-grounded recommendations. Verify calibration and accessibility with consenting participants.
 5. Use the demo shot list and draft copy under docs/submission. Publish or submit only with the owner's separate authorization.
+
+See [overnight release progress](../OVERNIGHT_PROGRESS.md) for the current baseline and camera regression work.
