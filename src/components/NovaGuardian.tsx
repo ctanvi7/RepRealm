@@ -301,6 +301,18 @@ export default function NovaGuardian() {
     return () => window.removeEventListener('reprealm:motion-feedback', onFeedback);
   }, [language, speak, stopAudio]);
 
+  useEffect(() => {
+    const prompts: Record<LanguageCode, string> = {
+      'en-IN': "We've reached the objective. I'll demonstrate the movement first. Are you ready? Say I'm ready, or tell me to wait.",
+      'hi-IN': 'हम उद्देश्य तक पहुँच गए हैं। पहले मैं गतिविधि दिखाऊँगी। क्या आप तैयार हैं? तैयार होने पर कहें, या मुझे रुकने के लिए कहें।',
+      'te-IN': 'మనం లక్ష్యానికి చేరుకున్నాం. ముందుగా కదలికను చూపిస్తాను. మీరు సిద్ధంగా ఉన్నారా? సిద్ధమైతే చెప్పండి, లేదా వేచి ఉండమని చెప్పండి.',
+      'kn-IN': 'ನಾವು ಗುರಿಯನ್ನು ತಲುಪಿದ್ದೇವೆ. ಮೊದಲು ಚಲನೆಯನ್ನು ತೋರಿಸುತ್ತೇನೆ. ನೀವು ಸಿದ್ಧರಿದ್ದೀರಾ? ಸಿದ್ಧವಾದಾಗ ಹೇಳಿ ಅಥವಾ ಕಾಯಲು ಹೇಳಿ.',
+    };
+    const onArrival = () => { void speak(prompts[language]); };
+    window.addEventListener('reprealm:mission-arrival', onArrival);
+    return () => window.removeEventListener('reprealm:mission-arrival', onArrival);
+  }, [language, speak]);
+
   const requestProactive = useCallback(async (prompt: string) => {
     if (!sarvamAvailable || !streamRef.current || mutedRef.current || busyRef.current) return;
     busyRef.current = true;
