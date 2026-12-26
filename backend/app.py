@@ -203,6 +203,12 @@ def health():
         "status": "ok",
         "sarvam_configured": bool(os.getenv("SARVAM_API_KEY")),
         "guest_access": os.getenv("GUEST_ACCESS_ENABLED", "true").lower() in {"1", "true", "yes"},
+        "voice_transport": {
+            "realtime_stt": "saaras:v4 websocket with interim transcripts and VAD",
+            "streaming_tts": "bulbul:v3 persistent websocket with incremental audio",
+            "chat": os.getenv("SARVAM_CHAT_MODEL", "sarvam-105b") + " chat completions (turn-based)",
+            "enabled": bool(os.getenv("SARVAM_API_KEY")),
+        },
     }
 
 
