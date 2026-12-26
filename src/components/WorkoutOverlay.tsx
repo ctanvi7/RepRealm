@@ -50,6 +50,7 @@ export default function WorkoutOverlay() {
   const progressRef = useRef(progress);
   const recordProgress = (next: number) => {
     const bounded = Math.min(mission.targetValue, Math.max(0, next));
+    if (bounded === progressRef.current) return;
     progressRef.current = bounded;
     setProgress(bounded);
     try { localStorage.setItem(sessionKey, String(bounded)); } catch {}
