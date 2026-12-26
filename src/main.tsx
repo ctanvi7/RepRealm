@@ -3,7 +3,6 @@ import { createRoot } from 'react-dom/client';
 import GameHUD from './components/GameHUD';
 import LoadingScreen from './components/LoadingScreen';
 import MainMenu from './components/MainMenu';
-import NovaPanel from './components/NovaPanel';
 import NovaGuardian from './components/NovaGuardian';
 import {
   AchievementsOverlay,
@@ -85,7 +84,6 @@ function App() {
       {overlay === 'workout' && <WorkoutOverlay />}
       {overlay === 'mission' && <MissionCinematic />}
       {overlay === 'intro' && <IntroCinematic />}
-      {overlay === 'nova' && <NovaPanel />}
       {overlay === 'atlas' && <RealmAtlasOverlay />}
       {overlay === 'profile' && <ProfileOverlay />}
       {overlay === 'research' && <ResearchOverlay />}
