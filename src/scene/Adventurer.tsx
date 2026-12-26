@@ -214,7 +214,10 @@ export default function Adventurer() {
     if (playerBus.animTimer > 0) {
       playerBus.animTimer -= dt;
     } else if (activeMission !== null) {
-      playerBus.anim = activeMission === 1 ? 'squat' : activeMission === 0 ? 'march' : activeMission === 2 ? 'stretch' : 'interact';
+      const exerciseAnimations = ['squat', 'march', 'stretch', 'interact', 'wall_press', 'sit_to_stand', 'seated_knee_extension', 'seated_marching', 'seated_arm_raise'];
+      if (!exerciseAnimations.includes(playerBus.anim)) {
+        playerBus.anim = activeMission === 1 ? 'squat' : activeMission === 0 ? 'march' : activeMission === 2 ? 'stretch' : 'wall_press';
+      }
     } else if (!playerBus.grounded) {
       playerBus.anim = 'jump';
     } else if (playerBus.speed > 4.9) {
@@ -350,10 +353,46 @@ export default function Adventurer() {
         lArm.rotation.x = -0.3;
         rArm.rotation.x = -0.3;
         head.rotation.x = -sw * 0.16;
-      } else if (a === 'interact') {
-        rArm.rotation.x = -1.25;
-        lArm.rotation.x = -0.35;
-        body.rotation.x = 0.14;
+      } else if (a === 'sit_to_stand') {
+        const bend = (Math.sin(t * 1.15) + 1) * 0.5;
+        body.position.y = -bend * 0.27;
+        body.rotation.x = bend * 0.16;
+        lLeg.rotation.x = -bend * 0.48;
+        rLeg.rotation.x = -bend * 0.48;
+        lArm.rotation.x = -bend * 0.72;
+        rArm.rotation.x = -bend * 0.72;
+        lArm.rotation.z = 0.24;
+        rArm.rotation.z = -0.24;
+        cloak.rotation.x = 0.18 + bend * 0.2;
+      } else if (a === 'seated_knee_extension') {
+        const extend = Math.max(0, Math.sin(t * 1.25));
+        const alternate = Math.max(0, Math.sin(t * 1.25 + Math.PI));
+        lLeg.rotation.x = -0.08 - extend * 0.5;
+        rLeg.rotation.x = -0.08 - alternate * 0.5;
+        body.position.y = -0.02;
+        lArm.rotation.z = 0.12;
+        rArm.rotation.z = -0.12;
+      } else if (a === 'seated_marching') {
+        const lift = Math.sin(t * 2.2);
+        lLeg.rotation.x = Math.max(0, lift) * 0.42;
+        rLeg.rotation.x = Math.max(0, -lift) * 0.42;
+        lArm.rotation.x = -lift * 0.24;
+        rArm.rotation.x = lift * 0.24;
+      } else if (a === 'seated_arm_raise') {
+        const reach = (Math.sin(t * 1.05) + 1) * 0.5;
+        lArm.rotation.z = 0.18 + reach * 1.1;
+        rArm.rotation.z = -0.18 - reach * 1.1;
+        lArm.rotation.x = -0.18;
+        rArm.rotation.x = -0.18;
+        body.position.y = Math.sin(t * 1.05) * 0.015;
+      } else if (a === 'wall_press' || a === 'interact') {
+        const press = (Math.sin(t * 1.15) + 1) * 0.5;
+        rArm.rotation.x = -0.28 - press * 0.82;
+        lArm.rotation.x = -0.28 - press * 0.82;
+        rArm.rotation.z = -0.24;
+        lArm.rotation.z = 0.24;
+        body.rotation.x = 0.06 + press * 0.11;
+        cloak.rotation.x = 0.16 + press * 0.08;
       }
     }
 
