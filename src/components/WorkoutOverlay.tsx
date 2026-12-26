@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Accessibility, Camera as CameraIcon, Pause, Volume2 } from 'lucide-react';
 import Camera from '../Camera';
+import { playerBus, AnimState } from '../game/playerBus';
 import { soundEngine } from '../game/audio';
 import { getApiBase } from '../game/apiBase';
 import { DAWN_ATOLL_MISSIONS, ENERGY_META } from '../game/data';
@@ -38,6 +39,16 @@ export default function WorkoutOverlay() {
 
   const done = progress >= mission.targetValue;
   const pct = Math.min(100, Math.round(progress / mission.targetValue * 100));
+
+  useEffect(() => {
+    playerBus.anim = exercise as AnimState;
+    playerBus.animTimer = 0;
+    playerBus.controlsEnabled = false;
+    return () => {
+      playerBus.anim = 'idle';
+      playerBus.animTimer = 0;
+    };
+  }, [exercise]);
 
   useEffect(() => {
     if (mission.mode !== 'timer') return;
