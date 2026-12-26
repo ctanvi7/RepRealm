@@ -178,9 +178,14 @@ export function createMotionAnalyzer(exercise, options = {}) {
 
       const delta = exercise === 'squat' ? (f.hipMidY - neutral.hipMidY) / f.torso : f.primary - neutral.primary;
       let event = null, feedback = '';
-      const angleExercise = ['squat', 'sit_to_stand', 'seated_knee_extension', 'wall_press'].includes(exercise);
-      const threshold = angleExercise ? (options.minAngleExcursion ?? config.minAngleExcursion) : (options.minNormalizedExcursion ?? config.minNormalizedExcursion);
-      const direction = exercise === 'sit_to_stand' || exercise === 'seated_knee_extension' || exercise === 'wall_press' ? 1 : -1;
+      const angleExercise = ['sit_to_stand', 'seated_knee_extension', 'wall_press'].includes(exercise);
+      const threshold = exercise === 'squat'
+        ? (options.minNormalizedExcursion ?? 0.25)
+        : angleExercise
+          ? (options.minAngleExcursion ?? config.minAngleExcursion)
+          : (options.minNormalizedExcursion ?? config.minNormalizedExcursion);
+      const direction = exercise === 'squat' || exercise === 'sit_to_stand' ||
+        exercise === 'seated_knee_extension' || exercise === 'wall_press' ? 1 : -1;
       const excursion = delta * direction;
       const now = timestamp;
       const frameDelta = previousPrimary === null ? 0 : Math.abs(f.primary - previousPrimary) / (exercise === 'squat' ? f.torso : 1);
