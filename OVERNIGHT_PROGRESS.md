@@ -17,3 +17,7 @@ Work on the next release cancels in-flight coach requests and playback on stop o
 ## Master directive phase 1
 
 Started at bb1a5f4 after main CI 51932097399 passed. Simplified the launch screen, added a persisted voice language selector and made the entire launch menu scroll at short viewport heights. NOVA's gameplay HUD is hidden on the launch screen. The browser journey checks keyboard focus and hit testing of the last menu action at six viewport sizes. Phase 2 begins with automatic introduction and profile onboarding.
+
+PR #10 merged at fcfbe708. CI 51937006566 passed the desktop and mobile gameplay journey and six viewport focus and overlap checks. Local verification passed 18 JavaScript tests, 15 Python tests and Vite build. Render deployment dep-dcnpojd6e07s738ocvqg is live at that exact commit and health returned HTTP 200 with guest access enabled. Previous deployed rollback commit was bb1a5f4. Live provider CI skipped because the repository secret is absent.
+
+Phase 2 first increment preserves the launch language choice through entry and skips the repeated in-world language picker. Automated fitness profile, spoken profile answers and consent checkpoint regression testing remain open.

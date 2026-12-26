@@ -60,6 +60,7 @@ try {
   await page.screenshot({ path: `${dir}/main-menu.png` });
 
   // Enter the world. First-run language and mic privacy are explicit.
+  await page.getByLabel("Voice language").selectOption("en-IN");
   await enterButton.click();
   const languageChoice = page.locator('.nova-language-grid button').filter({ hasText: 'English' }).first();
   if (await languageChoice.isVisible().catch(() => false)) {

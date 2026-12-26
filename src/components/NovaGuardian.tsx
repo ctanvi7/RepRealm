@@ -685,6 +685,12 @@ export default function NovaGuardian() {
   }, [apiBase, setLanguage, setSarvamAvailable]);
 
   useEffect(() => {
+    if (screen === 'playing' && stage === 'language' && localStorage.getItem('reprealm.language.v1')) {
+      setStage('ready');
+    }
+  }, [screen, stage]);
+
+  useEffect(() => {
     if (screen === 'playing' && stage === 'ready' && !muted && !streamRef.current && !permissionAttemptedRef.current && localStorage.getItem('reprealm.nova.mic-denied.v1') !== '1') {
       void beginListening();
     }
@@ -715,7 +721,7 @@ export default function NovaGuardian() {
 
   return (
     <>
-      {stage !== 'ready' && screen === 'playing' && (
+      {stage !== 'ready' && screen === 'playing' && !localStorage.getItem('reprealm.language.v1') && (
         <div className="nova-onboarding" role="dialog" aria-modal="true" aria-label="Meet NOVA">
           <div className="nova-onboarding-card">
             <div className="nova-guardian-mark"><Sparkles size={28} /></div>
