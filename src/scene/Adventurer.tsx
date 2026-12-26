@@ -272,6 +272,7 @@ export default function Adventurer() {
     if (body && head && lArm && rArm && lLeg && rLeg && cloak && scarf) {
       const a = playerBus.anim;
       const motionScale = reducedMotion ? 0.35 : 1;
+      const demoT = t * playerBus.demoSpeed;
 
       // Smoothly reset defaults
       body.position.y = 0;
@@ -281,10 +282,10 @@ export default function Adventurer() {
       head.rotation.y = 0;
 
       if (a === 'idle') {
-        const breathe = Math.sin(t * 2.2) * 0.025 * motionScale;
+        const breathe = Math.sin(demoT * 2.2) * 0.025 * motionScale;
         body.position.y = breathe;
-        lArm.rotation.x = Math.sin(t * 2.2) * 0.04;
-        rArm.rotation.x = -Math.sin(t * 2.2) * 0.04;
+        lArm.rotation.x = Math.sin(demoT * 2.2) * 0.04;
+        rArm.rotation.x = -Math.sin(demoT * 2.2) * 0.04;
         lArm.rotation.z = 0.16;
         rArm.rotation.z = -0.16;
         lLeg.rotation.x = 0;
@@ -331,7 +332,7 @@ export default function Adventurer() {
         rLeg.rotation.x = 0;
         cloak.rotation.x = 0.25;
       } else if (a === 'squat') {
-        const s = (Math.sin(t * 2.5) + 1) * 0.5;
+        const s = (Math.sin(demoT * 2.5) + 1) * 0.5;
         body.position.y = -s * 0.34;
         body.rotation.x = s * 0.22;
         lLeg.rotation.x = -s * 0.65;
@@ -340,21 +341,21 @@ export default function Adventurer() {
         rArm.rotation.x = -s * 1.1;
         cloak.rotation.x = 0.2 + s * 0.3;
       } else if (a === 'march') {
-        const sw = Math.sin(t * 5.2);
+        const sw = Math.sin(demoT * 5.2);
         lLeg.rotation.x = sw * 0.72;
         rLeg.rotation.x = -sw * 0.72;
         lArm.rotation.x = -sw * 0.65;
         rArm.rotation.x = sw * 0.65;
         body.position.y = Math.abs(sw) * 0.06;
       } else if (a === 'stretch') {
-        const sw = (Math.sin(t * 1.8) + 1) * 0.5;
+        const sw = (Math.sin(demoT * 1.8) + 1) * 0.5;
         lArm.rotation.z = 0.4 + sw * 1.5;
         rArm.rotation.z = -0.4 - sw * 1.5;
         lArm.rotation.x = -0.3;
         rArm.rotation.x = -0.3;
         head.rotation.x = -sw * 0.16;
       } else if (a === 'sit_to_stand') {
-        const bend = (Math.sin(t * 1.15) + 1) * 0.5;
+        const bend = (Math.sin(demoT * 1.15) + 1) * 0.5;
         body.position.y = -bend * 0.27;
         body.rotation.x = bend * 0.16;
         lLeg.rotation.x = -bend * 0.48;
@@ -365,28 +366,28 @@ export default function Adventurer() {
         rArm.rotation.z = -0.24;
         cloak.rotation.x = 0.18 + bend * 0.2;
       } else if (a === 'seated_knee_extension') {
-        const extend = Math.max(0, Math.sin(t * 1.25));
-        const alternate = Math.max(0, Math.sin(t * 1.25 + Math.PI));
+        const extend = Math.max(0, Math.sin(demoT * 1.25));
+        const alternate = Math.max(0, Math.sin(demoT * 1.25 + Math.PI));
         lLeg.rotation.x = -0.08 - extend * 0.5;
         rLeg.rotation.x = -0.08 - alternate * 0.5;
         body.position.y = -0.02;
         lArm.rotation.z = 0.12;
         rArm.rotation.z = -0.12;
       } else if (a === 'seated_marching') {
-        const lift = Math.sin(t * 2.2);
+        const lift = Math.sin(demoT * 2.2);
         lLeg.rotation.x = Math.max(0, lift) * 0.42;
         rLeg.rotation.x = Math.max(0, -lift) * 0.42;
         lArm.rotation.x = -lift * 0.24;
         rArm.rotation.x = lift * 0.24;
       } else if (a === 'seated_arm_raise') {
-        const reach = (Math.sin(t * 1.05) + 1) * 0.5;
+        const reach = (Math.sin(demoT * 1.05) + 1) * 0.5;
         lArm.rotation.z = 0.18 + reach * 1.1;
         rArm.rotation.z = -0.18 - reach * 1.1;
         lArm.rotation.x = -0.18;
         rArm.rotation.x = -0.18;
-        body.position.y = Math.sin(t * 1.05) * 0.015;
+        body.position.y = Math.sin(demoT * 1.05) * 0.015;
       } else if (a === 'seated_press') {
-        const press = (Math.sin(t * 1.05) + 1) * 0.5;
+        const press = (Math.sin(demoT * 1.05) + 1) * 0.5;
         body.position.y = -0.12;
         lLeg.rotation.x = 0.42;
         rLeg.rotation.x = 0.42;
@@ -396,7 +397,7 @@ export default function Adventurer() {
         rArm.rotation.z = -0.34;
         head.rotation.x = -0.04;
       } else if (a === 'wall_press' || a === 'interact') {
-        const press = (Math.sin(t * 1.15) + 1) * 0.5;
+        const press = (Math.sin(demoT * 1.15) + 1) * 0.5;
         rArm.rotation.x = -0.28 - press * 0.82;
         lArm.rotation.x = -0.28 - press * 0.82;
         rArm.rotation.z = -0.24;
@@ -413,7 +414,7 @@ export default function Adventurer() {
       const orbitSpeed = mood === 'listening' ? 3.2 : mood === 'thinking' ? 2.4 : 0.75;
       const pulse = mood === 'speaking' ? 1 + Math.sin(t * 14) * 0.18 : 1 + Math.sin(t * 2.8) * 0.06;
       const targetX = playerBus.x + Math.cos(t * orbitSpeed + playerBus.yaw) * 1.18;
-      const targetY = playerBus.y + 1.95 + Math.sin(t * 2.2) * 0.18;
+      const targetY = playerBus.y + 1.95 + Math.sin(demoT * 2.2) * 0.18;
       const targetZ = playerBus.z + Math.sin(t * orbitSpeed + playerBus.yaw) * 1.18;
       nova.position.lerp(new THREE.Vector3(targetX, targetY, targetZ), Math.min(1, dt * 4.5));
       if (novaCoreRef.current) {
