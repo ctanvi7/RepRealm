@@ -1558,3 +1558,71 @@ input, textarea, select {
   .nova-connection { display: none; }
   .nova-guardian-copy small { max-width: 42vw; }
 }
+
+/* ==================== V5 IMMERSIVE QUEST + MOTION HUD ==================== */
+.quest-arrival {
+  position: fixed; z-index: 90; left: 1.15rem; bottom: 6.2rem;
+  width: min(360px, calc(100vw - 2.3rem)); padding: .9rem 1rem;
+  color: #f5f2e8; background: linear-gradient(135deg, rgba(9,27,36,.93), rgba(13,43,48,.86));
+  border: 1px solid rgba(232,207,145,.42); border-radius: 16px;
+  box-shadow: 0 14px 44px rgba(0,0,0,.38), inset 0 0 26px rgba(255,224,150,.035);
+  backdrop-filter: blur(18px); animation: questReveal .55s cubic-bezier(.2,.8,.2,1);
+}
+.quest-arrival-top { display:flex; align-items:center; gap:.65rem; }
+.quest-arrival-icon { width:34px; height:34px; display:grid; place-items:center; border:1px solid currentColor; border-radius:50%; background:rgba(255,255,255,.05); }
+.quest-arrival-top div { display:flex; flex:1; flex-direction:column; gap:.16rem; }
+.quest-arrival-top span:not(.quest-arrival-icon) { color:#d6c28e; font-size:.58rem; letter-spacing:.15em; font-weight:800; }
+.quest-arrival-top strong { font-family:var(--font-display); font-size:1.04rem; color:#fff2d2; }
+.quest-arrival-spark { color:#f5d68f; }
+.quest-arrival p { margin:.65rem 0; color:rgba(231,239,235,.78); font-size:.78rem; line-height:1.45; }
+.quest-arrival-objective { display:flex; justify-content:space-between; gap:.5rem; padding:.45rem .55rem; border-radius:9px; background:rgba(255,255,255,.055); font-size:.7rem; color:#d8e7df; }
+.quest-arrival-actions { display:flex; align-items:center; gap:.45rem; margin-top:.7rem; }
+.quest-arrival-actions .gold-btn,.quest-arrival-actions .ghost-btn { padding:.48rem .72rem; font-size:.73rem; }
+.quest-arrival small { display:block; margin-top:.55rem; color:rgba(220,230,225,.6); font-size:.64rem; line-height:1.4; }
+@keyframes questReveal { from { opacity:0; transform:translateY(12px) scale(.98); } to { opacity:1; transform:translateY(0) scale(1); } }
+
+.workout-hud {
+  position:fixed; z-index:95; left:1rem; bottom:1rem; width:min(380px,calc(100vw - 2rem));
+  max-height:min(76vh,650px); overflow:auto; padding:.82rem .9rem;
+  color:#f4f4e9; background:rgba(5,22,29,.9); border:1px solid rgba(240,211,147,.38);
+  border-radius:16px; box-shadow:0 16px 44px rgba(0,0,0,.42); backdrop-filter:blur(18px);
+}
+.workout-hud-top { display:flex; align-items:center; gap:.6rem; }
+.workout-hud-mark { font-size:1.5rem; text-shadow:0 0 18px currentColor; }
+.workout-hud-heading { display:flex; flex:1; min-width:0; flex-direction:column; gap:.12rem; }
+.workout-hud-heading span { color:#d5c28c; font-size:.57rem; letter-spacing:.12em; font-weight:800; }
+.workout-hud-heading strong { color:#fff1d0; font-family:var(--font-display); font-size:.98rem; }
+.workout-hud-icon { width:32px; height:32px; border:1px solid rgba(255,255,255,.16); border-radius:9px; color:#f8ebcc; background:rgba(255,255,255,.06); }
+.workout-hud-progress { display:flex; align-items:center; gap:.8rem; margin:.72rem 0 .4rem; }
+.workout-hud-progress>div:first-child { min-width:78px; }
+.workout-hud-progress strong { font-size:1.18rem; font-variant-numeric:tabular-nums; }
+.workout-hud-progress span { color:rgba(232,239,232,.65); font-size:.7rem; }
+.workout-hud-track { flex:1; height:5px; overflow:hidden; border-radius:8px; background:rgba(255,255,255,.12); }
+.workout-hud-track span { display:block; height:100%; border-radius:8px; transition:width .28s ease; box-shadow:0 0 12px currentColor; }
+.workout-hud-status { margin:.45rem 0; color:#dbe7df; font-size:.72rem; line-height:1.4; }
+.workout-hud-actions { display:flex; flex-wrap:wrap; gap:.35rem; margin-top:.55rem; }
+.workout-hud-action { display:inline-flex; align-items:center; gap:.3rem; padding:.4rem .55rem; border-radius:9px; border:1px solid rgba(255,255,255,.15); color:#e9eee7; background:rgba(255,255,255,.055); font-size:.66rem; cursor:pointer; }
+.workout-hud-action.is-active { border-color:rgba(98,255,212,.55); background:rgba(98,255,212,.1); }
+.workout-hud-action:disabled { opacity:.45; cursor:not-allowed; }
+.workout-hud-link { padding:.32rem 0; border:0; color:#9fe8d5; background:none; font-size:.68rem; cursor:pointer; }
+.workout-hud-details { margin-top:.35rem; border-top:1px solid rgba(255,255,255,.12); padding-top:.48rem; }
+.workout-hud-details summary { color:#e9d49c; font-size:.7rem; cursor:pointer; }
+.workout-hud-details p,.workout-hud-details small { display:block; color:rgba(231,239,235,.74); font-size:.68rem; line-height:1.5; }
+.workout-hud-note { color:#ffd19a; font-size:.68rem; }
+.workout-hud-complete { color:#9ff4ce; font-size:.72rem; }
+.motion-camera { margin-top:.6rem; padding:.55rem; border:1px solid rgba(255,255,255,.12); border-radius:11px; background:rgba(255,255,255,.035); }
+.motion-camera-status { display:flex; align-items:center; gap:.42rem; font-size:.68rem; line-height:1.35; }
+.motion-camera-status>span { width:8px; height:8px; flex:0 0 8px; border-radius:50%; background:#a9afb0; }
+.motion-camera-status .tracking-good { background:#54e2a5; box-shadow:0 0 10px #54e2a5; }
+.motion-camera-status .tracking-fair { background:#e6bd64; box-shadow:0 0 10px #e6bd64; }
+.motion-camera p { margin:.4rem 0; color:rgba(231,239,235,.65); font-size:.63rem; line-height:1.4; }
+.motion-camera-preview { position:relative; width:100%; aspect-ratio:4/3; margin-top:.45rem; overflow:hidden; border-radius:8px; background:#071319; }
+.motion-camera-preview[hidden] { display:none; }
+.motion-camera-preview video,.motion-camera-preview canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transform:scaleX(-1); }
+.motion-camera-preview canvas { pointer-events:none; }
+@media (max-width:600px) {
+  .quest-arrival { left:.65rem; bottom:5.2rem; width:calc(100vw - 1.3rem); }
+  .workout-hud { left:.5rem; bottom:.5rem; width:min(350px,calc(100vw - 1rem)); max-height:65vh; }
+  .workout-hud-actions { gap:.28rem; }
+  .workout-hud-action { padding:.38rem .45rem; }
+}
