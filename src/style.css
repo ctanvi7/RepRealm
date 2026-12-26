@@ -1626,3 +1626,7 @@ input, textarea, select {
   .workout-hud-actions { gap:.28rem; }
   .workout-hud-action { padding:.38rem .45rem; }
 }
+
+.motion-position-guide { display:flex; align-items:center; gap:.55rem; margin:.5rem 0; padding:.45rem; border-radius:9px; background:rgba(255,255,255,.035); }
+.motion-position-guide svg { width:42px; height:66px; flex:0 0 42px; color:#c9d7ca; }
+.motion-position-guide span { color:rgba(231,239,235,.7); font-size:.62rem; line-height:1.4; }
