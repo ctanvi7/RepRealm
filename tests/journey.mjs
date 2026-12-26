@@ -117,6 +117,13 @@ try {
   const rpg = await page.evaluate(() => localStorage.getItem('reprealm.rpg.v2'));
   assert.ok(rpg && /vitalis|kingdomRestoration/i.test(rpg), 'Vitalis/restoration progress should persist');
 
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Replay story' }).click();
+  await story.getByRole('button', { name: 'Skip story' }).click();
+  await story.waitFor({ state: 'hidden' });
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('reprealm.world.v1'))), saved);
+  assert.equal(await page.evaluate(() => localStorage.getItem('reprealm.rpg.v2')), rpg);
+
   // Desktop and mobile layout width checks. The browser starts in the low
   // graphics preset to keep software-rendered CI responsive.
   await page.setViewportSize({ width: 1440, height: 900 });
