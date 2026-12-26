@@ -14,6 +14,10 @@ Models are configurable via environment variables and default to the repository'
 | Structured Intent LLM | `sarvam-105b` | `SARVAM_CHAT_MODEL` | `POST /voice/command`, `POST /guest/voice/command`, `POST /atlas`, `POST /athena` |
 | Text-to-Speech (TTS) | `bulbul:v3` | `SARVAM_TTS_MODEL` | `POST /voice/speak`, `POST /guest/voice/speak` |
 
+## NOVA voice identity
+
+Bulbul v3 female speaker `ishita` is the default guardian voice (`SARVAM_TTS_SPEAKER` can override it). Sarvam documents it as a Tier 1 speaker and lists it as a recommended female voice for English and Kannada; Bulbul v3 accepts the short speaker name `ishita`. The same configured identity is used for every selected language. Voice quality is not represented as auditioned or independently verified in this repository.
+
 ## Supported Languages
 
 - `en-IN` — English (India)
