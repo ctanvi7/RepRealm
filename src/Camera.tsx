@@ -20,11 +20,12 @@ export default function Camera({
   exercise = 'squat',
   showPreview = true,
   onStatus,
+  onFeedback,
 }: CameraProps) {
   const video = useRef<HTMLVideoElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
-  const callbacks = useRef({ activate, pause, onStatus });
-  callbacks.current = { activate, pause, onStatus };
+  const callbacks = useRef({ activate, pause, onStatus, onFeedback });
+  callbacks.current = { activate, pause, onStatus, onFeedback };
   const [status, setStatus] = useState('Requesting camera permission…');
   const [previewVisible, setPreviewVisible] = useState(showPreview);
   useEffect(() => setPreviewVisible(showPreview), [showPreview]);
@@ -38,7 +39,9 @@ export default function Camera({
     let inferenceInterval = 75;
     let lastVideoTime = -1;
     let lastFeedback = '';
-    let lastFeedbackAt = 0;\n    let countdownUntil = 0;\n    let countdownAnnounced = false;
+    let lastFeedbackAt = 0;
+    let countdownUntil = 0;
+    let countdownAnnounced = false;
     let analyzer: ReturnType<typeof createMotionAnalyzer>;
     try {
       analyzer = createMotionAnalyzer(exercise);
