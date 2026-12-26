@@ -47,6 +47,8 @@ function App() {
         const s = useGameStore.getState();
         if (s.overlay === 'intro') {
           s.completeIntroCinematic();
+        } else if (s.overlay === 'welcome') {
+          s.completeWelcome();
         } else if (s.overlay) {
           s.setOverlay(null);
         } else if (s.screen === 'playing') {
@@ -77,7 +79,7 @@ function App() {
       {screen === 'loading' && <LoadingScreen />}
 
       {/* Stage 2: Translucent Frosted Glass Main Menu */}
-      {screen === 'menu' && overlay !== 'intro' && <MainMenu />}
+      {screen === 'menu' && overlay !== 'intro' && overlay !== 'welcome' && <MainMenu />}
 
       {/* Stage 3: Game-Native Minimal HUD */}
       {screen === 'playing' && overlay !== 'intro' && <GameHUD />}
@@ -85,6 +87,7 @@ function App() {
       {/* Floating Game Overlays */}
       {overlay === 'workout' && <WorkoutOverlay />}
       {overlay === 'mission' && <MissionCinematic />}
+      {overlay === 'welcome' && <IntroCinematic welcome />}
       {overlay === 'intro' && <IntroCinematic />}
       {overlay === 'atlas' && <RealmAtlasOverlay />}
       {overlay === 'profile' && <ProfileOverlay />}
@@ -96,7 +99,7 @@ function App() {
       {overlay === 'celebration' && <CelebrationOverlay />}
 
       {/* Transient Reward / Status Toast */}
-      {toast && (
+      {toast && overlay !== 'intro' && overlay !== 'welcome' && (
         <div className={`game-toast is-${toast.kind || 'info'}`} role="status" aria-live="polite">
           {toast.text}
         </div>

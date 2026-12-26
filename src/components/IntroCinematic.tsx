@@ -40,14 +40,25 @@ const SHOTS: Array<{target: [number, number, number]; offset: [number, number, n
   { target: [-4, 1.7, -1.6], offset: [-2, 2, 5] },
 ];
 
-export default function IntroCinematic() {
-  const { language, token, completeIntroCinematic, graphics } = useGameStore();
+const WELCOME: Record<LanguageCode, string> = {
+  'en-IN': 'Welcome to RepRealm. I’m NOVA, your guardian. Your movements can restore these islands. Tell me how you’d like to play, or skip the profile and explore.',
+  'hi-IN': 'RepRealm में स्वागत है। मैं NOVA हूँ, आपकी रक्षक। आपकी गतिविधियों से ये द्वीप फिर जीवंत हो सकते हैं। अपनी पसंद बताइए या प्रोफ़ाइल छोड़कर आगे बढ़िए।',
+  'te-IN': 'RepRealm కి స్వాగతం. నేను మీ రక్షకురాలు NOVA. మీ కదలికలు ఈ ద్వీపాలను పునరుద్ధరిస్తాయి. మీకు ఎలా ఆడాలో చెప్పండి లేదా ప్రొఫైల్ దాటవేయండి.',
+  'kn-IN': 'RepRealm ಗೆ ಸ್ವಾಗತ. ನಾನು ನಿಮ್ಮ ರಕ್ಷಕಿ NOVA. ನಿಮ್ಮ ಚಲನೆಗಳು ಈ ದ್ವೀಪಗಳನ್ನು ಪುನರುಜ್ಜೀವನಗೊಳಿಸುತ್ತವೆ. ನಿಮ್ಮ ಆಯ್ಕೆಗಳನ್ನು ತಿಳಿಸಿ ಅಥವಾ ಪ್ರೊಫೈಲ್ ಬಿಟ್ಟು ಮುಂದೆ ಸಾಗಿರಿ.',
+};
+const WELCOME_BEATS = Object.fromEntries(
+  Object.entries(WELCOME).map(([code, body]) => [code, { title: 'NOVA', body }]),
+) as Record<LanguageCode, { title: string; body: string }>;
+
+export default function IntroCinematic({ welcome = false }: { welcome?: boolean }) {
+  const { language, token, completeIntroCinematic, completeWelcome, graphics } = useGameStore();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [voiceUnavailable, setVoiceUnavailable] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const pausedRef = useRef(false);
-  const beat = STORY_BEATS[language][index];
+  const beat = welcome ? WELCOME_BEATS[language] : STORY_BEATS[language][index];
+  const finishStory = welcome ? completeWelcome : completeIntroCinematic;
 
   useEffect(() => {
     if (graphics.reducedMotion) return;
@@ -67,8 +78,8 @@ export default function IntroCinematic() {
     const advance = () => {
       if (finished) return;
       finished = true;
-      if (index + 1 < SHOTS.length) setIndex(index + 1);
-      else completeIntroCinematic();
+      if (!welcome && index + 1 < SHOTS.length) setIndex(index + 1);
+      else finishStory();
     };
     const fallback = () => {
       if (request.signal.aborted) return;
@@ -124,7 +135,7 @@ export default function IntroCinematic() {
       audioRef.current = null;
       soundEngine.setDucked(false);
     };
-  }, [beat, index, language, token, completeIntroCinematic]);
+  }, [beat, index, language, token, welcome, finishStory]);
 
   const togglePause = () => {
     const next = !pausedRef.current;
@@ -141,7 +152,7 @@ export default function IntroCinematic() {
 
   return (
     <section className={`story-film story-shot-${index}${paused ? ' story-paused' : ''}`}
-      role="dialog" aria-modal="true" aria-label="Realm Introduction">
+      role="dialog" aria-modal="true" aria-label={welcome ? 'NOVA Welcome' : 'Realm Introduction'}>
       <div className="story-grade" aria-hidden="true" />
       <div key={index} className="story-light" aria-hidden="true">
         {Array.from({ length: 12 }, (_, mote) => (
@@ -154,13 +165,13 @@ export default function IntroCinematic() {
         {voiceUnavailable && <small>Narration unavailable</small>}
       </div>
       <div className="story-tools">
-        <div className="story-chapters" aria-label={`Scene ${index + 1} of ${SHOTS.length}`}>
+        {!welcome && <div className="story-chapters" aria-label={`Scene ${index + 1} of ${SHOTS.length}`}>
           {SHOTS.map((_, shot) => <i key={shot} className={shot <= index ? 'lit' : ''} />)}
-        </div>
+        </div>}
         <button className="ghost-btn" onClick={togglePause}>
           {paused ? <Play size={15} /> : <Pause size={15} />}{paused ? 'Resume story' : 'Pause story'}
         </button>
-        <button className="ghost-btn" onClick={completeIntroCinematic}><SkipForward size={15} /> Skip story</button>
+        <button className="ghost-btn" onClick={finishStory}><SkipForward size={15} /> {welcome ? 'Skip welcome' : 'Skip story'}</button>
       </div>
     </section>
   );

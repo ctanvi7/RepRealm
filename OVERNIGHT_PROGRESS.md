@@ -31,3 +31,7 @@ The four manual story cards are replaced by automatic shots in the live 3D world
 The cinematic passed GitHub Actions run 51939051229 and merged in PR #13 at d37115f. Render accepted deployment dep-dcnq1jfb9u1s73cu73o0. The next increment opens the optional fitness profile on first entry. Saving or skipping proceeds directly to the narrated story and establishes the locally saved profile checkpoint. Spoken answers and an automatic welcome before the profile remain open.
 
 Production Chromium verified that the animated story pauses, resumes and advances automatically. PR #14 passed run 51939430327 and merged at ebd0ae5. The replay increment keeps world and RPG saves intact, hides gameplay panels during the cinematic and requests narration even if the health probe is still warming up.
+
+PR #15 passed run 51939864889 and merged at ca712af. Render accepted deployment dep-dcnq57ks728c73f4ds60. Before that release, a fresh hosted browser recorded four English story clips starting playback after skipping the optional profile. A standalone English Bulbul sample returned HTTP 200 in 3.08 seconds and contained 6.64 seconds of audio. This was one narration request, not conversational latency.
+
+The welcome increment adds localized NOVA narration before the optional profile. It opens the profile automatically after audio or caption playback, with a skip button and a saved welcome checkpoint. Spoken profile answers and hardware acceptance remain open.

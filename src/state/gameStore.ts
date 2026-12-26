@@ -22,6 +22,7 @@ export type OverlayMode =
   | 'howto'
   | 'workout'
   | 'mission'
+  | 'welcome'
   | 'intro'
   | 'celebration';
 
@@ -154,6 +155,7 @@ export interface GameState {
   addKingdomRestoration: (amount: number) => void;
   unlockRegion: (region: string) => void;
   completeIntroCinematic: () => void;
+  completeWelcome: () => void;
 
   // Autonomous mission director
   setMissionPhase: (phase: 'idle' | 'introducing' | 'active' | 'recovering' | 'paused' | 'deferred' | 'complete') => void;
@@ -498,6 +500,11 @@ export const useGameStore = create<GameState>((set, get) => ({
     });
   },
 
+  completeWelcome: () => {
+    try { localStorage.setItem('reprealm.welcome.v1', '1'); } catch {}
+    get().setOverlay('profile');
+  },
+
   completeIntroCinematic: () => {
     if (get().introSeen) {
       get().setOverlay(null);
@@ -593,7 +600,9 @@ export const useGameStore = create<GameState>((set, get) => ({
     const s = get();
     const active = s.preview || s.world;
     if (!s.profile && !s.preview && !skipProfile) {
-      s.setOverlay('profile');
+      let welcomed = false;
+      try { welcomed = localStorage.getItem('reprealm.welcome.v1') === '1'; } catch {}
+      s.setOverlay(welcomed ? 'profile' : 'welcome');
       return;
     }
     if (!s.profile) {
@@ -873,6 +882,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   resetAllLocal: () => {
     try {
+      localStorage.removeItem('reprealm.welcome.v1');
       localStorage.removeItem(WORLD_KEY);
       localStorage.removeItem(RPG_KEY);
       localStorage.removeItem('reprealm.owner');
