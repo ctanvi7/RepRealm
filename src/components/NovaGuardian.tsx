@@ -235,6 +235,63 @@ export default function NovaGuardian() {
     }
   }, [call, language, muted, speak]);
 
+  useEffect(() => {
+    let lastText = '';
+    let lastAt = 0;
+    const translations: Record<string, Record<LanguageCode, string>> = {
+      'Try moving a little more slowly.': {
+        'en-IN': 'Try moving a little more slowly.',
+        'hi-IN': 'थोड़ा और धीरे चलने की कोशिश करें।',
+        'te-IN': 'కొంచెం నెమ్మదిగా కదలడానికి ప్రయత్నించండి.',
+        'kn-IN': 'ಸ್ವಲ್ಪ ನಿಧಾನವಾಗಿ ಚಲಿಸಲು ಪ್ರಯತ್ನಿಸಿ.',
+      },
+      'Keep your torso steady and stay within a comfortable range.': {
+        'en-IN': 'Keep your torso steady and stay within a comfortable range.',
+        'hi-IN': 'धड़ को स्थिर रखें और आरामदायक सीमा में ही चलें।',
+        'te-IN': 'మీ శరీర మధ్యభాగాన్ని స్థిరంగా ఉంచి సౌకర్యవంతమైన పరిధిలో కదలండి.',
+        'kn-IN': 'ದೇಹದ ಮಧ್ಯಭಾಗವನ್ನು ಸ್ಥಿರವಾಗಿಟ್ಟು ಆರಾಮದಾಯಕ ವ್ಯಾಪ್ತಿಯಲ್ಲಿ ಚಲಿಸಿ.',
+      },
+      'Move through a comfortable, complete range before returning to start.': {
+        'en-IN': 'Move through a comfortable, complete range before returning to start.',
+        'hi-IN': 'शुरुआती स्थिति में लौटने से पहले आरामदायक पूरी गति करें।',
+        'te-IN': 'ప్రారంభ స్థితికి తిరిగే ముందు సౌకర్యవంతమైన పూర్తి కదలిక చేయండి.',
+        'kn-IN': 'ಆರಂಭಿಕ ಸ್ಥಿತಿಗೆ ಮರಳುವ ಮೊದಲು ಆರಾಮದಾಯಕ ಪೂರ್ಣ ಚಲನೆಯನ್ನು ಮಾಡಿ.',
+      },
+      'That repetition was completed. Well done.': {
+        'en-IN': 'That repetition was completed. Well done.',
+        'hi-IN': 'यह दोहराव पूरा हुआ। बहुत अच्छा।',
+        'te-IN': 'ఈ పునరావృతం పూర్తయింది. బాగా చేశారు.',
+        'kn-IN': 'ಈ ಪುನರಾವರ್ತನೆ ಪೂರ್ಣಗೊಂಡಿದೆ. ಚೆನ್ನಾಗಿದೆ.',
+      },
+      'I cannot see the joints needed for this movement. Reposition the camera.': {
+        'en-IN': "I can't see the joints needed for this movement. Reposition the camera.",
+        'hi-IN': 'इस गतिविधि के लिए ज़रूरी जोड़ दिखाई नहीं दे रहे। कैमरे की स्थिति बदलें।',
+        'te-IN': 'ఈ కదలికకు అవసరమైన కీళ్లు కనిపించడం లేదు. కెమెరా స్థానాన్ని మార్చండి.',
+        'kn-IN': 'ಈ ಚಲನೆಗೆ ಬೇಕಾದ ಕೀಲುಗಳು ಕಾಣುತ್ತಿಲ್ಲ. ಕ್ಯಾಮೆರಾದ ಸ್ಥಾನವನ್ನು ಬದಲಿಸಿ.',
+      },
+      'Hold still briefly while tracking recovers.': {
+        'en-IN': 'Hold still briefly while tracking recovers.',
+        'hi-IN': 'ट्रैकिंग ठीक होने तक थोड़ी देर स्थिर रहें।',
+        'te-IN': 'ట్రాకింగ్ తిరిగి స్థిరపడే వరకు కొద్దిసేపు కదలకుండా ఉండండి.',
+        'kn-IN': 'ಟ್ರ್ಯಾಕಿಂಗ್ ಮರಳಿ ಸ್ಥಿರವಾಗುವವರೆಗೆ ಸ್ವಲ್ಪ ಹೊತ್ತು ಸ್ಥಿರವಾಗಿರಿ.',
+      },
+    };
+    const onFeedback = (event: Event) => {
+      const text = (event as CustomEvent).detail?.text;
+      if (typeof text !== 'string' || !text) return;
+      const now = Date.now();
+      if (text === lastText && now - lastAt < 5000) return;
+      if (now - lastAt < 2800) return;
+      lastText = text;
+      lastAt = now;
+      const spoken = translations[text]?.[language] || text;
+      stopAudio();
+      void speak(spoken);
+    };
+    window.addEventListener('reprealm:motion-feedback', onFeedback);
+    return () => window.removeEventListener('reprealm:motion-feedback', onFeedback);
+  }, [language, speak, stopAudio]);
+
   const requestProactive = useCallback(async (prompt: string) => {
     if (!sarvamAvailable || !streamRef.current || mutedRef.current || busyRef.current) return;
     busyRef.current = true;
