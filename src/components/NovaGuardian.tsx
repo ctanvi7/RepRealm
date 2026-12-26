@@ -122,7 +122,7 @@ export default function NovaGuardian() {
             wait: "Of course. Take your time. The waypoint will wait.",
             pause: "Adventure paused. Rest for as long as you need.",
             stop: "This session is stopped. Your completed progress is safe.",
-            repeat: "I'll repeat the movement demonstration.",
+            repeat: "I'll repeat the movement demonstration.",\n            slow: "I'll slow the demonstration down.",
             easier: "Let's switch to an accessible, gentler option.",
             next: "I'll guide you to the current glowing objective.",
             break: "Take a break. We'll continue only when you're ready.",
@@ -175,6 +175,8 @@ export default function NovaGuardian() {
           state.executeNovaTool({ tool: 'stop_game' });
         } else if (command === 'repeat') {
           window.dispatchEvent(new CustomEvent('reprealm:repeat-demonstration'));
+        } else if (command === 'slow') {
+          window.dispatchEvent(new CustomEvent('reprealm:slow-demonstration'));
         } else if (command === 'easier') {
           window.dispatchEvent(new CustomEvent('reprealm:easier-exercise'));
         } else if (command === 'next') {
